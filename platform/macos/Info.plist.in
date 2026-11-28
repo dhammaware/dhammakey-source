@@ -12,6 +12,7 @@
   <key>CFBundleShortVersionString</key><string>@DK_MAC_VERSION@</string>
   <key>CFBundleVersion</key><string>@DK_MAC_VERSION@.@DK_MAC_BUILD@</string>
   <key>LSMinimumSystemVersion</key><string>@CMAKE_OSX_DEPLOYMENT_TARGET@</string>
+  <key>CFBundleIconFile</key><string>icon</string>
   <key>LSUIElement</key><true/>
   <key>NSHumanReadableCopyright</key><string>Copyright © 2026 Ujudhammo</string>
   <key>InputMethodConnectionName</key><string>DhammaKey_Connection</string>

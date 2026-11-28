@@ -85,7 +85,10 @@ productbuild --distribution "$PK/distribution.xml" --resources "$PK/res" --packa
 
 # Bộ gỡ: ứng dụng nhỏ chạy gocai.sh (hộp thoại tiếng Việt/Anh, hỏi giữ hay xoá cài đặt)
 UA="$STAGE/Go cai dat DhammaKey.app"; mkdir -p "$UA/Contents/MacOS" "$UA/Contents/Resources"
-cp "$ROOT/installer/macos/pkg/uninstall/gocai.sh" "$UA/Contents/MacOS/gocai"; chmod +x "$UA/Contents/MacOS/gocai"
+cp "$ROOT/installer/macos/pkg/uninstall/gocai.sh" "$UA/Contents/Resources/gocai.sh"
+# Chương trình chính (C) xin quyền quản trị bằng hộp thoại mang tên và biểu tượng ứng dụng, rồi chạy gocai.sh
+clang -O2 -arch $ARCH -mmacosx-version-min=$TARGET -Wno-deprecated-declarations \
+  -framework Security -o "$UA/Contents/MacOS/gocai" "$ROOT/installer/macos/pkg/uninstall/gocai-main.c"
 cp "$APP/Contents/Resources/wheel.icns" "$UA/Contents/Resources/icon.icns" 2>/dev/null || true
 cat > "$UA/Contents/Info.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
