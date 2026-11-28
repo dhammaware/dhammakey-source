@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Cài đặt DhammaKey
+Name[en]=Install DhammaKey
+Exec=bash cai-dat.sh
+Path=.
+Icon=dhammakey
+Terminal=false
+Categories=System;

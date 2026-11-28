@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Ujudhammo -->
+<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>vi</string>
+  <key>CFBundleExecutable</key><string>DhammaKey</string>
+  <key>CFBundleIdentifier</key><string>org.dhammaware.inputmethod.DhammaKey</string>
+  <key>CFBundleName</key><string>DhammaKey</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>@DK_MAC_VERSION@</string>
+  <key>CFBundleVersion</key><string>@DK_MAC_VERSION@.@DK_MAC_BUILD@</string>
+  <key>LSMinimumSystemVersion</key><string>@CMAKE_OSX_DEPLOYMENT_TARGET@</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHumanReadableCopyright</key><string>Copyright © 2026 Ujudhammo</string>
+  <key>InputMethodConnectionName</key><string>DhammaKey_Connection</string>
+  <key>InputMethodServerControllerClass</key><string>DhammaKeyController</string>
+  <key>tsInputMethodIconFileKey</key><string>icon.icns</string>
+  <key>ComponentInputModeDict</key>
+  <dict>
+    <!-- Ba chế độ = ba biểu tượng trên thanh menu: V (tiếng Việt: Telex/VNI/VIQR), P (Pāli Velthuis), E (tắt).
+         Cả ba chế độ hiện trong danh sách nguồn nhập (chế độ ẩn bị macOS từ chối chọn, rơi về ABC); bộ gõ tự chọn chế độ khi đổi kiểu gõ để macOS đổi biểu tượng (đã chọn 22/11/2026: chỉ một biểu tượng). -->
+    <key>tsInputModeListKey</key>
+    <dict>
+      <key>org.dhammaware.inputmethod.DhammaKey.Viet</key>
+      <dict>
+        <key>TISInputSourceID</key><string>org.dhammaware.inputmethod.DhammaKey.Viet</string>
+        <key>TISIntendedLanguage</key><string>vi</string>
+        <key>tsInputModeScriptKey</key><string>smRoman</string>
+        <key>tsInputModeDefaultStateKey</key><true/>
+        <key>tsInputModeIsVisibleKey</key><true/>
+        <key>tsInputModePrimaryInputModeKey</key><true/>
+        <key>TISIconIsTemplate</key><false/>
+        <key>tsInputModeMenuIconFileKey</key><string>wheel.icns</string>
+        <key>tsInputModeAlternateMenuIconFileKey</key><string>wheel.icns</string>
+        <key>tsInputModePaletteIconFileKey</key><string>wheel.icns</string>
+      </dict>
+      <key>org.dhammaware.inputmethod.DhammaKey.Pali</key>
+      <dict>
+        <key>TISInputSourceID</key><string>org.dhammaware.inputmethod.DhammaKey.Pali</string>
+        <key>TISIntendedLanguage</key><string>id</string>
+        <key>tsInputModeScriptKey</key><string>smRoman</string>
+        <key>tsInputModeDefaultStateKey</key><true/>
+        <key>tsInputModeIsVisibleKey</key><false/>
+        <key>TISIconIsTemplate</key><false/>
+        <key>tsInputModeMenuIconFileKey</key><string>wheel.icns</string>
+        <key>tsInputModeAlternateMenuIconFileKey</key><string>wheel.icns</string>
+        <key>tsInputModePaletteIconFileKey</key><string>wheel.icns</string>
+      </dict>
+      <key>org.dhammaware.inputmethod.DhammaKey.Off</key>
+      <dict>
+        <key>TISInputSourceID</key><string>org.dhammaware.inputmethod.DhammaKey.Off</string>
+        <key>TISIntendedLanguage</key><string>en</string>
+        <key>tsInputModeScriptKey</key><string>smRoman</string>
+        <key>tsInputModeDefaultStateKey</key><true/>
+        <key>tsInputModeIsVisibleKey</key><false/>
+        <key>TISIconIsTemplate</key><false/>
+        <key>tsInputModeMenuIconFileKey</key><string>wheel.icns</string>
+        <key>tsInputModeAlternateMenuIconFileKey</key><string>wheel.icns</string>
+        <key>tsInputModePaletteIconFileKey</key><string>wheel.icns</string>
+      </dict>
+    </dict>
+    <key>tsVisibleInputModeOrderedArrayKey</key>
+    <array>
+      <string>org.dhammaware.inputmethod.DhammaKey.Viet</string>
+    </array>
+  </dict>
+</dict>
+</plist>

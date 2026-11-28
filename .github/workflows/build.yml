@@ -1,0 +1,401 @@
+# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Ujudhammo. See LICENSE.
+
+# DhammaKey - dựng tự động (DhammaKey — Phát hành 2.0, mục 3; DW-TRUST-001 2.0)
+# - Mỗi lần đẩy mã: kiểm thử lõi (Linux) + dựng Windows (x86, x64, MSI, mã băm).
+# - Windows ARM (arm64): dựng mỗi lần đẩy mã (biên dịch chéo); kiểm nạp bộ gõ trên máy ARM thật
+#   chỉ khi bấm "Run workflow" và chọn arm, hoặc khi gắn thẻ v*.
+# - macOS (mac-x64, mac-arm64): chỉ khi bấm "Run workflow" và chọn mac, hoặc khi gắn thẻ v*.
+# - CI KHÔNG giữ khoá, KHÔNG ký, KHÔNG đẩy lên website. Bộ cài ra dạng artifact chưa ký.
+# - bundle (26/11/2026): gom mọi bộ cài của lần dựng vào nhánh release-bundle CỦA KHO NÀY (ghi đè, một commit),
+#   để phiên làm việc lấy về bằng git rồi chạy tools/release/publish_website.py; việc đăng lên website vẫn
+#   đi qua bản xem trước và chờ duyệt.
+name: build
+
+on:
+  push:
+    paths-ignore: ['**.md', 'docs/**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: 'Dựng cả hai bản macOS (tốn nhiều phút hơn)'
+        type: boolean
+        default: false
+      arm:
+        description: 'Kiểm bộ cài Windows ARM trên máy ARM của GitHub'
+        type: boolean
+        default: false
+      bundle:
+        description: 'Gom bộ cài vào nhánh release-bundle (để đăng lên website)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dựng và kiểm thử lõi
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_DISABLE_FIND_PACKAGE_Qt5=ON
+          cmake --build build --target dk_tests dkpatch -j4
+          ./build/dk_tests
+          pip install cryptography
+          bash tools/release/test_patch.sh   # cập nhật vá: ký, kiểm, chỉ tải tệp đổi, chống lùi phiên bản
+
+  linux:
+    # Bộ gõ IBus + Bảng điều khiển Qt 5 + gói .tar.gz (0.4.0). Chạy mỗi lần đẩy; thử IBus thật trong môi trường không màn hình.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cài thư viện
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake g++ pkg-config libibus-1.0-dev ibus qtbase5-dev \
+            python3-gi gir1.2-ibus-1.0 dbus dbus-x11 xvfb librsvg2-bin imagemagick python3-pip
+          pip install cryptography
+      - name: Dựng
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j4
+      - name: Thử đơn vị
+        run: ctest --test-dir build --output-on-failure
+      - name: Thử đầu-cuối với ibus-daemon thật
+        run: bash platform/linux/tests/run_e2e.sh "$PWD/build/platform/linux/ibus-engine-dhammakey"
+      - name: Đóng gói
+        run: |
+          bash installer/linux/make-tarball.sh "$PWD/build" x64
+          ls -l dist-linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DhammaKey-linux-x64-chua-ky
+          path: dist-linux/*
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # cần commit trước để kiểm số bản dựng
+
+      - name: "Kiểm số bản dựng Windows đã tăng khi có thay đổi (mọi thay đổi phải đánh số)"
+        shell: bash
+        run: |
+          if git diff --quiet HEAD~1 HEAD -- platform/windows installer/windows settings core tools/release 2>/dev/null; then
+            echo "Không đổi mã Windows/dùng chung so với commit trước: bỏ qua."
+            exit 0
+          fi
+          old=$( (git show HEAD~1:platform/windows/BUILD 2>/dev/null || true) | tr -d " \r\n")
+          new=$(tr -d ' \r\n' < platform/windows/BUILD)
+          old=${old:-0}
+          if [ "$new" -le "$old" ]; then
+            echo "LỖI: có thay đổi mã nhưng platform/windows/BUILD ($new) chưa tăng so với commit trước ($old)."
+            exit 1
+          fi
+          echo "Số bản dựng Windows $old -> $new: đạt."
+
+      - name: Đọc số phiên bản
+        shell: pwsh
+        run: |
+          $m = Select-String -Path CMakeLists.txt -Pattern '^project\(DhammaKey VERSION ([0-9.]+)'
+          if (-not $m) { throw 'Khong doc duoc so phien ban trong CMakeLists.txt' }
+          $v = $m.Matches[0].Groups[1].Value
+          if (-not (Select-String -Path installer/windows/DhammaKey.wxs -SimpleMatch "DkVersion = `"$v`"" -Quiet)) {
+            throw "DhammaKey.wxs khong ghi DkVersion = `"$v`""
+          }
+          $b = (Get-Content platform/windows/BUILD -Raw).Trim()
+          if ($b -notmatch '^[0-9]+$') { throw "platform/windows/BUILD khong phai so: $b" }
+          # Ten bo cai va so phien ban cap nhat: x.y.z.BUILD (26/11/2026)
+          "DK_VER=$v.$b" >> $env:GITHUB_ENV
+          "DK_BUILD=$b" >> $env:GITHUB_ENV
+          Write-Host "DhammaKey $v.$b"
+
+      - name: Cài Qt 5.15.2 (msvc2019_64)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '5.15.2'
+          host: windows
+          target: desktop
+          arch: win64_msvc2019_64
+          dir: ${{ runner.temp }}
+          cache: true
+          set-env: false
+
+      - name: Dựng x86 (chỉ DLL bộ gõ, không Qt)
+        run: |
+          cmake -S . -B build-x86 -A Win32 -DCMAKE_DISABLE_FIND_PACKAGE_Qt5=ON
+          cmake --build build-x86 --config Release
+
+      - name: Dựng x64 (DLL bộ gõ + Bảng điều khiển)
+        run: |
+          cmake -S . -B build-x64 -A x64 -DCMAKE_PREFIX_PATH="${{ runner.temp }}/Qt/5.15.2/msvc2019_64"
+          cmake --build build-x64 --config Release
+
+      - name: Kiểm thử lõi
+        run: |
+          build-x64\Release\dk_tests.exe
+          build-x86\Release\dk_tests.exe
+
+      - name: Dựng arm64 (Windows trên chip ARM; DLL bộ gõ, biên dịch chéo)
+        run: |
+          cmake -S . -B build-arm64 -A ARM64 -DCMAKE_DISABLE_FIND_PACKAGE_Qt5=ON
+          cmake --build build-arm64 --config Release --target DhammaKey dk_tests dkprobe
+
+      - name: Dựng DhammaKey.dll Arm64X (chuyển tiếp)
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VS=%%i"
+          call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" x64_arm64 || exit /b 1
+          call installer\windows\arm64x\build.cmd || exit /b 1
+          dumpbin /headers installer\windows\arm64x\out\DhammaKey.dll | findstr /i "machine"
+          dumpbin /exports installer\windows\arm64x\out\DhammaKey.dll | findstr /i "Dk Dll"
+
+      - name: Đóng gói MSI và tính mã băm
+        working-directory: installer/windows
+        shell: cmd
+        run: |
+          dotnet tool install --global wix --version 5.0.2 || exit /b 1
+          wix build DhammaKey.wxs -arch x64 -d Arch=x64 -d DkBuild=%DK_BUILD% -d BinX64=..\..\build-x64\platform\windows\Release -d BinX86=..\..\build-x86\platform\windows\Release -d SettingsDir=..\..\build-x64\settings\Release -o DhammaKey-%DK_VER%-win-x64.msi || exit /b 1
+          call ..\..\tools\release\make-latest.bat %DK_VER% DhammaKey-%DK_VER%-win-x64.msi || exit /b 1
+          type DhammaKey-%DK_VER%-win-x64.msi.sha256
+          mkdir arm64
+          wix build DhammaKey.wxs -arch arm64 -d Arch=arm64 -d DkBuild=%DK_BUILD% -d BinX64=..\..\build-x64\platform\windows\Release -d BinX86=..\..\build-x86\platform\windows\Release -d BinArm64=..\..\build-arm64\platform\windows\Release -d Arm64XDir=arm64x\out -d SettingsDir=..\..\build-x64\settings\Release -o arm64\DhammaKey-%DK_VER%-win-arm64.msi || exit /b 1
+          cd arm64
+          call ..\..\..\tools\release\make-latest.bat %DK_VER% DhammaKey-%DK_VER%-win-arm64.msi || exit /b 1
+          type DhammaKey-%DK_VER%-win-arm64.msi.sha256
+
+      - name: Ghi mã commit
+        shell: pwsh
+        run: '"${{ github.sha }}" | Out-File -Encoding ascii installer/windows/COMMIT.txt'
+
+      - name: Kiểm tệp mô tả cập nhật (x64 và arm64)
+        shell: pwsh
+        run: |
+          $x = Get-Content (Get-ChildItem installer/windows/latest-*.json).FullName -Raw | ConvertFrom-Json
+          $a = Get-Content (Get-ChildItem installer/windows/arm64/latest-*.json).FullName -Raw | ConvertFrom-Json
+          if (-not $x.dhammakey -or -not $x.version) { throw 'x64: thieu muc dhammakey hoac dang phang' }
+          if (-not $x.dhammakey.url.EndsWith('-win-x64.msi')) { throw 'x64: url sai' }
+          if ($x.dhammakey.version -ne $env:DK_VER) { throw 'x64: so phien ban khong co so ban dung' }
+          if (-not $a.'dhammakey-win-arm64') { throw 'arm64: thieu muc dhammakey-win-arm64' }
+          if ($a.dhammakey -or $a.version) { throw 'arm64: khong duoc co muc dhammakey hay dang phang' }
+          if (-not $a.'dhammakey-win-arm64'.url.EndsWith('-win-arm64.msi')) { throw 'arm64: url sai' }
+          Write-Host 'Tep mo ta cap nhat: DAT'
+
+      - name: Gom bộ kiểm Windows ARM
+        shell: pwsh
+        run: |
+          $d = 'arm-test'; New-Item -ItemType Directory -Force $d | Out-Null
+          Copy-Item installer/windows/arm64/*.msi $d
+          Copy-Item build-arm64/Release/dk_tests.exe $d/dk_tests_arm64.exe
+          Copy-Item build-arm64/Release/dkprobe.exe $d/dkprobe_arm64.exe
+          Copy-Item build-x64/Release/dkprobe.exe $d/dkprobe_x64.exe
+          Copy-Item build-x86/Release/dkprobe.exe $d/dkprobe_x86.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DhammaKey-${{ env.DK_VER }}-win-arm64-chua-ky
+          path: |
+            installer/windows/arm64/*.msi
+            installer/windows/arm64/*.sha256
+            installer/windows/arm64/latest-*.json
+            installer/windows/COMMIT.txt
+          retention-days: 30
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-arm-test
+          path: arm-test/
+          retention-days: 7
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DhammaKey-${{ env.DK_VER }}-win-x64-chua-ky
+          path: |
+            installer/windows/*.msi
+            installer/windows/*.sha256
+            installer/windows/latest-*.json
+            installer/windows/COMMIT.txt
+          retention-days: 30
+          if-no-files-found: error
+
+  windows-arm-test:
+    # Máy Windows 11 ARM thật của GitHub: cài bộ cài arm64, kiểm lõi và kiểm bộ gõ NẠP ĐƯỢC vào
+    # tiến trình arm64, x64 (giả lập), x86 (giả lập). Không thử gõ được (cần màn hình, ứng dụng thật).
+    if: (github.event_name == 'workflow_dispatch' && inputs.arm) || startsWith(github.ref, 'refs/tags/v')
+    needs: windows
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-arm-test
+          path: arm-test
+      - name: Kiểm thử lõi trên chip ARM
+        working-directory: arm-test
+        run: .\dk_tests_arm64.exe
+      - name: Cài bộ cài arm64 (im lặng)
+        working-directory: arm-test
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem *.msi | Select-Object -First 1).FullName
+          $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /l*v install.log" -Wait -PassThru
+          Write-Host "msiexec: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) { Get-Content install.log -Tail 60; exit 1 }
+          Get-ChildItem "$env:ProgramFiles\DhammaKey\DhammaKey*.dll", "${env:ProgramFiles(x86)}\DhammaKey\DhammaKey*.dll" | Format-Table Name, Length
+          reg query "HKLM\SOFTWARE\Classes\CLSID\{83DBF8F6-B142-4729-B119-E97BB941BB71}\InprocServer32" /ve
+      - name: Kiểm nạp bộ gõ (arm64, x64, x86)
+        working-directory: arm-test
+        shell: pwsh
+        run: |
+          $fail = 0
+          .\dkprobe_arm64.exe DhammaKey_arm64.dll; if ($LASTEXITCODE) { $fail++ }
+          .\dkprobe_x64.exe DhammaKey_x64.dll;     if ($LASTEXITCODE) { $fail++ }
+          .\dkprobe_x86.exe DhammaKey.dll;         if ($LASTEXITCODE) { $fail++ }
+          if ($fail) { Write-Host "Khong dat: $fail"; exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-arm-install-log
+          path: arm-test/install.log
+          retention-days: 7
+
+  macos:
+    if: (github.event_name == 'workflow_dispatch' && inputs.mac) || startsWith(github.ref, 'refs/tags/v')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Intel: Qt 5.15.2 (sàn macOS 10.13). Apple Silicon: Qt 6.5.3 (sàn macOS 11),
+          # vì Qt 5.15.2 dựng sẵn chỉ có x86_64.
+          - chip: x64
+            runner: macos-15-intel
+            qt: '5.15.2'
+            qtdir: '5.15.2/clang_64'
+          - chip: arm64
+            runner: macos-15
+            qt: '6.5.3'
+            qtdir: '6.5.3/macos'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # cần commit trước để kiểm số bản dựng
+
+      - name: "Kiểm số bản dựng đã tăng khi có thay đổi (mọi thay đổi phải đánh số)"
+        shell: bash
+        run: |
+          if git diff --quiet HEAD~1 HEAD -- platform/macos installer/macos settings core 2>/dev/null; then
+            echo "Không đổi mã macOS/dùng chung so với commit trước: bỏ qua."
+            exit 0
+          fi
+          old=$( (git show HEAD~1:platform/macos/BUILD 2>/dev/null || true) | tr -d " \n")
+          new=$(tr -d ' \n' < platform/macos/BUILD)
+          old=${old:-0}
+          if [ "$new" -le "$old" ]; then
+            echo "LỖI: có thay đổi mã nhưng platform/macos/BUILD ($new) chưa tăng so với commit trước ($old)."
+            exit 1
+          fi
+          echo "Số bản dựng $old -> $new: đạt."
+
+      - name: Cài Qt ${{ matrix.qt }}
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ matrix.qt }}
+          host: mac
+          target: desktop
+          arch: clang_64
+          dir: ${{ runner.temp }}
+          cache: true
+          set-env: false
+
+      - name: Dựng gói DMG chưa ký
+        env:
+          QT_DIR: ${{ runner.temp }}/Qt/${{ matrix.qtdir }}
+        run: |
+          bash installer/macos/make-pkg.sh ${{ matrix.chip }}
+          echo "${{ github.sha }}" > dist-mac/COMMIT.txt
+          echo "Bản dựng: $(cat dist-mac/BUILD.txt)"
+
+      - name: Đọc số phiên bản + bản dựng (để đặt tên artifact)
+        run: echo "DK_MAC_VER=$(cat dist-mac/BUILD.txt)" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DhammaKey-${{ env.DK_MAC_VER }}-mac-${{ matrix.chip }}-chua-ky
+          path: dist-mac/
+          retention-days: 30
+          if-no-files-found: error
+
+  release-bundle:
+    if: github.event_name == 'workflow_dispatch' && inputs.bundle && inputs.mac
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # chỉ đẩy nhánh release-bundle của chính kho này
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: DhammaKey-*-chua-ky
+          path: in
+      - name: Gom bộ cài và mã băm, đẩy nhánh release-bundle
+        shell: bash
+        run: |
+          mkdir out
+          find in -type f \( -name '*.msi' -o -name '*.dmg' -o -name '*.tar.gz' -o -name '*.sha256' \) -exec cp {} out/ \;
+          ls -l out
+          n=$(ls out/*.msi out/*.dmg out/*.tar.gz 2>/dev/null | wc -l)
+          if [ "$n" -ne 5 ]; then echo "LỖI: cần đủ 5 bộ cài (win x64/arm64, mac x64/arm64, linux x64), có $n"; exit 1; fi
+          echo "${{ github.sha }}" > out/COMMIT.txt
+          cd out
+          git init -q -b release-bundle
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Bộ cài từ commit ${{ github.sha }} (run ${{ github.run_id }})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" release-bundle
+
+  # Gói 3 ứng dụng chưa đóng DMG, mỗi chip một tệp zip, để mang đi ký số.
+  # Đẩy lên nhánh mac-sign-bundle của chính kho này (ghi đè, một commit) để lấy bằng git.
+  mac-sign-bundle:
+    if: github.event_name == 'workflow_dispatch' && inputs.mac
+    needs: [macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: DhammaKey-*-mac-*-chua-ky
+          path: in
+      - name: Gom gói zip 3 ứng dụng, đẩy nhánh mac-sign-bundle
+        shell: bash
+        run: |
+          mkdir out
+          find in -type f -name '*3app*' -exec cp {} out/ \;
+          ls -l out
+          n=$(ls out/*.zip 2>/dev/null | wc -l)
+          if [ "$n" -ne 2 ]; then echo "LỖI: cần 2 gói zip (x64, arm64), có $n"; exit 1; fi
+          echo "${{ github.sha }}" > out/COMMIT.txt
+          cd out
+          git init -q -b mac-sign-bundle
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Gói ký số macOS từ commit ${{ github.sha }} (run ${{ github.run_id }})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mac-sign-bundle

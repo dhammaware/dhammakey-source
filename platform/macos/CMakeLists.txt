@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Ujudhammo. See LICENSE.
+
+# Bộ gõ macOS (InputMethodKit). Khung đầu tiên, chưa thử trên máy thật.
+# Cấu hình ví dụ (Intel, macOS 10.13 trở lên):
+#   cmake -S . -B build-x64 -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
+# Apple Silicon (macOS 11 trở lên):
+#   cmake -S . -B build-arm64 -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+# (hai biến này phải đặt trên dòng lệnh, trước khi project() chạy)
+# Số phiên bản bản Mac = số phiên bản chung của DhammaKey (project VERSION ở CMakeLists.txt gốc), giống Windows
+set(DK_MAC_VERSION "${PROJECT_VERSION}")
+# Số bản dựng Mac: tệp BUILD, tăng 1 mỗi lần con đẩy mã mới (ZIP của GitHub không có lịch sử git nên không đọc được số commit)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/BUILD" DK_MAC_BUILD)
+string(STRIP "${DK_MAC_BUILD}" DK_MAC_BUILD)
+enable_language(OBJCXX)
+set(CMAKE_OBJCXX_STANDARD 17)
+
+set(DK_RES Resources/icon.icns Resources/wheel.icns)
+set_source_files_properties(${DK_RES} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+foreach(L vi en)
+  set(S Resources/${L}.lproj/InfoPlist.strings)
+  set_source_files_properties(${S} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/${L}.lproj)
+  list(APPEND DK_RES ${S})
+endforeach()
+add_executable(DhammaKeyMac MACOSX_BUNDLE main.mm DhammaKeyController.mm MacConflict.mm ${CMAKE_SOURCE_DIR}/core/loader/dk_core_loader.cpp ${DK_RES})
+set_target_properties(DhammaKeyMac PROPERTIES
+  OUTPUT_NAME "DhammaKey"
+  MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/Info.plist")
+configure_file(Info.plist.in "${CMAKE_CURRENT_BINARY_DIR}/Info.plist" @ONLY)
+target_include_directories(DhammaKeyMac PRIVATE ${CMAKE_SOURCE_DIR}/core/include ${CMAKE_SOURCE_DIR}/core/loader)
+target_compile_definitions(DhammaKeyMac PRIVATE DKX_BUNDLED_VERSION="${DK_MAC_VERSION}.${DK_MAC_BUILD}")
+target_compile_options(DhammaKeyMac PRIVATE -fobjc-arc)
+target_link_libraries(DhammaKeyMac PRIVATE dkcore dkpatch "-framework Cocoa" "-framework InputMethodKit" "-framework Carbon")

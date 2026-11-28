@@ -1,0 +1,7 @@
+/* SPDX-FileCopyrightText: 2026 Ujudhammo */
+/* SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 */
+"CFBundleName" = "DhammaKey";
+"CFBundleDisplayName" = "DhammaKey";
+"org.dhammaware.inputmethod.DhammaKey.Viet" = "DhammaKey";
+"org.dhammaware.inputmethod.DhammaKey.Pali" = "DhammaKey Pāli";
+"org.dhammaware.inputmethod.DhammaKey.Off" = "DhammaKey (off)";

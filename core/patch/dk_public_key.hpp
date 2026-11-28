@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: 2026 Ujudhammo
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright (C) 2026 Ujudhammo. See LICENSE.
+// Khoá CÔNG KHAI Ed25519 để vỏ DhammaKey kiểm chữ ký bản kê cập nhật vá (sinh ngày 28/11/2026;
+// khoá bí mật không nằm trong kho). Base64: Cb7j1EXtcf3pd4MWoEOyxzEqtGFx3hJGSR3DKMIMq0k=
+#pragma once
+#include <cstdint>
+namespace dkpatch {
+inline constexpr uint8_t kPublicKey[32] = {0x09, 0xbe, 0xe3, 0xd4, 0x45, 0xed, 0x71, 0xfd, 0xe9, 0x77, 0x83, 0x16, 0xa0, 0x43, 0xb2, 0xc7, 0x31, 0x2a, 0xb4, 0x61, 0x71, 0xde, 0x12, 0x46, 0x49, 0x1d, 0xc3, 0x28, 0xc2, 0x0c, 0xab, 0x49};
+}

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Ujudhammo -->
+<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>vi</string>
+  <key>CFBundleExecutable</key><string>DhammaKey Installer</string>
+  <key>CFBundleIdentifier</key><string>org.dhammaware.dhammakey.installer</string>
+  <key>CFBundleName</key><string>DhammaKey Installer</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>@DK_INSTALLER_VERSION@</string>
+  <key>CFBundleVersion</key><string>@DK_INSTALLER_VERSION@.@DK_INSTALLER_BUILD@</string>
+  <key>CFBundleIconFile</key><string>icon.icns</string>
+  <key>LSMinimumSystemVersion</key><string>@CMAKE_OSX_DEPLOYMENT_TARGET@</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSHumanReadableCopyright</key><string>Copyright © 2026 Ujudhammo</string>
+</dict>
+</plist>

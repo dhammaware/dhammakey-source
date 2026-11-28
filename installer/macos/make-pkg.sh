@@ -1,0 +1,161 @@
+# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Ujudhammo. See LICENSE.
+
+# make-pkg.sh - dựng DhammaKey cho macOS theo chip, đóng .dmg + .sha256.
+# Chạy trên Mac:  installer/macos/make-pkg.sh x64    (Intel, macOS 10.13+)
+#                 installer/macos/make-pkg.sh arm64  (Apple Silicon, macOS 11+)
+# Bản dựng CHƯA ký. Người có Developer ID ký + công chứng sau (xem cuối tệp).
+set -euo pipefail
+CHIP="${1:?dùng: make-pkg.sh x64|arm64}"
+# Tên hiển thị theo dòng chip, để nhìn tên là biết đúng bản cho máy nào (Intel hay Apple Silicon)
+case "$CHIP" in x64) CHIP_LABEL="Intel" ;; arm64) CHIP_LABEL="Apple Silicon" ;; esac
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+VER="$(sed -n 's/^project(DhammaKey VERSION \([0-9.]*\).*/\1/p' "$ROOT/CMakeLists.txt")"   # cùng số phiên bản với Windows
+BUILD="$(tr -d ' \n' < "$ROOT/platform/macos/BUILD")"   # số bản dựng, xem tệp BUILD
+[ -n "$VER" ] || { echo "không đọc được số phiên bản từ CMakeLists.txt"; exit 1; }
+case "$CHIP" in
+  x64)   ARCH=x86_64; TARGET=10.13 ;;
+  arm64) ARCH=arm64;  TARGET=11.0 ;;
+  *) echo "chip phải là x64 hoặc arm64"; exit 1 ;;
+esac
+CMAKE="${CMAKE:-cmake}"
+QT_DIR="${QT_DIR:-$HOME/5.15.2/clang_64}"
+B="$ROOT/build-mac-$CHIP"; OUT="$ROOT/dist-mac"; mkdir -p "$OUT"
+$CMAKE -S "$ROOT" -B "$B" -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_OSX_ARCHITECTURES=$ARCH -DCMAKE_OSX_DEPLOYMENT_TARGET=$TARGET -DCMAKE_PREFIX_PATH="$QT_DIR" 
+$CMAKE --build "$B" --target DhammaKeyMac -j4
+$CMAKE --build "$B" --target DhammaKeySettings -j4 || echo "CẢNH BÁO: không dựng được Bảng điều khiển"
+$CMAKE --build "$B" --target DhammaKeyInstaller -j4 || echo "CẢNH BÁO: không dựng được trình cài 6 trang"
+APP="$B/platform/macos/DhammaKey.app"
+[ -d "$APP" ] || { echo "không thấy $APP"; exit 1; }
+
+STAGE="$B/dmg"; rm -rf "$STAGE"; mkdir -p "$STAGE"
+cp -R "$APP" "$STAGE/DhammaKey.app"
+cp "$ROOT/LICENSE" "$ROOT/LICENSE.vi.md" "$STAGE/" 2>/dev/null || true   # trình cài 6 trang đọc để hiện trang Điều khoản
+
+# Bảng điều khiển (Qt 5.15): cần Qt cho macOS. Mặc định ~/5.15.2/clang_64, đổi bằng QT_DIR=...
+SET_APP="$B/settings/DhammaKey Settings.app"
+# Chỉ đóng gói khi đã dựng ra tệp chạy (khi liên kết lỗi, CMake vẫn để lại thư mục .app rỗng).
+# Bản arm64: Qt 5.15.2 dựng sẵn chỉ có x86_64 nên Bảng điều khiển chưa dựng được, gói chỉ có bộ gõ.
+if [ -x "$SET_APP/Contents/MacOS/DhammaKey Settings" ]; then
+  cp -R "$SET_APP" "$STAGE/DhammaKey Settings.app"
+  "$QT_DIR/bin/macdeployqt" "$STAGE/DhammaKey Settings.app" -always-overwrite
+  HAVE_SETTINGS=1
+else
+  echo "CẢNH BÁO: chưa dựng được Bảng điều khiển (không thấy Qt ở $QT_DIR); gói này chỉ có bộ gõ."
+  HAVE_SETTINGS=0
+fi
+
+# Trình cài 6 trang (nếu dựng được) — cách cài chính cho người dùng thường.
+INST_APP="$B/installer/macos/DhammaKey Installer.app"
+if [ -x "$INST_APP/Contents/MacOS/DhammaKey Installer" ]; then
+  cp -R "$INST_APP" "$STAGE/DhammaKey Installer ($CHIP_LABEL).app"
+  HAVE_INSTALLER=1
+else
+  echo "CẢNH BÁO: chưa dựng được trình cài 6 trang; .dmg chỉ có Cai-dat.command (dòng lệnh)."
+  HAVE_INSTALLER=0
+fi
+
+# ---- Gói cài kiểu wizard (.pkg) + bộ gỡ cài ----
+# Cài vào /Library/Input Methods và /Applications (hỏi mật khẩu quản trị); script postinstall bật nguồn nhập cho người dùng
+# đang đăng nhập. Chưa ký (cần "Developer ID Installer" để ký .pkg).
+PK="$B/pkg"; rm -rf "$PK"; mkdir -p "$PK/root/Library/Input Methods" "$PK/root/Applications" "$PK/res"
+cp -R "$STAGE/DhammaKey.app" "$PK/root/Library/Input Methods/"
+[ "$HAVE_SETTINGS" = 1 ] && cp -R "$STAGE/DhammaKey Settings.app" "$PK/root/Applications/"
+# Không cho macOS "dời" gói: nếu không, pkgbuild đánh dấu các .app/.framework là relocatable và Installer có thể
+# ghi đè bản cùng tên ở nơi khác (ví dụ khung Qt của ứng dụng khác) thay vì cài vào đúng chỗ.
+pkgbuild --analyze --root "$PK/root" "$PK/components.plist" >/dev/null
+python3 - "$PK/components.plist" <<'PY'
+import plistlib, sys
+p = sys.argv[1]
+d = plistlib.load(open(p, "rb"))
+for c in d:
+    c["BundleIsRelocatable"] = False
+    c["BundleOverwriteAction"] = "upgrade"
+plistlib.dump(d, open(p, "wb"))
+PY
+pkgbuild --root "$PK/root" --component-plist "$PK/components.plist" --identifier org.dhammaware.dhammakey --version "$VER.$BUILD" --install-location / \
+  --scripts "$ROOT/installer/macos/pkg/scripts" --ownership recommended "$PK/DhammaKey-component.pkg"
+cp -R "$ROOT/installer/macos/pkg/resources/." "$PK/res/"
+cp "$ROOT/LICENSE.vi.md" "$PK/res/vi.lproj/license.txt"; cp "$ROOT/LICENSE" "$PK/res/en.lproj/license.txt"
+MINOS=$TARGET; [ "$CHIP" = arm64 ] && HOSTARCH=arm64 || HOSTARCH=x86_64
+sed -e "s/@HOSTARCH@/$HOSTARCH/; s/@MINOS@/$MINOS/; s/@VERSION@/$VER.$BUILD/" "$ROOT/installer/macos/pkg/distribution.xml.in" > "$PK/distribution.xml"
+productbuild --distribution "$PK/distribution.xml" --resources "$PK/res" --package-path "$PK" "$STAGE/DhammaKey $VER ($CHIP_LABEL).pkg"
+
+# Bộ gỡ: ứng dụng nhỏ chạy gocai.sh (hộp thoại tiếng Việt/Anh, hỏi giữ hay xoá cài đặt)
+UA="$STAGE/Go cai dat DhammaKey.app"; mkdir -p "$UA/Contents/MacOS" "$UA/Contents/Resources"
+cp "$ROOT/installer/macos/pkg/uninstall/gocai.sh" "$UA/Contents/MacOS/gocai"; chmod +x "$UA/Contents/MacOS/gocai"
+cp "$APP/Contents/Resources/wheel.icns" "$UA/Contents/Resources/icon.icns" 2>/dev/null || true
+cat > "$UA/Contents/Info.plist" <<PL
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>gocai</string>
+<key>CFBundleIdentifier</key><string>org.dhammaware.dhammakey.uninstall</string>
+<key>CFBundleName</key><string>Go cai dat DhammaKey</string>
+<key>CFBundleIconFile</key><string>icon</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>$VER.$BUILD</string>
+<key>LSMinimumSystemVersion</key><string>$TARGET</string>
+</dict></plist>
+PL
+
+cat > "$STAGE/Cai-dat.command" <<'SH'
+#!/bin/bash
+# Chép DhammaKey vào ~/Library/Input Methods và Bảng điều khiển vào ~/Applications, rồi nhắc đăng xuất.
+set -e
+HERE="$(dirname "$0")"
+D="$HOME/Library/Input Methods"; mkdir -p "$D"
+pkill -x DhammaKey 2>/dev/null || true
+pkill -f "DhammaKey Settings" 2>/dev/null || true
+rm -rf "$D/DhammaKey.app"; cp -R "$HERE/DhammaKey.app" "$D/"
+xattr -dr com.apple.quarantine "$D/DhammaKey.app" 2>/dev/null || true
+if [ -d "$HERE/DhammaKey Settings.app" ]; then
+  mkdir -p "$HOME/Applications"
+  rm -rf "$HOME/Applications/DhammaKey Settings.app"
+  cp -R "$HERE/DhammaKey Settings.app" "$HOME/Applications/"
+  xattr -dr com.apple.quarantine "$HOME/Applications/DhammaKey Settings.app" 2>/dev/null || true
+fi
+echo "Bản dựng số @BUILDNO@."
+# Đăng ký và bật DhammaKey ngay (như trình cài có giao diện), để không phải đăng xuất mới thấy
+REG="$HOME/Applications/DhammaKey Settings.app/Contents/MacOS/DhammaKey Settings"
+if [ -x "$REG" ] && "$REG" --register-input; then
+  echo "Đã cài. DhammaKey đã nằm trong Nguồn nhập: bấm biểu tượng bàn phím trên thanh menu để chọn DhammaKey."
+  echo "Nếu chưa thấy, hãy đăng xuất rồi đăng nhập lại, sau đó thêm DhammaKey ở Cài đặt hệ thống → Bàn phím → Nguồn nhập."
+else
+  echo "Đã chép. Hãy ĐĂNG XUẤT rồi đăng nhập lại, sau đó thêm DhammaKey ở Cài đặt hệ thống → Bàn phím → Nguồn nhập."
+fi
+echo "Bảng điều khiển: bấm biểu tượng DhammaKey trên thanh menu → Bảng điều khiển DhammaKey…"
+echo "(Cách này cài thẳng, không hỏi gì. Dùng 'DhammaKey Installer' (có ghi dòng chip) nếu muốn trình cài có giao diện.)"
+SH
+sed -i.bak "s/@BUILDNO@/$VER.$BUILD/" "$STAGE/Cai-dat.command" && rm -f "$STAGE/Cai-dat.command.bak"
+chmod +x "$STAGE/Cai-dat.command"
+DMG="$OUT/DhammaKey-$VER.$BUILD-mac-$CHIP.dmg"; rm -f "$DMG"
+# hdiutil đôi khi báo "Resource busy" trên máy chạy CI (lỗi thoáng qua): thử lại tối đa 3 lần
+for try in 1 2 3; do
+  hdiutil create -volname "DhammaKey $VER ($CHIP_LABEL)" -srcfolder "$STAGE" -ov -format UDZO "$DMG" && break
+  [ "$try" = 3 ] && { echo "LỖI: hdiutil thất bại 3 lần"; exit 1; }
+  echo "hdiutil lỗi, thử lại ($try)..."; sleep 8
+done
+( cd "$OUT" && shasum -a 256 "$(basename "$DMG")" > "$(basename "$DMG").sha256" && cat "$(basename "$DMG").sha256" )
+# Gói zip 3 ứng dụng chưa đóng DMG, mỗi chip một tệp, để mang đi ký số.
+# Cả ba .app nằm ở gốc tệp zip, giống chọn 3 mục trong Finder rồi "Nén". zip -y giữ liên kết mềm của khung Qt.
+ZSTAGE="$B/zip3"; rm -rf "$ZSTAGE"; mkdir -p "$ZSTAGE"
+cp -R "$STAGE/DhammaKey.app" "$ZSTAGE/"
+[ "$HAVE_SETTINGS" = 1 ] && cp -R "$STAGE/DhammaKey Settings.app" "$ZSTAGE/"
+[ "$HAVE_INSTALLER" = 1 ] && cp -R "$STAGE/DhammaKey Installer ($CHIP_LABEL).app" "$ZSTAGE/"
+n=$(ls -d "$ZSTAGE"/*.app | wc -l | tr -d ' ')
+[ "$n" = 3 ] || { echo "LỖI: gói ký cần đủ 3 ứng dụng, chỉ có $n"; exit 1; }
+ZIP="$OUT/DhammaKey-$VER.$BUILD-mac-$CHIP-3app-chua-ky.zip"; rm -f "$ZIP"
+( cd "$ZSTAGE" && /usr/bin/zip -qry "$ZIP" ./*.app )
+( cd "$OUT" && shasum -a 256 "$(basename "$ZIP")" > "$(basename "$ZIP").sha256" )
+echo "$VER.$BUILD" > "$OUT/BUILD.txt"
+echo "Xong: $DMG (chưa ký) — BẢN DỰNG SỐ $VER.$BUILD"
+
+# --- Ký và công chứng (máy có Developer ID) ---
+# Ký cả hai ứng dụng (Bảng điều khiển có chứa khung Qt, ký từ trong ra ngoài):
+# codesign --force --options runtime --timestamp --deep -s "Developer ID Application: TÊN (TEAMID)" DhammaKey.app "DhammaKey Settings.app"
+# (dựng lại .dmg từ .app đã ký, rồi ký dmg)
+# xcrun notarytool submit DhammaKey-*.dmg --keychain-profile PROFILE --wait
+# xcrun stapler staple DhammaKey-*.dmg

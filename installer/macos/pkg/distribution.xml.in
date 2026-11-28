@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>DhammaKey</title>
+  <organization>org.dhammaware</organization>
+  <welcome file="welcome.html" mime-type="text/html"/>
+  <license file="license.txt"/>
+  <conclusion file="conclusion.html" mime-type="text/html"/>
+  <options customize="never" require-scripts="false" hostArchitectures="@HOSTARCH@"/>
+  <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+  <volume-check><allowed-os-versions><os-version min="@MINOS@"/></allowed-os-versions></volume-check>
+  <choices-outline><line choice="default"><line choice="org.dhammaware.dhammakey"/></line></choices-outline>
+  <choice id="default"/>
+  <choice id="org.dhammaware.dhammakey" visible="false"><pkg-ref id="org.dhammaware.dhammakey"/></choice>
+  <pkg-ref id="org.dhammaware.dhammakey" version="@VERSION@" onConclusion="none">DhammaKey-component.pkg</pkg-ref>
+</installer-gui-script>

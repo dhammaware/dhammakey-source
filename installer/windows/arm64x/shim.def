@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: 2026 Ujudhammo
+; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+; Copyright (C) 2026 Ujudhammo. See LICENSE.
+
+; Bảng hàm xuất của shim.cpp (dùng cho cả phần arm64 và phần x64 của DhammaKey.dll Arm64X).
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE
+    DllRegisterServer PRIVATE
+    DllUnregisterServer PRIVATE
+    DkSetupUser
+    DkLogon
+    DkSetDefault
+    DkUninstallUser

@@ -1,0 +1,52 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Ujudhammo
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ * Copyright (C) 2026 Ujudhammo. See LICENSE.
+ */
+
+#include <winver.h>
+#include "resource.h"
+
+// Biểu tượng hồ sơ bộ gõ (Windows hiện ở ô ngôn ngữ cạnh đồng hồ): phím ṃ chữ to, sát mép,
+// để ở 16–24 px không bị nhỏ. Ứng dụng và lối tắt vẫn dùng res/dhammakey.ico (logo gốc).
+IDI_DHAMMAKEY ICON "res/dhammakey-indicator.ico"
+IDR_MENU_LOGO RCDATA "res/menu-logo.png"
+
+// Tray icon bánh xe Pháp (tools/tray/make_wheel_ico.py) — thứ tự theo DK_WHEEL_ID trong resource.h
+220 ICON "res/tray/wheel-normal-light.ico"
+221 ICON "res/tray/wheel-normal-dark.ico"
+222 ICON "res/tray/wheel-off-light.ico"
+223 ICON "res/tray/wheel-off-dark.ico"
+224 ICON "res/tray/wheel-conflict-light.ico"
+225 ICON "res/tray/wheel-conflict-dark.ico"
+
+// Thông tin tệp (chuột phải -> Properties -> Details), theo bảng trong doc "Ký số và thông tin tệp" (duyệt 15/11/2026).
+// Số phiên bản lấy từ CMakeLists.txt gốc (DK_VER_*, DK_VERSION) — không còn sửa tay ở đây.
+// Chỉ dùng chữ ASCII: (C), (TM) thay cho ký hiệu.
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION DK_VER_MAJOR,DK_VER_MINOR,DK_VER_PATCH,DK_VER_BUILD
+ PRODUCTVERSION DK_VER_MAJOR,DK_VER_MINOR,DK_VER_PATCH,DK_VER_BUILD
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_DLL
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "DhammaWare"
+      VALUE "FileDescription", "DhammaKey Input Method"
+      VALUE "FileVersion", DK_VERSION "." DK_BUILD
+      VALUE "InternalName", "DhammaKey.dll"
+      VALUE "LegalCopyright", "Copyright (C) 2026 Ujudhammo"
+      VALUE "LegalTrademarks", "DhammaKey(TM) and DhammaWare(TM) are trademarks of DhammaWare"
+      VALUE "OriginalFilename", "DhammaKey.dll"
+      VALUE "ProductName", "DhammaKey"
+      VALUE "ProductVersion", DK_VERSION "." DK_BUILD
+      VALUE "Comments", "Breaking barriers - typing beyond / Free (dana) software by DhammaWare - https://dhammaware.org"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END

@@ -1,0 +1,19 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<!--
+  SPDX-FileCopyrightText: 2026 Ujudhammo
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+  Copyright (C) 2026 Ujudhammo. See LICENSE.
+-->
+<qresource prefix="/">
+  <!-- Logo phím ṃ (256 px) cho đầu cột trái của Bảng điều khiển -->
+  <file alias="logo.png">../platform/windows/res/dhammakey.png</file>
+  <!-- Logo DhammaKey 2.0 (chữ có chân, lằn chỉ, khẩu hiệu dưới chữ Dhamma; bộ nhận diện 2.0, 23/11/2026), cao 240 px -->
+  <file alias="logo2-light.png">res/logo2-light.png</file>
+  <file alias="logo2-dark.png">res/logo2-dark.png</file>
+  <!-- Nhật ký "Có gì mới" ở trang Cập nhật. Mỗi bản mới: thêm mục lên ĐẦU tệp này (lời dễ hiểu cho người dùng)
+       và ghi chi tiết kỹ thuật vào CHANGELOG.md. -->
+  <file alias="whatsnew.md">whatsnew.md</file>
+  <!-- Bản tiếng Anh (0.4.0 trở đi): mỗi bản mới thêm mục lên đầu cả hai tệp -->
+  <file alias="whatsnew.en.md">whatsnew.en.md</file>
+</qresource>
+</RCC>

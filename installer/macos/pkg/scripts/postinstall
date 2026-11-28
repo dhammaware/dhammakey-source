@@ -1,0 +1,22 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Chạy bằng quyền root sau khi chép tệp. Việc đăng ký nguồn nhập phải làm trong phiên của người đang đăng nhập.
+LOG=/tmp/dhammakey-install.log
+exec >>"$LOG" 2>&1; date
+IM="/Library/Input Methods/DhammaKey.app"
+SET="/Applications/DhammaKey Settings.app"
+xattr -dr com.apple.quarantine "$IM" "$SET" 2>/dev/null
+CU=$(stat -f%Su /dev/console 2>/dev/null)
+if [ -z "$CU" ] || [ "$CU" = root ] || [ "$CU" = loginwindow ]; then echo "không có người dùng đang đăng nhập"; exit 0; fi
+UIDN=$(id -u "$CU"); HOMEDIR=$(dscl . -read "/Users/$CU" NFSHomeDirectory 2>/dev/null | awk '{print $2}')
+# Bản cũ cài riêng cho người dùng (Cai-dat.command / trình cài cũ): bỏ đi để khỏi trùng hai bản
+pkill -u "$UIDN" -x DhammaKey 2>/dev/null; pkill -u "$UIDN" -f "DhammaKey Settings" 2>/dev/null
+if [ -n "$HOMEDIR" ]; then
+  rm -rf "$HOMEDIR/Library/Input Methods/DhammaKey.app" "$HOMEDIR/Applications/DhammaKey Settings.app"
+fi
+# Đăng ký và bật nguồn nhập trong phiên của người dùng
+launchctl asuser "$UIDN" sudo -u "$CU" "$SET/Contents/MacOS/DhammaKey Settings" --register-input
+echo "register-input: $?"
+exit 0

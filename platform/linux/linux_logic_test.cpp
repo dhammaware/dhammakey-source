@@ -1,0 +1,69 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Ujudhammo
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ * Copyright (C) 2026 Ujudhammo. See LICENSE.
+ */
+#include "linux_logic.hpp"
+#include "dk_store.hpp"
+#include <cstdio>
+#include <cstdlib>
+using namespace dklinux;
+static int fails = 0;
+#define CHECK(c) do { if (!(c)) { printf("SAI dòng %d: %s\n", __LINE__, #c); ++fails; } } while (0)
+// Gõ một chuỗi ASCII; trả chữ hiện ra (đã chốt + đang soạn), mô phỏng ô nhập
+static std::string typeStr(Logic& L, const std::string& s, std::string* out = nullptr) {
+    std::string text, pre;
+    for (char c : s) {
+        uint32_t st = (c >= 'A' && c <= 'Z') ? (uint32_t)SHIFT : 0u;
+        Result r = L.key((uint32_t)c, 0, st);
+        text += r.commit; if (r.preeditChanged) pre = r.preedit;
+        if (!r.handled) { text += pre; pre.clear(); L.reset(); text += c; }
+        else if (!r.commit.empty()) pre.clear();
+    }
+    if (out) *out = pre;
+    return text + pre;
+}
+int main() {
+    char tmpl[] = "/tmp/dkcfgXXXXXX"; setenv("XDG_CONFIG_HOME", mkdtemp(tmpl), 1);
+    Logic L;
+    CHECK(L.method() == DK_METHOD_TELEX);
+    CHECK(typeStr(L, "Vieejt nam ") == "Việt nam ");
+    CHECK(typeStr(L, "Dhamma") == "Dhamma");
+    // Ctrl+Shift+Space: Việt → Anh → Việt
+    Result r = L.key(0x20, 65, CONTROL | SHIFT);
+    CHECK(r.handled && r.methodChanged && L.method() == DK_METHOD_OFF);
+    CHECK(typeStr(L, "Vieejt") == "Vieejt");
+    r = L.key(0x20, 65, CONTROL | SHIFT);
+    CHECK(r.handled && L.method() == DK_METHOD_TELEX);
+    r = L.key('`', 41, CONTROL); CHECK(r.handled && L.method() == DK_METHOD_OFF);   // Ctrl+` vẫn dùng được
+    L.key('`', 41, CONTROL); CHECK(L.method() == DK_METHOD_TELEX);
+    CHECK(dkstore::get("Method", -1) == DK_METHOD_TELEX);                              // đã lưu
+    // Ctrl+Shift+P: Pāli
+    L.key('P', 25, CONTROL | SHIFT); CHECK(L.method() == DK_METHOD_PALI_VELTHUIS);
+    CHECK(typeStr(L, "bhikkhu") == "bhikkhu");
+    L.key('P', 25, CONTROL | SHIFT); CHECK(L.method() == DK_METHOD_TELEX);
+    // Alt phải + a → ā ; Alt phải + m → ṃ
+    L.key(0xffea, 108, 0);                      // bấm Alt_R
+    r = L.key('a', 30, ALT); CHECK(r.handled && r.preedit == "ā");
+    L.key(0xffea, 108, RELEASE);
+    L.reset();
+    // Alt trái + chữ: phím tắt ứng dụng, đi thẳng
+    r = L.key('f', 33, ALT); CHECK(!r.handled && r.commit.empty());
+    // Ctrl+C: đi thẳng
+    r = L.key('c', 46, CONTROL); CHECK(!r.handled);
+    // Ô mật khẩu: gõ nguyên chữ (Telex "aa" không thành â)
+    L.setPurpose(PASSWORD);
+    r = L.key('a', 30, 0); CHECK(!r.handled);
+    r = L.key('a', 30, 0); CHECK(!r.handled);
+    L.setPurpose(TERMINAL); CHECK(L.guarded());
+    L.setPurpose(FREE); CHECK(!L.guarded());
+    CHECK(typeStr(L, "aa") == "â");
+    // Tắt công tắc PasswordGuard thì ô mật khẩu gõ dấu
+    dkstore::set("PasswordGuard", 0); L.loadSettings(); L.setPurpose(PASSWORD); CHECK(!L.guarded());
+    // Enter chốt từ
+    L.setPurpose(FREE); L.reset();
+    L.key('v', 47, 0); L.key('i', 23, 0); r = L.key(0xff0d, 28, 0);
+    CHECK(!r.handled && r.commit == "vi");
+    printf(fails ? "CÓ %d LỖI\n" : "linux_logic: tất cả đạt\n", fails);
+    return fails ? 1 : 0;
+}

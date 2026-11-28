@@ -1,0 +1,161 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Ujudhammo
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ * Copyright (C) 2026 Ujudhammo. See LICENSE.
+ */
+// Bộ gõ DhammaKey cho Linux (IBus). Phần xử lý phím nằm ở linux_logic.cpp (không phụ thuộc IBus, có bộ thử);
+// tệp này chỉ nối IBus với luật đó: nhận phím, hiện chữ đang soạn, chốt chữ, menu thuộc tính, ô mật khẩu.
+// Không ghi lại phím gõ, không dùng mạng. Chạy do ibus-daemon gọi với tham số --ibus.
+#include <ibus.h>
+#include <signal.h>
+#include <string>
+#include <sys/wait.h>
+#include <unistd.h>
+#include "dk_store.hpp"
+#include "linux_logic.hpp"
+
+#define DK_ENGINE_NAME "dhammakey"
+#ifndef DK_VERSION
+#define DK_VERSION "0.4.0"
+#endif
+#ifndef DK_SETTINGS_EXE
+#define DK_SETTINGS_EXE "dhammakey-settings"
+#endif
+
+typedef struct _DkEngine { IBusEngine parent; dklinux::Logic* logic; IBusPropList* props; IBusProperty* items[8]; gboolean hasPreedit; } DkEngine;
+typedef struct _DkEngineClass { IBusEngineClass parent; } DkEngineClass;
+static IBusBus* g_bus = nullptr;
+static gpointer dk_engine_parent_class = nullptr;
+GType dk_engine_get_type(void);
+#define DK_ENGINE(o) ((DkEngine*)(o))
+
+// ---- chạy Bảng điều khiển (tham số tuỳ chọn) không chờ ----
+static void spawn_settings(const char* a1, const char* a2 = nullptr) {
+    pid_t p = fork();
+    if (p == 0) {
+        setsid();
+        if (fork() == 0) { execlp(DK_SETTINGS_EXE, DK_SETTINGS_EXE, a1, a2, (char*)nullptr); _exit(127); }
+        _exit(0);
+    }
+    if (p > 0) waitpid(p, nullptr, 0);
+}
+
+
+static void show_hud(DkEngine* e) {   // popup kính mờ do Bảng điều khiển vẽ (cùng kiểu thông báo cập nhật)
+    spawn_settings("--hud", std::to_string(e->logic->method()).c_str());
+}
+
+static void update_props(DkEngine* e) {
+    int m = e->logic->method();
+    for (int i = 0; i < 4; ++i) {
+        int mm = i == 3 ? DK_METHOD_PALI_VELTHUIS : i + 1;
+        ibus_property_set_state(e->items[i], m == mm ? PROP_STATE_CHECKED : PROP_STATE_UNCHECKED);
+        ibus_engine_update_property(IBUS_ENGINE(e), e->items[i]);
+    }
+}
+
+static void apply(DkEngine* e, const dklinux::Result& r) {
+    if (!r.commit.empty()) { IBusText* t = ibus_text_new_from_string(r.commit.c_str()); ibus_engine_commit_text(IBUS_ENGINE(e), t); }
+    if (r.preeditChanged) {
+        if (r.preedit.empty()) ibus_engine_hide_preedit_text(IBUS_ENGINE(e));
+        else {
+            IBusText* t = ibus_text_new_from_string(r.preedit.c_str());
+            ibus_text_append_attribute(t, IBUS_ATTR_TYPE_UNDERLINE, IBUS_ATTR_UNDERLINE_SINGLE, 0, (gint)g_utf8_strlen(r.preedit.c_str(), -1));
+            ibus_engine_update_preedit_text_with_mode(IBUS_ENGINE(e), t, (guint)g_utf8_strlen(r.preedit.c_str(), -1), TRUE, IBUS_ENGINE_PREEDIT_COMMIT);
+        }
+    }
+    if (r.methodChanged) { update_props(e); show_hud(e); }
+}
+
+static gboolean dk_process_key_event(IBusEngine* eng, guint keyval, guint keycode, guint state) {
+    DkEngine* e = DK_ENGINE(eng);
+    dklinux::Result r = e->logic->key(keyval, keycode, state);
+    apply(e, r);
+    return r.handled ? TRUE : FALSE;
+}
+static void dk_focus_in(IBusEngine* eng) {
+    DkEngine* e = DK_ENGINE(eng);
+    e->logic->loadSettings();            // Bảng điều khiển có thể vừa đổi cài đặt
+    e->logic->reset();
+    ibus_engine_register_properties(eng, e->props);
+    update_props(e);
+}
+static void dk_focus_out(IBusEngine* eng) { DkEngine* e = DK_ENGINE(eng); apply(e, e->logic->commitNow()); }
+static void dk_reset(IBusEngine* eng) { DK_ENGINE(eng)->logic->reset(); ibus_engine_hide_preedit_text(eng); }
+static void dk_enable(IBusEngine*) {}
+static void dk_disable(IBusEngine* eng) { DkEngine* e = DK_ENGINE(eng); apply(e, e->logic->commitNow()); }
+static void dk_set_content_type(IBusEngine* eng, guint purpose, guint) { DK_ENGINE(eng)->logic->setPurpose((int)purpose); }
+static void dk_property_activate(IBusEngine* eng, const gchar* name, guint state) {
+    DkEngine* e = DK_ENGINE(eng); std::string n = name;
+    if (n == "settings") spawn_settings("");
+    else if (n == "update") spawn_settings("--updates");
+    else if (n == "about") spawn_settings("--about");
+    else if (state == PROP_STATE_CHECKED || n.rfind("m", 0) == 0) {
+        int m = n == "m1" ? DK_METHOD_TELEX : n == "m2" ? DK_METHOD_VNI : n == "m3" ? DK_METHOD_VIQR : n == "m4" ? DK_METHOD_PALI_VELTHUIS : -1;
+        if (m > 0) apply(e, e->logic->setMethod(m));
+    }
+}
+
+static IBusProperty* mk(const char* key, const char* label, IBusPropType type, const char* tip) {
+    IBusText* l = ibus_text_new_from_string(label); IBusText* t = ibus_text_new_from_string(tip);
+    return ibus_property_new(key, type, l, "", t, TRUE, TRUE, PROP_STATE_UNCHECKED, nullptr);
+}
+
+static void dk_engine_init(DkEngine* e) {
+    e->logic = new dklinux::Logic();
+    e->props = ibus_prop_list_new(); g_object_ref_sink(e->props);
+    const char* names[4] = {"Telex", "VNI", "VIQR", "Pāli (Velthuis)"};
+    for (int i = 0; i < 4; ++i) {
+        char key[4]; snprintf(key, sizeof key, "m%d", i + 1);
+        e->items[i] = mk(key, names[i], PROP_TYPE_RADIO, i == 0 ? "Ctrl+Shift+Space: Việt ↔ Anh" : names[i]);
+        g_object_ref_sink(e->items[i]);
+        ibus_prop_list_append(e->props, e->items[i]);
+    }
+    const char* acts[3][3] = {{"settings", "Bảng điều khiển DhammaKey…", "settings"}, {"update", "Kiểm tra cập nhật", "update"}, {"about", "Về DhammaKey™", "about"}};
+    for (auto& a : acts) { IBusProperty* p = mk(a[0], a[1], PROP_TYPE_NORMAL, a[2]); ibus_prop_list_append(e->props, p); }
+}
+static void dk_engine_finalize(GObject* o) {
+    DkEngine* e = DK_ENGINE(o);
+    delete e->logic; e->logic = nullptr;
+    G_OBJECT_CLASS(dk_engine_parent_class)->finalize(o);
+}
+static void dk_engine_class_init(DkEngineClass* k) {
+    dk_engine_parent_class = g_type_class_peek_parent(k);
+    G_OBJECT_CLASS(k)->finalize = dk_engine_finalize;
+    IBusEngineClass* c = IBUS_ENGINE_CLASS(k);
+    c->process_key_event = dk_process_key_event; c->focus_in = dk_focus_in; c->focus_out = dk_focus_out; c->reset = dk_reset;
+    c->enable = dk_enable; c->disable = dk_disable; c->set_content_type = dk_set_content_type; c->property_activate = dk_property_activate;
+}
+GType dk_engine_get_type(void) {
+    static GType t = 0;
+    if (!t) {
+        static const GTypeInfo info = {sizeof(DkEngineClass), nullptr, nullptr, reinterpret_cast<GClassInitFunc>(dk_engine_class_init), nullptr, nullptr,
+                                       sizeof(DkEngine), 0, reinterpret_cast<GInstanceInitFunc>(dk_engine_init), nullptr};
+        t = g_type_register_static(IBUS_TYPE_ENGINE, "DhammaKeyEngine", &info, (GTypeFlags)0);
+    }
+    return t;
+}
+
+int main(int argc, char** argv) {
+    bool launched = false;
+    for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--ibus") launched = true;
+    if (argc > 1 && std::string(argv[1]) == "--version") { printf("DhammaKey IBus %s\n", DK_VERSION); return 0; }
+    ibus_init();
+    g_bus = ibus_bus_new();
+    if (!ibus_bus_is_connected(g_bus)) { fprintf(stderr, "DhammaKey: không nối được IBus (ibus-daemon chưa chạy?)\n"); return 1; }
+    g_signal_connect(g_bus, "disconnected", G_CALLBACK(+[](IBusBus*, gpointer) { exit(0); }), nullptr);
+    IBusFactory* factory = ibus_factory_new(ibus_bus_get_connection(g_bus));
+    g_object_ref_sink(factory);
+    ibus_factory_add_engine(factory, DK_ENGINE_NAME, dk_engine_get_type());
+    if (launched) ibus_bus_request_name(g_bus, "org.dhammaware.DhammaKey", 0);
+    else {   // chạy tay để thử: tự đăng ký thành phần
+        IBusComponent* comp = ibus_component_new("org.dhammaware.DhammaKey", "DhammaKey", DK_VERSION, "PolyForm-Noncommercial-1.0.0",
+                                                 "DhammaWare", "https://dhammaware.org", "", "dhammakey");
+        IBusEngineDesc* d = ibus_engine_desc_new(DK_ENGINE_NAME, "DhammaKey", "DhammaKey — Telex, VNI, VIQR, Pāli", "vi", "PolyForm-Noncommercial-1.0.0",
+                                                 "DhammaWare", "dhammakey", "default");
+        ibus_component_add_engine(comp, d);
+        ibus_bus_register_component(g_bus, comp);
+    }
+    ibus_main();
+    return 0;
+}

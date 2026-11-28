@@ -1,0 +1,30 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Gỡ cài đặt DhammaKey (macOS). Chạy từ "Go cai dat DhammaKey.app" trong ổ đĩa cài.
+lang=$(defaults read -g AppleLanguages 2>/dev/null | grep -o -m1 '"\?[a-z][a-z]' | tr -d '"' | head -1)
+if [ "$lang" = vi ]; then
+  T="Gỡ cài đặt DhammaKey"; Q="Gỡ DhammaKey khỏi máy này?\n\nSẽ xoá bộ gõ, Bảng điều khiển và các bản cập nhật vá. Cài đặt của bạn (kiểu gõ, tuỳ chọn) có thể giữ lại."
+  B1="Gỡ và giữ cài đặt"; B2="Gỡ hết"; B0="Huỷ"
+  DONE="Đã gỡ DhammaKey. Hãy đăng xuất rồi đăng nhập lại để hoàn tất."; ERR="Không gỡ được. Hãy thử lại và nhập mật khẩu quản trị."
+else
+  T="Uninstall DhammaKey"; Q="Remove DhammaKey from this Mac?\n\nThis deletes the input method, the Control Panel and patch updates. Your settings (typing method, options) can be kept."
+  B1="Remove, keep settings"; B2="Remove everything"; B0="Cancel"
+  DONE="DhammaKey was removed. Please log out and back in to finish."; ERR="Could not remove it. Please try again and enter the administrator password."
+fi
+R=$(osascript -e "button returned of (display dialog \"$Q\" with title \"$T\" buttons {\"$B0\", \"$B1\", \"$B2\"} default button \"$B1\" with icon caution)" 2>/dev/null)
+[ -z "$R" ] || [ "$R" = "$B0" ] && exit 0
+CU=$(stat -f%Su /dev/console); HOMEDIR=$(dscl . -read "/Users/$CU" NFSHomeDirectory | awk '{print $2}')
+pkill -x DhammaKey 2>/dev/null; pkill -f "DhammaKey Settings" 2>/dev/null
+# Phần của người dùng (không cần quyền quản trị): bản cài riêng cũ, dữ liệu vá
+rm -rf "$HOME/Library/Input Methods/DhammaKey.app" "$HOME/Applications/DhammaKey Settings.app" "$HOME/Library/Application Support/DhammaKey"
+if [ "$R" = "$B2" ]; then
+  defaults delete org.dhammaware.dhammakey 2>/dev/null
+  rm -f "$HOME/Library/Preferences/org.dhammaware.dhammakey.plist"
+fi
+# Phần của hệ thống (cần mật khẩu quản trị)
+if ! osascript -e 'do shell script "rm -rf \"/Library/Input Methods/DhammaKey.app\" \"/Applications/DhammaKey Settings.app\"; pkgutil --forget org.dhammaware.dhammakey >/dev/null 2>&1; exit 0" with administrator privileges' >/dev/null 2>&1; then
+  osascript -e "display dialog \"$ERR\" with title \"$T\" buttons {\"OK\"} with icon stop" >/dev/null 2>&1; exit 1
+fi
+osascript -e "display dialog \"$DONE\" with title \"$T\" buttons {\"OK\"} default button \"OK\"" >/dev/null 2>&1

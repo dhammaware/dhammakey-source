@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Ujudhammo -->
+<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 -->
+<!-- Thành phần IBus của DhammaKey. install.sh thay @LIBEXEC@ và @ICON@ rồi đặt vào thư mục thành phần của IBus. -->
+<component>
+  <name>org.dhammaware.DhammaKey</name>
+  <description>DhammaKey</description>
+  <exec>@LIBEXEC@/ibus-engine-dhammakey --ibus</exec>
+  <version>@VERSION@</version>
+  <author>DhammaWare</author>
+  <license>PolyForm-Noncommercial-1.0.0</license>
+  <homepage>https://dhammaware.org</homepage>
+  <textdomain>dhammakey</textdomain>
+  <engines>
+    <engine>
+      <name>dhammakey</name>
+      <language>vi</language>
+      <license>PolyForm-Noncommercial-1.0.0</license>
+      <author>DhammaWare</author>
+      <icon>@ICON@</icon>
+      <layout>default</layout>
+      <longname>DhammaKey</longname>
+      <description>Telex, VNI, VIQR, Pāli (Velthuis)</description>
+      <rank>50</rank>
+    </engine>
+  </engines>
+</component>
