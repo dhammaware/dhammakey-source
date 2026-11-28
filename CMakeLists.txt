@@ -34,6 +34,7 @@ add_library(dkcore_shared SHARED
   core/src/vn.cpp core/src/pali.cpp core/src/engine.cpp core/src/charset.cpp core/src/capi.cpp)
 target_include_directories(dkcore_shared PUBLIC core/include)
 set_target_properties(dkcore_shared PROPERTIES OUTPUT_NAME "DhammaKeyCore")
+target_compile_definitions(dkcore_shared PRIVATE DK_BUILD_SHARED)   # Windows: xuất các hàm dk_* ra DLL
 
 # ---- Cập nhật vá: kiểm chữ ký Ed25519, đọc bản kê, dựng thư mục phiên bản (doc "DhammaKey — Cập nhật vá 1.0") ----
 add_library(dkpatch STATIC core/patch/dk_patch.cpp core/patch/monocypher.c core/patch/monocypher-ed25519.c)

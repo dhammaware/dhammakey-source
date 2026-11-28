@@ -144,6 +144,21 @@ jobs:
           cmake -S . -B build-x64 -A x64 -DCMAKE_PREFIX_PATH="${{ runner.temp }}/Qt/5.15.2/msvc2019_64"
           cmake --build build-x64 --config Release
 
+      - name: Dựng lõi vá (DhammaKeyCore.dll, x64) cho cập nhật vá
+        shell: bash
+        run: |
+          cmake --build build-x64 --config Release --target dkcore_shared
+          mkdir -p patch-out/patch/win-x64/core
+          cp build-x64/Release/DhammaKeyCore.dll patch-out/patch/win-x64/core/
+          ls -l patch-out/patch/win-x64/core
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patch-win-x64
+          path: patch-out/
+          retention-days: 30
+          if-no-files-found: error
+
       - name: Kiểm thử lõi
         run: |
           build-x64\Release\dk_tests.exe
@@ -335,6 +350,20 @@ jobs:
       - name: Đọc số phiên bản + bản dựng (để đặt tên artifact)
         run: echo "DK_MAC_VER=$(cat dist-mac/BUILD.txt)" >> "$GITHUB_ENV"
 
+      - name: Dựng lõi vá (libDhammaKeyCore.dylib) cho cập nhật vá
+        run: |
+          cmake --build build-mac-${{ matrix.chip }} --target dkcore_shared
+          mkdir -p patch-out/patch/mac-${{ matrix.chip }}/core
+          cp build-mac-${{ matrix.chip }}/libDhammaKeyCore.dylib patch-out/patch/mac-${{ matrix.chip }}/core/
+          ls -l patch-out/patch/mac-${{ matrix.chip }}/core
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patch-mac-${{ matrix.chip }}
+          path: patch-out/
+          retention-days: 30
+          if-no-files-found: error
+
       - uses: actions/upload-artifact@v4
         with:
           name: DhammaKey-${{ env.DK_MAC_VER }}-mac-${{ matrix.chip }}-chua-ky
@@ -349,10 +378,16 @@ jobs:
     permissions:
       contents: write   # chỉ đẩy nhánh release-bundle của chính kho này
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: DhammaKey-*-chua-ky
           path: in
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: patch-*
+          merge-multiple: true
+          path: in-patch
       - name: Gom bộ cài và mã băm, đẩy nhánh release-bundle
         shell: bash
         run: |
@@ -362,6 +397,9 @@ jobs:
           n=$(ls out/*.msi out/*.dmg out/*.tar.gz 2>/dev/null | wc -l)
           if [ "$n" -ne 5 ]; then echo "LỖI: cần đủ 5 bộ cài (win x64/arm64, mac x64/arm64, linux x64), có $n"; exit 1; fi
           echo "${{ github.sha }}" > out/COMMIT.txt
+          # Bản kê cập nhật vá CHƯA KÝ (+ tệp theo mã băm) cho các nền tảng có lõi vá; người phát hành ký trên máy của mình
+          mkdir bundle && cp out/*.msi out/*.dmg bundle/ && cp -r in-patch/patch bundle/patch
+          python3 tools/release/make_patch.py bundle out/patch-chua-ky
           cd out
           git init -q -b release-bundle
           git config user.name "github-actions"
