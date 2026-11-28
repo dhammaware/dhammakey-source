@@ -7,6 +7,7 @@
 //    (không còn "osascript wants to make changes"), rồi chạy lệnh với quyền root.
 // Mã thoát --admin: 0 xong, 2 người dùng huỷ/không cấp quyền, 3 hệ thống không cho dùng giao diện này (gocai.sh dùng osascript thay).
 #include <Security/Authorization.h>
+#include <Security/AuthorizationTags.h>
 #include <dlfcn.h>
 #include <libgen.h>
 #include <limits.h>
