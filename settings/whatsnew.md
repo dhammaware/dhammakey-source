@@ -1,4 +1,5 @@
 ### 0.4.1
+- Thông báo "Kiểm tra cập nhật" ở menu khay nay có dòng "Bấm để cập nhật" khi có bản mới: bấm vào khung thông báo thì Bảng điều khiển mở ra và tải bộ cài ngay, không phải tự tìm nút.
 - Phím tắt Control + Shift + Cách chuyển qua lại giữa gõ tiếng Việt và gõ tiếng Anh, dùng giống nhau trên Windows và macOS (Control + ` vẫn dùng được). Tên phím tắt nay ghi ở phần "Kiểu gõ tiếng Việt" và trang "Phím tắt". Menu khay bỏ mục "Tắt – gõ tiếng Anh".
 - [Win] Biểu tượng bánh xe Pháp thay hẳn biểu tượng "m." ở ô chọn bộ gõ cạnh đồng hồ; không còn hai biểu tượng cùng lúc.
 - Popup báo đổi kiểu gõ và thông báo "Kiểm tra cập nhật" cùng một vị trí và một kiểu: kính mờ tím, bo bốn góc.

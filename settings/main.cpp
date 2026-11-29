@@ -1805,6 +1805,7 @@ private:
                     else self->setUpdateStatus(QStringLiteral("Thay đổi: %1").arg(u.notes),
                                                QStringLiteral("Changes: %1").arg(u.notes));
                     setTr(self->updateBtn_, QStringLiteral("Tải và cài"), QStringLiteral("Download and install"));
+                    if (self->autoInstall_) { self->autoInstall_ = false; self->downloadAndInstall(); }
                 } else {
                     self->setUpdateStatus(QStringLiteral("Đây là bản mới nhất."),
                                           QStringLiteral("This is the latest version."));
@@ -2175,6 +2176,9 @@ private:
     QLabel* navSlogan_ = nullptr;
     EmbossWheel* wheel_ = nullptr;
     QLabel* updateStatus_ = nullptr;
+public:
+    bool autoInstall_ = false;   // --update-install: tải và cài ngay khi thấy bản mới
+private:
     QProgressBar* updateProgress_ = nullptr;
     UpdateInfo pending_;
     // Góp ý
@@ -2428,7 +2432,8 @@ static int runAbout(int argc, char* argv[]) {
 // Nên tự vẽ khung nhỏ thay vì nhờ Windows hiện toast; màu theo bộ nhận diện (Vỏ sẫm, Tím nhạt, Cơm trắng).
 class UpdateToast : public QWidget {
 public:
-    UpdateToast(const QString& title, const QString& body) {
+    // action = true: thêm dòng "Bấm để cập nhật"; bấm vào khung thì mở Bảng điều khiển và tải bộ cài ngay (--update-install)
+    UpdateToast(const QString& title, const QString& body, bool action = false) : action_(action) {
         setWindowFlags(Qt::FramelessWindowHint | Qt::Tool | Qt::WindowStaysOnTopHint);
         setAttribute(Qt::WA_TranslucentBackground);
         setAttribute(Qt::WA_ShowWithoutActivating);
@@ -2443,6 +2448,12 @@ public:
         b->setStyleSheet(QStringLiteral("color:#D9C3D2; font-size:12px; background:transparent;"));
         v->addWidget(t);
         v->addWidget(b);
+        if (action_) {
+            QLabel* c = new QLabel(lang(QStringLiteral("Bấm để cập nhật"), QStringLiteral("Click to update")));
+            c->setStyleSheet(QStringLiteral("color:#F8F4EE; font-weight:600; font-size:12px; background:transparent;"));
+            v->addWidget(c);
+            setCursor(Qt::PointingHandCursor);
+        }
         setFixedWidth(300);
         adjustSize();
         move(nearTaskbar(width(), height()));
@@ -2491,7 +2502,12 @@ protected:
         p.setBrush(Qt::NoBrush);
         p.drawRoundedRect(r, 12, 12);
     }
-    void mousePressEvent(QMouseEvent*) override { close(); }
+    void mousePressEvent(QMouseEvent*) override {
+        if (action_) QProcess::startDetached(QCoreApplication::applicationFilePath(), {QStringLiteral("--update-install")});
+        close();
+    }
+private:
+    bool action_ = false;
 };
 
 // Popup báo đổi kiểu gõ trên Linux (--hud <kiểu gõ>): kính mờ tím như thông báo cập nhật, hiện 5 giây rồi mờ dần 3 giây.
@@ -2566,7 +2582,8 @@ static int updateToast(int argc, char* argv[]) {
                 body = en ? QStringLiteral("You already have the latest version (%1).").arg(QStringLiteral(DK_UPDATE_CURRENT))
                           : QStringLiteral("Đây là bản mới nhất (%1).").arg(QStringLiteral(DK_UPDATE_CURRENT));
             }
-            (new UpdateToast(title, body))->show();
+            const bool newer = u.ok && newerThan(u.version, QStringLiteral(DK_UPDATE_CURRENT));
+            (new UpdateToast(title, body, newer))->show();
         });
     }).detach();
     return app.exec();
@@ -2654,6 +2671,19 @@ int main(int argc, char* argv[]) {
             w.applySkin(store::get(L"Skin", 0));
             w.openPage(SettingsWindow::PAGE_UPDATE);
             w.show();
+            w.checkUpdateNow();
+            return app.exec();
+        }
+        if (QString::fromLocal8Bit(argv[i]) == QStringLiteral("--update-install")) {
+            // Từ thông báo "Bấm để cập nhật": mở trang Cập nhật, kiểm tra và tải bộ cài ngay
+            dkHighDpi();
+            QApplication app(argc, argv);
+            app.setStyle("Fusion");
+            SettingsWindow w;
+            w.applySkin(store::get(L"Skin", 0));
+            w.openPage(SettingsWindow::PAGE_UPDATE);
+            w.show();
+            w.autoInstall_ = true;
             w.checkUpdateNow();
             return app.exec();
         }

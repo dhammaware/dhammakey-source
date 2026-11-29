@@ -1,4 +1,5 @@
 ### 0.4.1
+- When "Check for updates" in the tray menu finds a new version, the notice now says "Click to update": clicking it opens the control panel and downloads the installer right away.
 - Control + Shift + Space now switches between Vietnamese and English typing, the same on Windows and macOS (Control + ` still works). The shortcut is named in the "Vietnamese typing" section and on the Shortcuts page. The tray menu no longer has "Off – type English".
 - [Win] The Dhamma wheel now fully replaces the "m." icon in the input-method picker next to the clock; there are no longer two icons.
 - The typing-mode popup and the "Check for updates" notice share one position and one look: frosted purple glass with four rounded corners.
