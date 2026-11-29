@@ -142,23 +142,29 @@ for try in 1 2 3; do
   echo "hdiutil lỗi, thử lại ($try)..."; sleep 8
 done
 ( cd "$OUT" && shasum -a 256 "$(basename "$DMG")" > "$(basename "$DMG").sha256" && cat "$(basename "$DMG").sha256" )
-# Gói zip 3 ứng dụng chưa đóng DMG, mỗi chip một tệp, để mang đi ký số.
-# Cả ba .app nằm ở gốc tệp zip, giống chọn 3 mục trong Finder rồi "Nén". zip -y giữ liên kết mềm của khung Qt.
-ZSTAGE="$B/zip3"; rm -rf "$ZSTAGE"; mkdir -p "$ZSTAGE"
-cp -R "$STAGE/DhammaKey.app" "$ZSTAGE/"
-[ "$HAVE_SETTINGS" = 1 ] && cp -R "$STAGE/DhammaKey Settings.app" "$ZSTAGE/"
-[ "$HAVE_INSTALLER" = 1 ] && cp -R "$STAGE/DhammaKey Installer ($CHIP_LABEL).app" "$ZSTAGE/"
-n=$(ls -d "$ZSTAGE"/*.app | wc -l | tr -d ' ')
-[ "$n" = 3 ] || { echo "LỖI: gói ký cần đủ 3 ứng dụng, chỉ có $n"; exit 1; }
-ZIP="$OUT/DhammaKey-$VER.$BUILD-mac-$CHIP-3app-chua-ky.zip"; rm -f "$ZIP"
-( cd "$ZSTAGE" && /usr/bin/zip -qry "$ZIP" ./*.app )
+# Gói ký đầy đủ (mỗi chip một tệp zip): 3 ứng dụng chưa ký (bộ gõ, Bảng điều khiển, bộ gỡ) + phần dựng bộ cài .pkg
+# (postinstall, màn hình, giấy phép) + script ky-va-dong-goi.sh. Người có Developer ID chạy script là ra .dmg đã ký,
+# công chứng, trong có bộ cài .pkg đã ký: cài tự đăng ký bàn phím, tự mở Bảng điều khiển như bản chưa ký.
+[ "$HAVE_SETTINGS" = 1 ] || { echo "LỖI: gói ký cần Bảng điều khiển"; exit 1; }
+GK_NAME="DhammaKey-$VER.$BUILD-mac-$CHIP-goi-ky"; GK="$B/$GK_NAME"; rm -rf "$GK"
+mkdir -p "$GK/ung-dung" "$GK/pkg/scripts" "$GK/pkg/res"
+cp -R "$STAGE/DhammaKey.app" "$STAGE/DhammaKey Settings.app" "$STAGE/Go cai dat DhammaKey.app" "$GK/ung-dung/"
+cp "$ROOT/installer/macos/pkg/scripts/postinstall" "$GK/pkg/scripts/"
+cp -R "$PK/res/." "$GK/pkg/res/"; cp "$PK/distribution.xml" "$GK/pkg/"
+cp "$ROOT/installer/macos/sign/ky-va-dong-goi.sh" "$ROOT/installer/macos/sign/HUONG-DAN-KY.txt" "$GK/"
+cat > "$GK/thong-tin.txt" <<TT
+VER=$VER
+BUILD=$BUILD
+CHIP=$CHIP
+CHIP_LABEL="$CHIP_LABEL"
+MINOS=$MINOS
+HOSTARCH=$HOSTARCH
+TT
+( cd "$GK" && find ung-dung pkg thong-tin.txt ky-va-dong-goi.sh -type f -print0 | sort -z | xargs -0 shasum -a 256 > ma-bam.txt )
+ZIP="$OUT/$GK_NAME.zip"; rm -f "$ZIP"
+( cd "$B" && /usr/bin/zip -qry "$ZIP" "$GK_NAME" )   # -y giữ liên kết mềm của khung Qt
 ( cd "$OUT" && shasum -a 256 "$(basename "$ZIP")" > "$(basename "$ZIP").sha256" )
 echo "$VER.$BUILD" > "$OUT/BUILD.txt"
 echo "Xong: $DMG (chưa ký) — BẢN DỰNG SỐ $VER.$BUILD"
 
-# --- Ký và công chứng (máy có Developer ID) ---
-# Ký cả hai ứng dụng (Bảng điều khiển có chứa khung Qt, ký từ trong ra ngoài):
-# codesign --force --options runtime --timestamp --deep -s "Developer ID Application: TÊN (TEAMID)" DhammaKey.app "DhammaKey Settings.app"
-# (dựng lại .dmg từ .app đã ký, rồi ký dmg)
-# xcrun notarytool submit DhammaKey-*.dmg --keychain-profile PROFILE --wait
-# xcrun stapler staple DhammaKey-*.dmg
+# --- Ký và công chứng: xem installer/macos/sign/HUONG-DAN-KY.txt (gói *-goi-ky.zip ở trên) ---

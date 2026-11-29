@@ -1,0 +1,19 @@
+HƯỚNG DẪN KÝ DHAMMAKEY CHO macOS (gói ký đầy đủ)
+
+Cần có trên máy Mac:
+  1. Chứng thư "Developer ID Application" và "Developer ID Installer" trong Keychain.
+     Kiểm:  security find-identity -v -p basic | grep "Developer ID"
+     Phải thấy CẢ HAI dòng. Thiếu "Developer ID Installer" thì chủ tài khoản Apple Developer
+     tạo ở developer.apple.com -> Certificates -> + -> Developer ID Installer, tải về, bấm đôi để cài.
+  2. Hồ sơ công chứng (làm một lần):  xcrun notarytool store-credentials dhammakey-notary
+  3. Công cụ dòng lệnh của Apple:  xcode-select --install
+
+Mỗi lần ký (mỗi chip một gói, làm lần lượt):
+  1. Bấm đôi tệp .zip để giải nén, được thư mục DhammaKey-...-goi-ky.
+  2. Mở Terminal, gõ "cd " (có dấu cách), kéo thư mục đó vào cửa sổ, nhấn Return.
+  3. Gõ:  bash ky-va-dong-goi.sh   rồi nhấn Return.
+  4. Chờ tới dòng "OK 8/8". Công chứng gửi Apple hai lần (bộ cài và ổ đĩa), mỗi lần vài phút.
+  5. Gửi lại CẢ THƯ MỤC tra-ve.
+
+Thấy chữ DỪNG: không thử lại, không sửa tệp; gửi tra-ve/nhat-ky.txt.
+Không gửi mật khẩu, khoá hay tệp .p12 cho bất kỳ ai.

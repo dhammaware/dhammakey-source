@@ -408,7 +408,7 @@ jobs:
           git commit -q -m "Bộ cài từ commit ${{ github.sha }} (run ${{ github.run_id }})"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" release-bundle
 
-  # Gói 3 ứng dụng chưa đóng DMG, mỗi chip một tệp zip, để mang đi ký số.
+  # Gói ký đầy đủ (ứng dụng chưa ký + phần dựng .pkg + script ký), mỗi chip một tệp zip, để mang đi ký số.
   # Đẩy lên nhánh mac-sign-bundle của chính kho này (ghi đè, một commit) để lấy bằng git.
   mac-sign-bundle:
     if: github.event_name == 'workflow_dispatch' && inputs.mac
@@ -421,11 +421,11 @@ jobs:
         with:
           pattern: DhammaKey-*-mac-*-chua-ky
           path: in
-      - name: Gom gói zip 3 ứng dụng, đẩy nhánh mac-sign-bundle
+      - name: Gom gói ký đầy đủ, đẩy nhánh mac-sign-bundle
         shell: bash
         run: |
           mkdir out
-          find in -type f -name '*3app*' -exec cp {} out/ \;
+          find in -type f -name '*-goi-ky.zip*' -exec cp {} out/ \;
           ls -l out
           n=$(ls out/*.zip 2>/dev/null | wc -l)
           if [ "$n" -ne 2 ]; then echo "LỖI: cần 2 gói zip (x64, arm64), có $n"; exit 1; fi

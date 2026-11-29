@@ -19,4 +19,7 @@ fi
 # Đăng ký và bật nguồn nhập trong phiên của người dùng
 launchctl asuser "$UIDN" sudo -u "$CU" "$SET/Contents/MacOS/DhammaKey Settings" --register-input
 echo "register-input: $?"
+# Mở Bảng điều khiển cho người dùng ngay sau khi cài (như bản Windows), để thấy DhammaKey đã sẵn sàng
+launchctl asuser "$UIDN" sudo -u "$CU" /usr/bin/open -a "$SET"
+echo "mở Bảng điều khiển: $?"
 exit 0
