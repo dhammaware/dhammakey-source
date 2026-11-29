@@ -1132,16 +1132,15 @@ protected:
         // Tô hai màu cho liền với cột trái và vùng nội dung bên dưới
         p.fillRect(QRect(0, 0, kNavW, height()), g_theme.nav);
         p.fillRect(QRect(kNavW, 0, width() - kNavW, height()), g_theme.bg);
-        // Biểu tượng cửa sổ: bánh xe Pháp cam DhammaWare
-        const int icon = 26, x0 = 14;
-        p.drawPixmap(x0, (height() - icon) / 2, wheelPixmap(icon, devicePixelRatioF(), g_theme));
+        // Không vẽ bánh xe ở thanh tiêu đề nữa (29/11/2026): cột trái đã có bánh xe DhammaWare, hai bánh xe liền nhau bị thừa.
+        const int icon = 0, x0 = 16;
         // Tiêu đề: to, đậm; mờ đi khi cửa sổ không được chọn (giống Windows)
         QFont f(g_theme.titleFont);
         f.setPointSizeF(13);
         f.setWeight(QFont::Bold);
         p.setFont(f);
         p.setPen(window()->isActiveWindow() ? g_theme.text : g_theme.hint);
-        int tx = x0 + icon + 10;
+        int tx = x0 + icon;
         const int avail = width() - tx - 2 * kCapBtnW - 8;
         QFontMetrics fm(f);
         const QString title = fm.elidedText(window()->windowTitle(), Qt::ElideRight, avail);
