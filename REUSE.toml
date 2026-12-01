@@ -13,6 +13,7 @@ path = [
   "**/*.ico",
   "**/*.png",
   "**/*.svg",
+  "**/*.icns",
   "**/*.json",
 ]
 precedence = "aggregate"

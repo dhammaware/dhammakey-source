@@ -84,19 +84,21 @@ sed -e "s/@HOSTARCH@/$HOSTARCH/; s/@MINOS@/$MINOS/; s/@VERSION@/$VER.$BUILD/" "$
 productbuild --distribution "$PK/distribution.xml" --resources "$PK/res" --package-path "$PK" "$STAGE/DhammaKey $VER ($CHIP_LABEL).pkg"
 
 # Bộ gỡ: ứng dụng nhỏ chạy gocai.sh (hộp thoại tiếng Việt/Anh, hỏi giữ hay xoá cài đặt)
-UA="$STAGE/Go cai dat DhammaKey.app"; mkdir -p "$UA/Contents/MacOS" "$UA/Contents/Resources"
+UNAME="Uninstall DhammaKey"   # tên bộ gỡ trong ổ đĩa cài (Sư dặn 02/12/2026)
+UA="$STAGE/$UNAME.app"; mkdir -p "$UA/Contents/MacOS" "$UA/Contents/Resources"
 cp "$ROOT/installer/macos/pkg/uninstall/gocai.sh" "$UA/Contents/Resources/gocai.sh"
 # Chương trình chính (C) xin quyền quản trị bằng hộp thoại mang tên và biểu tượng ứng dụng, rồi chạy gocai.sh
 clang -O2 -arch $ARCH -mmacosx-version-min=$TARGET -Wno-deprecated-declarations \
   -framework Security -o "$UA/Contents/MacOS/gocai" "$ROOT/installer/macos/pkg/uninstall/gocai-main.c"
-cp "$APP/Contents/Resources/wheel.icns" "$UA/Contents/Resources/icon.icns" 2>/dev/null || true
+# Biểu tượng riêng của bộ gỡ: hộp có mũi tên đi ra (bánh xe Pháp chỉ dành cho DhammaKey và DhammaWare)
+cp "$ROOT/installer/macos/pkg/uninstall/uninstall.icns" "$UA/Contents/Resources/icon.icns"
 cat > "$UA/Contents/Info.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>gocai</string>
 <key>CFBundleIdentifier</key><string>org.dhammaware.dhammakey.uninstall</string>
-<key>CFBundleName</key><string>Go cai dat DhammaKey</string>
+<key>CFBundleName</key><string>$UNAME</string>
 <key>CFBundleIconFile</key><string>icon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$VER.$BUILD</string>
@@ -148,7 +150,7 @@ done
 [ "$HAVE_SETTINGS" = 1 ] || { echo "LỖI: gói ký cần Bảng điều khiển"; exit 1; }
 GK_NAME="DhammaKey-$VER.$BUILD-mac-$CHIP-goi-ky"; GK="$B/$GK_NAME"; rm -rf "$GK"
 mkdir -p "$GK/ung-dung" "$GK/pkg/scripts" "$GK/pkg/res"
-cp -R "$STAGE/DhammaKey.app" "$STAGE/DhammaKey Settings.app" "$STAGE/Go cai dat DhammaKey.app" "$GK/ung-dung/"
+cp -R "$STAGE/DhammaKey.app" "$STAGE/DhammaKey Settings.app" "$UA" "$GK/ung-dung/"
 cp "$ROOT/installer/macos/pkg/scripts/postinstall" "$GK/pkg/scripts/"
 cp -R "$PK/res/." "$GK/pkg/res/"; cp "$PK/distribution.xml" "$GK/pkg/"
 cp "$ROOT/installer/macos/sign/ky-va-dong-goi.sh" "$ROOT/installer/macos/sign/HUONG-DAN-KY.txt" "$GK/"
