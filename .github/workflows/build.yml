@@ -24,6 +24,10 @@ on:
         description: 'Dựng cả hai bản macOS (tốn nhiều phút hơn)'
         type: boolean
         default: false
+      mac_mode_icons:
+        description: 'macOS: bản thử biểu tượng thanh menu theo chế độ (Vi/Pā/EN)'
+        type: boolean
+        default: false
       arm:
         description: 'Kiểm bộ cài Windows ARM trên máy ARM của GitHub'
         type: boolean
@@ -343,6 +347,7 @@ jobs:
       - name: Dựng gói DMG chưa ký
         env:
           QT_DIR: ${{ runner.temp }}/Qt/${{ matrix.qtdir }}
+          DK_MAC_MODE_ICONS: ${{ (github.event_name == 'workflow_dispatch' && inputs.mac_mode_icons) && 'ON' || 'OFF' }}
         run: |
           bash installer/macos/make-pkg.sh ${{ matrix.chip }}
           echo "${{ github.sha }}" > dist-mac/COMMIT.txt

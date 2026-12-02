@@ -8,7 +8,8 @@
 # Bánh xe Pháp cam để dành cho Hub DhammaWare. Cũng dựng lại dhammakey-indicator.ico (phím ṃ) cho hồ sơ bộ gõ.
 # Mỗi cỡ vẽ riêng (vẽ lớn gấp 8 rồi thu về đúng cỡ đó), không thu nhỏ từ một ảnh lớn.
 # Chạy: python3 tools/tray/make_key_tray.py <thư mục platform/windows/res>   (cần Pillow, phông Inter Bold)
-import os, sys
+#       python3 tools/tray/make_key_tray.py --mac platform/macos/Resources     (mode-vi/pali/off.icns, bản thử)
+import io, os, struct, sys
 from PIL import Image, ImageDraw, ImageFont
 
 FONT = os.environ.get('DK_INTER_BOLD', '/usr/share/fonts/opentype/inter/Inter-Bold.otf')
@@ -74,5 +75,29 @@ def main(out):
             frames[-1].save(os.path.join('/tmp' if out != '.' else '.', f'key-{name}-{theme}-64.png'))
     save_ico(os.path.join(out, 'dhammakey-indicator.ico'), [key_image(s, 'ṃ', MANGCUT, XANH) for s in SIZES])
 
+# (mã khối icns, cỡ điểm ảnh) — giống tools/tray/make_wheel_icns.py
+ICNS_CHUNKS = [("icp4", 16), ("icp5", 32), ("ic11", 32), ("ic12", 64), ("ic07", 128),
+               ("ic13", 256), ("ic08", 256), ("ic14", 512), ("ic09", 512)]
+
+def save_icns(path, glyph, bg, dot):
+    body = b""
+    cache = {}
+    for code, px in ICNS_CHUNKS:
+        if px not in cache:
+            buf = io.BytesIO()
+            key_image(px, glyph, bg, dot).save(buf, format='PNG')
+            cache[px] = buf.getvalue()
+        body += code.encode() + struct.pack(">I", len(cache[px]) + 8) + cache[px]
+    open(path, "wb").write(b"icns" + struct.pack(">I", len(body) + 8) + body)
+
+def main_mac(out):
+    # Bản thử biểu tượng theo chế độ trên thanh menu macOS (Tổng Biên tập chọn 02/12/2026):
+    # dựng với -DDK_MAC_MODE_ICONS=ON. Mặc định thanh menu dùng icon.icns (phím ṃ cố định).
+    for name, glyph, bg, dot in STATES[:3]:
+        save_icns(os.path.join(out, f'mode-{name}.icns'), glyph, bg, dot)
+
 if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) > 1 else 'platform/windows/res')
+    if len(sys.argv) > 2 and sys.argv[1] == '--mac':
+        main_mac(sys.argv[2])
+    else:
+        main(sys.argv[1] if len(sys.argv) > 1 else 'platform/windows/res')

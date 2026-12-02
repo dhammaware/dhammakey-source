@@ -444,7 +444,7 @@ static NSString* SettingsAppPath(void) {
 @end
 
 // ---- Popup báo đổi kiểu gõ ----
-// Biểu tượng nguồn nhập trên thanh menu nay luôn là bánh xe Pháp (wheel.icns); macOS không đổi biểu tượng
+// Biểu tượng nguồn nhập trên thanh menu nay luôn là phím ṃ (icon.icns, 02/12/2026; bánh xe Pháp để dành cho Hub); macOS không đổi biểu tượng
 // theo chế độ ẩn (bản 21–23 đã thử), nên mỗi lần người dùng đổi E/V/P thì hiện một popup 5 giây rồi mờ dần 3 giây.
 // Không lấy tiêu điểm bàn phím (NSPanel nonactivating, bấm xuyên qua).
 // Vị trí theo cài đặt HudPos: 0 = ngay dưới bánh xe trên thanh menu (mặc định), 1 = gần chỗ đang gõ.
