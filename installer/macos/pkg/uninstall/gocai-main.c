@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ujudhammo
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Ujudhammo. See LICENSE.
-// Chương trình chính của "Go cai dat DhammaKey.app".
+// Chương trình chính của "Uninstall DhammaKey.app".
 //  - Không đối số: chạy gocai.sh (hộp thoại xác nhận, gỡ phần của người dùng, rồi gọi lại chính nó với --admin).
 //  - --admin "<lời nhắc>" "<lệnh sh>": xin quyền quản trị bằng hộp thoại hệ thống mang tên và biểu tượng của ứng dụng này
 //    (không còn "osascript wants to make changes"), rồi chạy lệnh với quyền root.

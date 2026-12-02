@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Ujudhammo
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Ujudhammo. See LICENSE.
-# Gỡ cài đặt DhammaKey (macOS). Chạy từ "Go cai dat DhammaKey.app" trong ổ đĩa cài.
+# Gỡ cài đặt DhammaKey (macOS). Chạy từ "Uninstall DhammaKey.app" trong ổ đĩa cài.
 lang=$(defaults read -g AppleLanguages 2>/dev/null | grep -o -m1 '"\?[a-z][a-z]' | tr -d '"' | head -1)
 if [ "$lang" = vi ]; then
   T="Gỡ cài đặt DhammaKey"; Q="Gỡ DhammaKey khỏi máy này?\n\nSẽ xoá bộ gõ, Bảng điều khiển và các bản cập nhật vá. Cài đặt của bạn (kiểu gõ, tuỳ chọn) có thể giữ lại."

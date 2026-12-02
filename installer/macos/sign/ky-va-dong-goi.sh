@@ -7,7 +7,7 @@
 # Chạy trên máy Mac có chứng thư "Developer ID Application" VÀ "Developer ID Installer".
 #   bash ky-va-dong-goi.sh
 # Kết quả nằm trong thư mục tra-ve/: một tệp .dmg đã ký và công chứng (bên trong: bộ cài .pkg đã ký,
-# bộ gỡ "Go cai dat DhammaKey.app" đã ký), tệp .sha256, nhat-ky.txt, bien-nhan.txt.
+# bộ gỡ "Uninstall DhammaKey.app" đã ký), tệp .sha256, nhat-ky.txt, bien-nhan.txt.
 # Script KHÔNG gửi khoá đi đâu; chỉ dùng khoá có sẵn trong Keychain của máy này.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; cd "$HERE"
@@ -55,9 +55,9 @@ for app in "$W/ung-dung/"*.app; do
   sign "$app"
   codesign --verify --deep --strict "$app" || dung "chữ ký không hợp lệ: $(basename "$app")"
 done
-IM="$W/ung-dung/DhammaKey.app"; SET="$W/ung-dung/DhammaKey Settings.app"; UNI="$W/ung-dung/Go cai dat DhammaKey.app"
+IM="$W/ung-dung/DhammaKey.app"; SET="$W/ung-dung/DhammaKey Settings.app"; UNI="$W/ung-dung/Uninstall DhammaKey.app"
 for a in "$IM" "$SET" "$UNI"; do [ -d "$a" ] || dung "thiếu $(basename "$a")"; done
-ok 4/8 "đã ký DhammaKey.app, DhammaKey Settings.app, Go cai dat DhammaKey.app"
+ok 4/8 "đã ký DhammaKey.app, DhammaKey Settings.app, $(basename "$UNI")"
 
 # ---- 5. Đóng bộ cài .pkg từ ứng dụng đã ký, ký bằng Developer ID Installer ----
 R="$W/root"; mkdir -p "$R/Library/Input Methods" "$R/Applications"
