@@ -7,6 +7,8 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}/dhammakey"
+pkill -f "dhammakey-settings --hub" 2>/dev/null || true   # Hub DhammaWare (bánh xe Pháp) và dòng tự chạy của nó
+rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/dhammaware-hub.desktop"
 rm -rf "$DATA" "$HOME/.local/bin/dhammakey-settings" "$HOME/.local/share/applications/dhammakey-settings.desktop" \
        "$HOME/.local/share/icons/hicolor/scalable/apps/dhammakey.svg"
 [ "${1:-}" = "--purge" ] && rm -rf "${XDG_CONFIG_HOME:-$HOME/.config}/dhammakey"
