@@ -16,7 +16,9 @@ fi
 R=$(osascript -e "button returned of (display dialog \"$Q\" with title \"$T\" buttons {\"$B0\", \"$B1\", \"$B2\"} default button \"$B1\" with icon caution)" 2>/dev/null)
 [ -z "$R" ] || [ "$R" = "$B0" ] && exit 0
 CU=$(stat -f%Su /dev/console); HOMEDIR=$(dscl . -read "/Users/$CU" NFSHomeDirectory | awk '{print $2}')
-pkill -x DhammaKey 2>/dev/null; pkill -f "DhammaKey Settings" 2>/dev/null
+pkill -x DhammaKey 2>/dev/null; pkill -f "DhammaKey Settings" 2>/dev/null   # gồm cả Hub DhammaWare (DhammaKey Settings --hub)
+# Hub DhammaWare: bỏ dòng tự chạy khi đăng nhập
+launchctl bootout "gui/$(id -u)/org.dhammaware.hub" 2>/dev/null; rm -f "$HOME/Library/LaunchAgents/org.dhammaware.hub.plist"
 # Phần của người dùng (không cần quyền quản trị): bản cài riêng cũ, dữ liệu vá
 rm -rf "$HOME/Library/Input Methods/DhammaKey.app" "$HOME/Applications/DhammaKey Settings.app" "$HOME/Library/Application Support/DhammaKey"
 if [ "$R" = "$B2" ]; then

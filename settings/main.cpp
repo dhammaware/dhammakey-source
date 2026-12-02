@@ -10,6 +10,7 @@
 #include <dhammakey_pali_keys.h>
 #include <QGraphicsOpacityEffect>
 #include "i18n_en.h"
+#include "../core/src/charset.hpp"   // công cụ chuyển mã văn bản (giai đoạn 1)
 #if defined(__APPLE__)
 #include "MacConflict.h"
 #elif defined(DK_PREVIEW_MAC)
@@ -96,6 +97,11 @@ static inline void dkHighDpi(bool pixmaps = true) {
 #include <QPainterPath>
 #include <QPropertyAnimation>
 #include <QPushButton>
+#include <QClipboard>
+#include <QCheckBox>
+#include <QMenu>
+#include <QSystemTrayIcon>
+#include <QCursor>
 #include <QScrollArea>
 #include <QStackedWidget>
 #include <QStyle>
@@ -318,27 +324,28 @@ static void loadWhatsNew(QTextBrowser* log) {
 
 static QString styleSheetFor(const Theme& t) {
     QString s = QStringLiteral(R"(
-        QWidget { font-family: "${font}"; font-size: 10pt; color: ${text}; }
+        /* Cỡ chữ (Tổng Biên tập duyệt 02/12/2026): chữ thường 12pt, không chữ nào dưới 10pt */
+        QWidget { font-family: "${font}"; font-size: 12pt; color: ${text}; }
         #root, #page, QStackedWidget, QScrollArea, #scrollBody { background: ${bg}; border: none; }
         #nav { background: ${nav}; border: none; outline: none; padding: 6px; }
         #nav::item { padding: 8px 10px; margin: 2px 0; border-radius: 5px; border-left: 3px solid transparent; }
         #nav::item:hover { background: ${navHover}; }
         #nav::item:selected { background: ${navSel}; color: ${text}; border-left: 3px solid ${accent}; }
-        #navTitle { font-family: "${titleFont}"; font-size: 15pt; font-weight: 600; padding: 0; }
+        #navTitle { font-family: "${titleFont}"; font-size: 17pt; font-weight: 600; padding: 0; }
         #navSlogan { color: ${slogan}; padding: 0; }
-        #sectionTitle { font-family: "${titleFont}"; font-size: 12pt; font-weight: 600; }
-        QTextBrowser#whatsNew { background: transparent; border: none; color: ${text}; font-size: 10pt; }
-        #navFoot { color: ${hint}; font-size: 8.5pt; padding: 0; }
-        #navParent { font-family: "${titleFont}"; font-size: 12pt; font-weight: 700; padding: 0; }
-        #pageTitle { font-family: "${titleFont}"; font-size: 19pt; font-weight: 600; }
+        #sectionTitle { font-family: "${titleFont}"; font-size: 14pt; font-weight: 600; }
+        QTextBrowser#whatsNew { background: transparent; border: none; color: ${text}; font-size: 12pt; }
+        #navFoot { color: ${hint}; font-size: 10pt; padding: 0; }
+        #navParent { font-family: "${titleFont}"; font-size: 14pt; font-weight: 700; padding: 0; }
+        #pageTitle { font-family: "${titleFont}"; font-size: 22pt; font-weight: 600; }
         #card { background: ${card}; border: 1px solid ${border}; border-radius: 8px; }
         #sep { background: ${sep}; }
-        #hint, #footer { color: ${hint}; font-size: 9pt; }
+        #hint, #footer { color: ${hint}; font-size: 10.5pt; }
         #warn { color: ${warn}; }
         #keycap { background: ${ctrl}; border: 1px solid ${ctrlBorder}; border-bottom: 2px solid ${ctrlBorder};
                   border-radius: 4px; padding: 2px 8px; font-weight: 600; }
         #chipSk { background: ${ctrl}; border: 1px dashed ${ctrlBorder}; border-radius: 4px; padding: 3px 6px; }
-        #info { color: ${hint}; font-size: 11pt; padding: 0; }
+        #info { color: ${hint}; font-size: 13pt; padding: 0; }
         #info:hover { color: ${text}; }
         #chip { background: ${ctrl}; border: 1px solid ${ctrlBorder}; border-radius: 4px; padding: 3px 6px; }
         QComboBox { background: ${ctrl}; border: 1px solid ${ctrlBorder}; border-radius: 4px;
@@ -578,7 +585,7 @@ protected:
         p.drawRoundedRect(QRectF(card.left() + 8, card.top() + 56, card.width() * 0.35, 4), 2, 2);
         // Tên skin
         QFont f(g_theme.font);
-        f.setPointSizeF(10);
+        f.setPointSizeF(12);
         f.setBold(isChecked());
         p.setFont(f);
         p.setPen(g_theme.text);
@@ -1051,7 +1058,7 @@ static const int kNavLogo2H = 44;  // chiều cao logo
 // Khung vẫn là của Windows: bóng đổ, kéo thanh tiêu đề để dời, chuột phải ra menu hệ thống.
 static const int kTitleH = 46;     // chiều cao thanh tiêu đề
 static const int kCapBtnW = 46;    // bề ngang mỗi nút
-static const int kNavW = 210;      // bề ngang cột trái (để tô hai màu cho liền với hai cột bên dưới)
+static const int kNavW = 236;      // bề ngang cột trái (để tô hai màu cho liền với hai cột bên dưới)
 
 class CaptionButton : public QAbstractButton {
 public:
@@ -1136,7 +1143,7 @@ protected:
         const int icon = 0, x0 = 16;
         // Tiêu đề: to, đậm; mờ đi khi cửa sổ không được chọn (giống Windows)
         QFont f(g_theme.titleFont);
-        f.setPointSizeF(13);
+        f.setPointSizeF(14);
         f.setWeight(QFont::Bold);
         p.setFont(f);
         p.setPen(window()->isActiveWindow() ? g_theme.text : g_theme.hint);
@@ -1175,7 +1182,7 @@ public:
         // --- Cột trái: danh sách mục ---
         QWidget* side = new QWidget;
         side->setObjectName("nav");
-        side->setFixedWidth(210);  // = kNavW
+        side->setFixedWidth(236);  // = kNavW (Windows)
         QVBoxLayout* sv = new QVBoxLayout(side);
         sv->setContentsMargins(10, 16, 10, 12);
         // Đầu cột trái: logo DhammaKey 2.0 kèm khẩu hiệu; macOS cùng kiểu với Windows.
@@ -1248,10 +1255,10 @@ public:
         if (uiEnglish()) translatePages();
 
 #ifdef _WIN32
-        setFixedSize(840, 560 + kTitleH);  // cỡ cố định vừa đủ các trang (không phóng to, không kéo giãn)
+        setFixedSize(960, 660 + kTitleH);  // cỡ cố định vừa đủ các trang với chữ 12pt (02/12/2026; trước 840×560)
 #else
-        resize(840, 560);
-        setMinimumSize(760, 500);
+        resize(960, 660);
+        setMinimumSize(880, 600);
 #endif
     }
 
@@ -2251,16 +2258,16 @@ public:
 #ifdef DK_MACUI
         // Chữ định dạng (RichText) với phông hệ thống của Mac bị mất khoảng trắng sau dấu phẩy: dùng Helvetica Neue (Cổ kính giữ Georgia)
         css += QStringLiteral(
-            "#aboutText { font-size: 10.5pt; background: transparent; }"
+            "#aboutText { font-size: 12pt; background: transparent; }"
             "#aboutText, #aboutVer, #aboutLegal, #aboutLinks { font-family: \"%9\"; }");
 #else
-        css += QStringLiteral("#aboutText { font-size: 10.5pt; background: transparent; }");
+        css += QStringLiteral("#aboutText { font-size: 12pt; background: transparent; }");
 #endif
         css += QStringLiteral(
-            "#aboutVer { color: %7; font-size: 9pt; }"
-            "#aboutLegal { color: %7; font-size: 8pt; }"
-            "#aboutSlogan { color: %8; font-size: 10pt; }"
-            "#aboutLinks { color: %7; font-size: 8pt; }");
+            "#aboutVer { color: %7; font-size: 10.5pt; }"
+            "#aboutLegal { color: %7; font-size: 10pt; }"
+            "#aboutSlogan { color: %8; font-size: 11pt; }"
+            "#aboutLinks { color: %7; font-size: 10pt; }");
         css = css.arg(t.font, t.text.name(), t.titleFont, t.card.name(), lite, deep, t.hint.name(), sloganCss(t));
 #ifdef DK_MACUI
         css = css.arg(t.font == QLatin1String("Georgia") ? t.font : QStringLiteral("Helvetica Neue"));
@@ -2423,6 +2430,323 @@ static int runAbout(int argc, char* argv[]) {
     g_theme = makeTheme(store::get(L"Skin", 0));
     AboutWindow w;
     w.show();
+    return app.exec();
+}
+
+// ---------------- Cửa sổ Chuyển mã văn bản (giai đoạn 1, mẫu duyệt 02/12/2026) ----------------
+// Mở bằng "DhammaKeySettings --convert" (menu khay Windows, menu nguồn nhập macOS, menu Hub).
+// Chép đoạn văn, chọn bảng mã nguồn và đích, bấm Chuyển, rồi chép kết quả. Phần đổi mã nằm ở lõi
+// (core/src/charset.cpp: dk::convertText), biên dịch thẳng vào Bảng điều khiển.
+static const wchar_t* const kConvertTitle = L"Chuyển mã — DhammaKey";
+
+class ConvertWindow : public QWidget {
+public:
+    ConvertWindow() {
+        const bool en = uiEnglish();
+        setObjectName("root");
+        setWindowTitle(en ? QStringLiteral("Convert text — DhammaKey") : QString::fromWCharArray(kConvertTitle));
+        auto L = [en](const char* vi, const char* e) { return QString::fromUtf8(en ? e : vi); };
+        QVBoxLayout* v = new QVBoxLayout(this);
+        v->setContentsMargins(22, 18, 22, 18);
+        v->setSpacing(8);
+
+        from_ = new QComboBox;
+        to_ = new QComboBox;
+        const struct { const char* vi; const char* en; int id; } cs[] = {
+            {"Unicode dựng sẵn", "Unicode (precomposed)", DK_CHARSET_UNICODE},
+            {"Unicode tổ hợp", "Unicode (combining)", DK_CHARSET_UNICODE_COMBINING},
+            {"TCVN3 (ABC)", "TCVN3 (ABC)", DK_CHARSET_TCVN3},
+            {"VNI Windows", "VNI Windows", DK_CHARSET_VNI},
+            {"VPS", "VPS", DK_CHARSET_VPS},
+            {"VISCII", "VISCII", DK_CHARSET_VISCII},
+            {"VIQR", "VIQR", DK_CHARSET_VIQR},
+            {"Windows CP 1258", "Windows CP 1258", DK_CHARSET_CP1258},
+            {"NCR thập phân", "NCR decimal", DK_CHARSET_NCR_DEC},
+            {"NCR thập lục", "NCR hexadecimal", DK_CHARSET_NCR_HEX},
+        };
+        for (const auto& c : cs) {
+            from_->addItem(QString::fromUtf8(en ? c.en : c.vi), c.id);
+            to_->addItem(QString::fromUtf8(en ? c.en : c.vi), c.id);
+        }
+        // Nhớ lựa chọn lần trước (mặc định: TCVN3 → Unicode dựng sẵn)
+        from_->setCurrentIndex(qMax(0, from_->findData(store::get(L"ConvertFrom", DK_CHARSET_TCVN3))));
+        to_->setCurrentIndex(qMax(0, to_->findData(store::get(L"ConvertTo", DK_CHARSET_UNICODE))));
+
+        QHBoxLayout* pick = new QHBoxLayout;
+        auto column = [&](const QString& label, QComboBox* box) {
+            QVBoxLayout* c = new QVBoxLayout;
+            c->setSpacing(4);
+            QLabel* l = new QLabel(label);
+            l->setObjectName("hint");
+            c->addWidget(l);
+            c->addWidget(box);
+            return c;
+        };
+        pick->addLayout(column(L("Từ bảng mã", "From"), from_), 1);
+        QPushButton* swap = new QPushButton(QStringLiteral("⇄"));
+        swap->setToolTip(L("Đảo chiều", "Swap"));
+        swap->setFixedWidth(44);
+        pick->addWidget(swap, 0, Qt::AlignBottom);
+        pick->addLayout(column(L("Sang bảng mã", "To"), to_), 1);
+        v->addLayout(pick);
+
+        QLabel* srcL = new QLabel(L("Văn bản gốc", "Source text"));
+        srcL->setObjectName("hint");
+        v->addWidget(srcL);
+        src_ = new QPlainTextEdit;
+        v->addWidget(src_, 1);
+
+        QHBoxLayout* mid = new QHBoxLayout;
+        QPushButton* paste = new QPushButton(L("Lấy từ clipboard", "Paste from clipboard"));
+        QPushButton* go = new QPushButton(L("Chuyển ↓", "Convert ↓"));
+        go->setObjectName("accent");
+        go->setDefault(true);
+        mid->addWidget(paste);
+        mid->addWidget(go);
+        mid->addStretch(1);
+        QLabel* pali = new QLabel(L("Chữ Pāli giữ nguyên", "Pāli letters are kept as they are"));
+        pali->setObjectName("hint");
+        mid->addWidget(pali);
+        v->addLayout(mid);
+
+        QLabel* dstL = new QLabel(L("Kết quả", "Result"));
+        dstL->setObjectName("hint");
+        v->addWidget(dstL);
+        dst_ = new QPlainTextEdit;
+        dst_->setReadOnly(true);
+        v->addWidget(dst_, 1);
+
+        QHBoxLayout* bottom = new QHBoxLayout;
+        note_ = new QLabel;
+        note_->setObjectName("hint");
+        note_->setWordWrap(true);
+        bottom->addWidget(note_, 1);
+        QPushButton* copy = new QPushButton(L("Chép kết quả", "Copy result"));
+        copy->setObjectName("accent");
+        bottom->addWidget(copy);
+        v->addLayout(bottom);
+
+        connect(swap, &QPushButton::clicked, this, [this] {
+            const int a = from_->currentIndex();
+            from_->setCurrentIndex(to_->currentIndex());
+            to_->setCurrentIndex(a);
+            if (!dst_->toPlainText().isEmpty()) src_->setPlainText(dst_->toPlainText());
+            convert();
+        });
+        connect(paste, &QPushButton::clicked, this, [this] {
+            src_->setPlainText(QGuiApplication::clipboard()->text());
+            convert();
+        });
+        connect(go, &QPushButton::clicked, this, [this] { convert(); });
+        connect(copy, &QPushButton::clicked, this, [this] {
+            QGuiApplication::clipboard()->setText(dst_->toPlainText());
+        });
+        auto changed = [this] {
+            store::set(L"ConvertFrom", from_->currentData().toInt());
+            store::set(L"ConvertTo", to_->currentData().toInt());
+            updateNote();
+            if (!src_->toPlainText().isEmpty()) convert();
+        };
+        connect(from_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, changed);
+        connect(to_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, changed);
+        updateNote();
+        resize(640, 560);
+    }
+
+    void convert() {
+        const QString in = src_->toPlainText();
+        const auto ucs = in.toUcs4();
+        const std::u32string u(reinterpret_cast<const char32_t*>(ucs.constData()), (size_t)ucs.size());
+        const std::u32string out = dk::convertText(u, from_->currentData().toInt(), to_->currentData().toInt());
+        dst_->setPlainText(QString::fromUcs4(out.data(), (qsizetype)out.size()));
+    }
+
+private:
+    void updateNote() {
+        const int f = from_->currentData().toInt();
+        const bool caseless = f == DK_CHARSET_TCVN3 || f == DK_CHARSET_VPS || f == DK_CHARSET_VISCII;
+        note_->setText(caseless ? lang(QStringLiteral("Bảng mã này ghi chữ hoa có dấu bằng mã chữ thường (phông chữ hoa lo phần hoa), "
+                                                      "nên kết quả ra chữ thường ở những chữ đó."),
+                                       QStringLiteral("This charset stores accented capitals with lowercase codes (capital fonts draw them), "
+                                                      "so those letters come out in lowercase."))
+                                : QString());
+    }
+
+    QComboBox* from_ = nullptr;
+    QComboBox* to_ = nullptr;
+    QPlainTextEdit* src_ = nullptr;
+    QPlainTextEdit* dst_ = nullptr;
+    QLabel* note_ = nullptr;
+};
+
+static int runConvert(int argc, char* argv[]) {
+#ifdef _WIN32
+    HANDLE mutex = CreateMutexW(nullptr, TRUE, L"Local\\DhammaKeyConvert");
+    if (mutex && GetLastError() == ERROR_ALREADY_EXISTS) {
+        if (HWND w = FindWindowW(nullptr, kConvertTitle)) { ShowWindow(w, SW_RESTORE); SetForegroundWindow(w); }
+        return 0;
+    }
+#endif
+    QApplication app(argc, argv);
+    app.setStyle("Fusion");
+    g_theme = makeTheme(store::get(L"Skin", 0));
+    app.setStyleSheet(styleSheetFor(g_theme));
+    QPalette pal = app.palette();
+    pal.setColor(QPalette::Window, g_theme.bg);
+    pal.setColor(QPalette::WindowText, g_theme.text);
+    app.setPalette(pal);
+    ConvertWindow w;
+    w.show();
+    return app.exec();
+}
+
+// ---------------- Hub hệ sinh thái DhammaWare (Tổng Biên tập duyệt 02/12/2026) ----------------
+// Bánh xe Pháp cam ở khay (Windows), thanh menu (macOS), StatusNotifierItem (Linux): cửa vào các thành viên
+// (DhammaKey, DhammaPāṭha, DhammaSadda). Chạy bằng "DhammaKeySettings --hub", một bản duy nhất, tự chạy khi
+// đăng nhập (Windows: HKCU\...\Run; macOS: ~/Library/LaunchAgents; Linux: ~/.config/autostart).
+// "Ẩn biểu tượng Hub" ghi HubHidden = 1, gỡ tự chạy rồi thoát; Bảng điều khiển không tự mở lại Hub khi đã ẩn.
+static const char* const kHubPathaUrl = "https://dhammaware.org/";   // TODO khi có trang riêng: /dpt/
+static const char* const kHubSaddaUrl = "https://dhammaware.org/";   // TODO khi có trang chỉ mục: /sadda/
+
+static QIcon hubIcon() {
+    QIcon ic;
+    for (int sz : {16, 20, 24, 32, 40, 48, 64}) ic.addPixmap(wheelPixmap(sz, 1.0, g_theme));
+    return ic;
+}
+
+static QIcon keyIcon() {   // phím ṃ của DhammaKey, cho mục DhammaKey trong menu Hub
+    QPixmap pm(64, 64);
+    pm.fill(Qt::transparent);
+    QPainter p(&pm);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor("#4B1E3F"));
+    p.drawRoundedRect(QRectF(1, 1, 62, 62), 13, 13);
+    QPen pen(QColor("#F8F4EE"), 8.4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    p.setPen(pen);
+    p.setBrush(Qt::NoBrush);
+    QPainterPath m;   // chữ m nét tròn (tools/tray/dhammakey-indicator.svg, khung 100 → 64)
+    auto P = [](qreal x, qreal y) { return QPointF((50 + (x - 48) * 0.88) * 0.64, (50 + (y - 58) * 0.88) * 0.64); };
+    m.moveTo(P(18, 70)); m.lineTo(P(18, 44));
+    m.cubicTo(P(18, 24), P(48, 24), P(48, 44)); m.lineTo(P(48, 70));
+    m.moveTo(P(48, 44)); m.cubicTo(P(48, 24), P(78, 24), P(78, 44)); m.lineTo(P(78, 70));
+    p.drawPath(m);
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor("#8CB25A"));
+    p.drawEllipse(P(48, 90), 5.6, 5.6);
+    p.end();
+    return QIcon(pm);
+}
+
+// Tự chạy khi đăng nhập: bật/tắt
+static void hubSetAutostart(bool on) {
+    const QString exe = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
+#ifdef _WIN32
+    HKEY k;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Run", 0, nullptr, 0,
+                        KEY_SET_VALUE, nullptr, &k, nullptr) == ERROR_SUCCESS) {
+        if (on) {
+            const std::wstring cmd = L"\"" + exe.toStdWString() + L"\" --hub";
+            RegSetValueExW(k, L"DhammaWareHub", 0, REG_SZ, (const BYTE*)cmd.c_str(), (DWORD)((cmd.size() + 1) * sizeof(wchar_t)));
+        } else {
+            RegDeleteValueW(k, L"DhammaWareHub");
+        }
+        RegCloseKey(k);
+    }
+#elif defined(__APPLE__)
+    const QString plist = QDir::homePath() + QStringLiteral("/Library/LaunchAgents/org.dhammaware.hub.plist");
+    if (!on) { QFile::remove(plist); return; }
+    QDir().mkpath(QFileInfo(plist).absolutePath());
+    QFile f(plist);
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        f.write(QStringLiteral(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+            "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
+            "<plist version=\"1.0\"><dict>\n"
+            "  <key>Label</key><string>org.dhammaware.hub</string>\n"
+            "  <key>ProgramArguments</key><array><string>%1</string><string>--hub</string></array>\n"
+            "  <key>RunAtLoad</key><true/>\n"
+            "  <key>LimitLoadToSessionType</key><string>Aqua</string>\n"
+            "</dict></plist>\n").arg(exe.toHtmlEscaped()).toUtf8());
+    }
+#else
+    const QString desk = QDir::homePath() + QStringLiteral("/.config/autostart/dhammaware-hub.desktop");
+    if (!on) { QFile::remove(desk); return; }
+    QDir().mkpath(QFileInfo(desk).absolutePath());
+    QFile f(desk);
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        f.write(QStringLiteral("[Desktop Entry]\nType=Application\nName=DhammaWare\nExec=\"%1\" --hub\n"
+                               "X-GNOME-Autostart-enabled=true\nNoDisplay=true\n").arg(exe).toUtf8());
+#endif
+}
+
+// Bảng điều khiển gọi khi mở: Hub chưa chạy và chưa bị ẩn thì chạy nó (một bản duy nhất, Hub tự lo)
+static void hubEnsureRunning() {
+    if (store::get(L"HubHidden", 0)) return;
+    QProcess::startDetached(QCoreApplication::applicationFilePath(), {QStringLiteral("--hub")});
+}
+
+static int runHub(int argc, char* argv[]) {
+#ifdef _WIN32
+    HANDLE mutex = CreateMutexW(nullptr, TRUE, L"Local\\DhammaWareHub");
+    if (mutex && GetLastError() == ERROR_ALREADY_EXISTS) return 0;
+#endif
+    QApplication app(argc, argv);
+    app.setQuitOnLastWindowClosed(false);
+#ifndef _WIN32
+    const QString sock = QStringLiteral("dhammaware-hub-%1").arg(QString::fromLocal8Bit(qgetenv("USER")));
+    {
+        QLocalSocket probe;
+        probe.connectToServer(sock);
+        if (probe.waitForConnected(300)) return 0;   // Hub đang chạy
+    }
+    QLocalServer::removeServer(sock);
+    QLocalServer single(&app);
+    single.listen(sock);
+#endif
+    if (!QSystemTrayIcon::isSystemTrayAvailable()) return 0;
+    g_theme = makeTheme(store::get(L"Skin", 0));
+    store::set(L"HubHidden", 0);
+    hubSetAutostart(true);
+    const bool en = uiEnglish();
+    auto L = [en](const char* vi, const char* e) { return QString::fromUtf8(en ? e : vi); };
+    const QString self = QCoreApplication::applicationFilePath();
+    auto run = [self](const QStringList& args) { QProcess::startDetached(self, args); };
+
+    QSystemTrayIcon tray(hubIcon());
+    tray.setToolTip(QStringLiteral("DhammaWare"));
+    QMenu menu;
+    QAction* head = menu.addAction(hubIcon(), QStringLiteral("DhammaWare"));
+    head->setEnabled(false);
+    menu.addSeparator();
+    QAction* dk = menu.addAction(keyIcon(), L("DhammaKey · Bảng điều khiển", "DhammaKey · Control panel"));
+    QObject::connect(dk, &QAction::triggered, [run] { run({QStringLiteral("--show")}); });
+    QAction* cv = menu.addAction(L("      Chuyển mã văn bản…", "      Convert text…"));
+    QObject::connect(cv, &QAction::triggered, [run] { run({QStringLiteral("--convert")}); });
+    QAction* pa = menu.addAction(L("DhammaPāṭha · mở trang web", "DhammaPāṭha · open website"));
+    QObject::connect(pa, &QAction::triggered, [] { QDesktopServices::openUrl(QUrl(QString::fromUtf8(kHubPathaUrl))); });
+    QAction* sa = menu.addAction(L("DhammaSadda · mở trang web", "DhammaSadda · open website"));
+    QObject::connect(sa, &QAction::triggered, [] { QDesktopServices::openUrl(QUrl(QString::fromUtf8(kHubSaddaUrl))); });
+    menu.addSeparator();
+    QAction* up = menu.addAction(L("Kiểm tra cập nhật", "Check for updates"));
+    QObject::connect(up, &QAction::triggered, [run] { run({QStringLiteral("--updates")}); });
+    QAction* ab = menu.addAction(L("Về DhammaWare", "About DhammaWare"));
+    QObject::connect(ab, &QAction::triggered, [] { QDesktopServices::openUrl(QUrl(QStringLiteral("https://dhammaware.org/"))); });
+    menu.addSeparator();
+    QAction* hide = menu.addAction(L("Ẩn biểu tượng Hub", "Hide the Hub icon"));
+    QObject::connect(hide, &QAction::triggered, [&app] {
+        store::set(L"HubHidden", 1);
+        hubSetAutostart(false);
+        app.quit();
+    });
+    tray.setContextMenu(&menu);
+#ifndef __APPLE__
+    // Bấm trái (Windows, Linux) cũng mở menu; macOS tự mở menu khi bấm
+    QObject::connect(&tray, &QSystemTrayIcon::activated, [&menu](QSystemTrayIcon::ActivationReason r) {
+        if (r == QSystemTrayIcon::Trigger) menu.popup(QCursor::pos());
+    });
+#endif
+    tray.show();
     return app.exec();
 }
 
@@ -2656,6 +2980,227 @@ static int silentUpdateCheck(int argc, char* argv[]) {
 extern "C" int dk_mac_register_input(void);
 #endif
 
+// ---------------- Bộ cài từng bước cho Linux (mẫu duyệt 02/12/2026) ----------------
+// cai-dat.sh gọi "bin/dhammakey-settings --install <thư mục gói>" khi máy đủ thư viện Qt; thiếu thì lùi về zenity.
+// Bốn bước như bản Windows: Chào → Giấy phép → Đang cài (chạy install.sh) → Xong. Cột trái Măng cụt có phím ṃ.
+#if defined(Q_OS_LINUX)
+class InstallWizard : public QWidget {
+public:
+    explicit InstallWizard(const QString& pkg) : pkg_(pkg) {
+        QFile vf(pkg_ + QStringLiteral("/VERSION"));
+        QString ver = vf.open(QIODevice::ReadOnly) ? QString::fromUtf8(vf.readAll()).trimmed() : QString();
+        setWindowTitle(QStringLiteral("Cài đặt DhammaKey %1").arg(ver).trimmed());
+        setWindowIcon(keyIcon());
+        setFixedSize(680, 440);
+        QHBoxLayout* h = new QHBoxLayout(this);
+        h->setContentsMargins(0, 0, 0, 0);
+        h->setSpacing(0);
+
+        // Cột trái
+        QFrame* side = new QFrame;
+        side->setFixedWidth(184);
+        side->setStyleSheet(QStringLiteral("QFrame{background:#4B1E3F;} QLabel{color:#D9C3D2;background:transparent;font-size:12pt;}"));
+        QVBoxLayout* sv = new QVBoxLayout(side);
+        sv->setContentsMargins(20, 24, 16, 20);
+        sv->setSpacing(6);
+        QLabel* logo = new QLabel;
+        logo->setPixmap(keyIcon().pixmap(48, 48));
+        sv->addWidget(logo);
+        QLabel* name = new QLabel(QStringLiteral("DhammaKey"));
+        name->setStyleSheet(QStringLiteral("color:#F8F4EE;font-weight:bold;font-size:14pt;"));
+        sv->addWidget(name);
+        sv->addSpacing(18);
+        const char* steps[] = {"1. Chào", "2. Giấy phép", "3. Đang cài", "4. Xong"};
+        for (const char* s : steps) {
+            QLabel* l = new QLabel(QString::fromUtf8(s));
+            sv->addWidget(l);
+            stepLabels_.push_back(l);
+        }
+        sv->addStretch(1);
+        h->addWidget(side);
+
+        // Phần phải
+        QWidget* right = new QWidget;
+        right->setStyleSheet(QStringLiteral(
+            "QWidget{background:#FFFFFF;color:#1b1b1b;font-size:12pt;}"
+            "QLabel#title{font-size:17pt;font-weight:bold;color:#4B1E3F;}"
+            "QTextBrowser,QPlainTextEdit{border:1px solid #E3D6DE;border-radius:4px;background:#FBF8FA;font-size:10.5pt;}"
+            "QPushButton{border:1px solid #CDBFC8;border-radius:4px;padding:6px 18px;background:#FFFFFF;}"
+            "QPushButton:disabled{color:#A0A0A0;}"
+            "QPushButton#primary{background:#4B1E3F;color:#F8F4EE;border-color:#4B1E3F;}"
+            "QPushButton#primary:disabled{background:#B9A3B2;border-color:#B9A3B2;}"
+            "QProgressBar{border:none;background:#EDE4EA;border-radius:3px;height:6px;}"
+            "QProgressBar::chunk{background:#4B1E3F;border-radius:3px;}"
+            "QLabel#hint{color:#6b6b6b;font-size:10.5pt;}"));
+        QVBoxLayout* rv = new QVBoxLayout(right);
+        rv->setContentsMargins(24, 22, 22, 18);
+        stack_ = new QStackedWidget;
+        rv->addWidget(stack_, 1);
+
+        auto page = [this](const QString& title) {
+            QWidget* w = new QWidget;
+            QVBoxLayout* v = new QVBoxLayout(w);
+            v->setContentsMargins(0, 0, 0, 0);
+            v->setSpacing(10);
+            QLabel* t = new QLabel(title);
+            t->setObjectName("title");
+            v->addWidget(t);
+            stack_->addWidget(w);
+            return v;
+        };
+        auto para = [](const QString& s) {
+            QLabel* l = new QLabel(s);
+            l->setWordWrap(true);
+            return l;
+        };
+
+        // 1. Chào
+        QVBoxLayout* p1 = page(QStringLiteral("Chào mừng"));
+        p1->addWidget(para(QStringLiteral("DhammaKey là bộ gõ tiếng Việt và Pāli, miễn phí.")));
+        p1->addWidget(para(QStringLiteral("Bộ gõ không ghi lại phím gõ và không gửi dữ liệu đi đâu.")));
+        p1->addWidget(para(QStringLiteral("Trình cài chép bộ gõ vào thư mục của tài khoản này, đặt hai tệp nhỏ cho IBus "
+                                          "(hỏi mật khẩu quản trị một lần), rồi thêm DhammaKey vào nguồn nhập bàn phím.")));
+        p1->addStretch(1);
+
+        // 2. Giấy phép
+        QVBoxLayout* p2 = page(QStringLiteral("Giấy phép"));
+        QTextBrowser* lic = new QTextBrowser;
+        QFile lf(pkg_ + QStringLiteral("/LICENSE"));
+        if (lf.open(QIODevice::ReadOnly)) lic->setMarkdown(QString::fromUtf8(lf.readAll()));   // LICENSE viết kiểu Markdown
+        p2->addWidget(lic, 1);
+        agree_ = new QCheckBox(QStringLiteral("Đồng ý với giấy phép"));
+        p2->addWidget(agree_);
+        QLabel* h2 = para(QStringLiteral("Bước sau hỏi mật khẩu quản trị một lần để đặt hai tệp nhỏ cho IBus."));
+        h2->setObjectName("hint");
+        p2->addWidget(h2);
+
+        // 3. Đang cài
+        QVBoxLayout* p3 = page(QStringLiteral("Đang cài"));
+        status_ = para(QStringLiteral("Chép bộ gõ… Đăng ký với IBus…"));
+        p3->addWidget(status_);
+        bar_ = new QProgressBar;
+        bar_->setTextVisible(false);
+        bar_->setRange(0, 0);
+        p3->addWidget(bar_);
+        log_ = new QPlainTextEdit;
+        log_->setReadOnly(true);
+        p3->addWidget(log_, 1);
+
+        // 4. Xong
+        QVBoxLayout* p4 = page(QStringLiteral("Đã cài xong"));
+        done_ = para(QString());
+        p4->addWidget(done_);
+        openPanel_ = new QCheckBox(QStringLiteral("Mở Bảng điều khiển"));
+        hub_ = new QCheckBox(QStringLiteral("Chạy Hub DhammaWare cùng máy"));
+        openPanel_->setChecked(true);
+        hub_->setChecked(true);
+        p4->addWidget(openPanel_);
+        p4->addWidget(hub_);
+        p4->addStretch(1);
+
+        // Nút
+        QHBoxLayout* b = new QHBoxLayout;
+        b->addStretch(1);
+        back_ = new QPushButton(QStringLiteral("Quay lại"));
+        cancel_ = new QPushButton(QStringLiteral("Thôi"));
+        next_ = new QPushButton(QStringLiteral("Tiếp"));
+        next_->setObjectName("primary");
+        next_->setDefault(true);
+        b->addWidget(cancel_);
+        b->addWidget(back_);
+        b->addWidget(next_);
+        rv->addLayout(b);
+        h->addWidget(right, 1);
+
+        connect(cancel_, &QPushButton::clicked, this, &QWidget::close);
+        connect(back_, &QPushButton::clicked, [this] { go(stack_->currentIndex() - 1); });
+        connect(next_, &QPushButton::clicked, [this] { onNext(); });
+        connect(agree_, &QCheckBox::toggled, [this] { refresh(); });
+        go(0);
+    }
+
+    void go(int i) {
+        stack_->setCurrentIndex(qBound(0, i, 3));
+        refresh();
+        if (i == 2) runInstall();
+    }
+
+private:
+    void refresh() {
+        const int i = stack_->currentIndex();
+        for (int k = 0; k < (int)stepLabels_.size(); ++k)
+            stepLabels_[k]->setStyleSheet(k == i ? QStringLiteral("color:#F8F4EE;font-weight:bold;") : QString());
+        back_->setVisible(i == 1);
+        cancel_->setVisible(i < 3);
+        cancel_->setEnabled(i != 2);
+        next_->setVisible(i != 2);
+        next_->setText(i == 1 ? QStringLiteral("Cài đặt") : i == 3 ? QStringLiteral("Xong") : QStringLiteral("Tiếp"));
+        next_->setEnabled(i != 1 || agree_->isChecked());
+    }
+
+    void onNext() {
+        const int i = stack_->currentIndex();
+        if (i < 3) { go(i + 1); return; }
+        const QString data = qEnvironmentVariable("XDG_DATA_HOME", QDir::homePath() + QStringLiteral("/.local/share"))
+                             + QStringLiteral("/dhammakey/dhammakey-settings");
+        if (ok_ && hub_->isChecked()) QProcess::startDetached(data, {QStringLiteral("--hub")});
+        if (ok_ && openPanel_->isChecked()) QProcess::startDetached(data, {});
+        close();
+    }
+
+    void runInstall() {
+        QProcess* p = new QProcess(this);
+        p->setProcessChannelMode(QProcess::MergedChannels);
+        connect(p, &QProcess::readyRead, [this, p] {
+            log_->appendPlainText(QString::fromUtf8(p->readAll()).trimmed());
+        });
+        connect(p, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), [this, p](int rc, QProcess::ExitStatus st) {
+            ok_ = rc == 0 && st == QProcess::NormalExit;
+            p->deleteLater();
+            if (!ok_) {
+                bar_->setRange(0, 1);
+                bar_->setValue(0);
+                status_->setText(QStringLiteral("Chưa cài xong. Dòng cuối của trình cài ở bên dưới."));
+                cancel_->setEnabled(true);
+                cancel_->setText(QStringLiteral("Đóng"));
+                return;
+            }
+            const bool sys = !log_->toPlainText().contains(QStringLiteral("Còn một bước cần quyền quản trị"));
+            done_->setText(QStringLiteral("Chuyển Việt ↔ Anh: Ctrl + Shift + Cách\nPāli: Ctrl + Shift + P\n\n")
+                           + (sys ? QStringLiteral("Nếu chưa thấy DhammaKey: Cài đặt → Bàn phím → Nguồn nhập → Thêm → "
+                                                   "Tiếng Việt → DhammaKey, rồi đăng xuất và đăng nhập lại.")
+                                  : QStringLiteral("Còn một bước cần quyền quản trị: chạy lệnh in ở trang trước "
+                                                   "(sudo bash install-system.sh …), rồi đăng xuất và đăng nhập lại.")));
+            go(3);
+        });
+        p->start(QStringLiteral("bash"), {pkg_ + QStringLiteral("/install.sh")});
+    }
+
+    QString pkg_;
+    bool ok_ = false;
+    std::vector<QLabel*> stepLabels_;
+    QStackedWidget* stack_ = nullptr;
+    QCheckBox* agree_ = nullptr;
+    QCheckBox* openPanel_ = nullptr;
+    QCheckBox* hub_ = nullptr;
+    QLabel* status_ = nullptr;
+    QLabel* done_ = nullptr;
+    QProgressBar* bar_ = nullptr;
+    QPlainTextEdit* log_ = nullptr;
+    QPushButton* back_ = nullptr;
+    QPushButton* cancel_ = nullptr;
+    QPushButton* next_ = nullptr;
+};
+
+static int runInstallWizard(int argc, char* argv[], const QString& pkg) {
+    QApplication app(argc, argv);
+    app.setStyle("Fusion");
+    InstallWizard w(pkg);
+    w.show();
+    return app.exec();
+}
+#endif
+
 int main(int argc, char* argv[]) {
 #if defined(__APPLE__)
     for (int i = 1; i < argc; ++i)
@@ -2699,6 +3244,20 @@ int main(int argc, char* argv[]) {
             dkHighDpi();
             QApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
             return runAbout(argc, argv);
+        }
+        if (QString::fromLocal8Bit(argv[i]) == QStringLiteral("--hub")) {
+            dkHighDpi(false);
+            return runHub(argc, argv);
+        }
+#if defined(Q_OS_LINUX)
+        if (QString::fromLocal8Bit(argv[i]) == QStringLiteral("--install") && i + 1 < argc) {
+            dkHighDpi();
+            return runInstallWizard(argc, argv, QString::fromLocal8Bit(argv[i + 1]));
+        }
+#endif
+        if (QString::fromLocal8Bit(argv[i]) == QStringLiteral("--convert")) {
+            dkHighDpi();
+            return runConvert(argc, argv);
         }
         if (QString::fromLocal8Bit(argv[i]) == QStringLiteral("--silent-update")) return silentPatchUpdate(argc, argv);
         if (QString::fromLocal8Bit(argv[i]) == QStringLiteral("--patch-update")) return silentPatchUpdate(argc, argv, false);
@@ -2795,6 +3354,7 @@ int main(int argc, char* argv[]) {
 #ifdef _WIN32
     w.applySkin(store::get(L"Skin", 0));  // lần nữa sau khi cửa sổ đã có trên màn hình (thanh tiêu đề tối)
 #endif
+    hubEnsureRunning();   // Hub DhammaWare (02/12/2026): chạy nếu chưa chạy và người dùng chưa ẩn
     return app.exec();
 }
 

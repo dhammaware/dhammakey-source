@@ -22,7 +22,7 @@ esac
 CMAKE="${CMAKE:-cmake}"
 QT_DIR="${QT_DIR:-$HOME/5.15.2/clang_64}"
 B="$ROOT/build-mac-$CHIP"; OUT="$ROOT/dist-mac"; mkdir -p "$OUT"
-$CMAKE -S "$ROOT" -B "$B" -DCMAKE_BUILD_TYPE=Release \
+$CMAKE -S "$ROOT" -B "$B" -DCMAKE_BUILD_TYPE=Release -DDK_MAC_MODE_ICONS="${DK_MAC_MODE_ICONS:-OFF}" \
   -DCMAKE_OSX_ARCHITECTURES=$ARCH -DCMAKE_OSX_DEPLOYMENT_TARGET=$TARGET -DCMAKE_PREFIX_PATH="$QT_DIR" 
 $CMAKE --build "$B" --target DhammaKeyMac -j4
 $CMAKE --build "$B" --target DhammaKeySettings -j4 || echo "CẢNH BÁO: không dựng được Bảng điều khiển"
@@ -90,7 +90,7 @@ cp "$ROOT/installer/macos/pkg/uninstall/gocai.sh" "$UA/Contents/Resources/gocai.
 # Chương trình chính (C) xin quyền quản trị bằng hộp thoại mang tên và biểu tượng ứng dụng, rồi chạy gocai.sh
 clang -O2 -arch $ARCH -mmacosx-version-min=$TARGET -Wno-deprecated-declarations \
   -framework Security -o "$UA/Contents/MacOS/gocai" "$ROOT/installer/macos/pkg/uninstall/gocai-main.c"
-# Biểu tượng riêng của bộ gỡ: hộp có mũi tên đi ra (bánh xe Pháp chỉ dành cho DhammaKey và DhammaWare)
+# Biểu tượng riêng của bộ gỡ: hộp có mũi tên đi ra (phím ṃ là của DhammaKey, bánh xe Pháp là của Hub DhammaWare)
 cp "$ROOT/installer/macos/pkg/uninstall/uninstall.icns" "$UA/Contents/Resources/icon.icns"
 cat > "$UA/Contents/Info.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>

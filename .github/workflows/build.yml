@@ -24,6 +24,10 @@ on:
         description: 'Dựng cả hai bản macOS (tốn nhiều phút hơn)'
         type: boolean
         default: false
+      mac_mode_icons:
+        description: 'macOS: bản thử biểu tượng thanh menu theo chế độ (Vi/Pā/EN)'
+        type: boolean
+        default: false
       arm:
         description: 'Kiểm bộ cài Windows ARM trên máy ARM của GitHub'
         type: boolean
@@ -183,11 +187,12 @@ jobs:
         shell: cmd
         run: |
           dotnet tool install --global wix --version 5.0.2 || exit /b 1
-          wix build DhammaKey.wxs -arch x64 -d Arch=x64 -d DkBuild=%DK_BUILD% -d BinX64=..\..\build-x64\platform\windows\Release -d BinX86=..\..\build-x86\platform\windows\Release -d SettingsDir=..\..\build-x64\settings\Release -o DhammaKey-%DK_VER%-win-x64.msi || exit /b 1
+          wix extension add -g WixToolset.UI.wixext/5.0.2 || exit /b 1
+          wix build DhammaKey.wxs -ext WixToolset.UI.wixext -arch x64 -d Arch=x64 -d DkBuild=%DK_BUILD% -d BinX64=..\..\build-x64\platform\windows\Release -d BinX86=..\..\build-x86\platform\windows\Release -d SettingsDir=..\..\build-x64\settings\Release -o DhammaKey-%DK_VER%-win-x64.msi || exit /b 1
           call ..\..\tools\release\make-latest.bat %DK_VER% DhammaKey-%DK_VER%-win-x64.msi || exit /b 1
           type DhammaKey-%DK_VER%-win-x64.msi.sha256
           mkdir arm64
-          wix build DhammaKey.wxs -arch arm64 -d Arch=arm64 -d DkBuild=%DK_BUILD% -d BinX64=..\..\build-x64\platform\windows\Release -d BinX86=..\..\build-x86\platform\windows\Release -d BinArm64=..\..\build-arm64\platform\windows\Release -d Arm64XDir=arm64x\out -d SettingsDir=..\..\build-x64\settings\Release -o arm64\DhammaKey-%DK_VER%-win-arm64.msi || exit /b 1
+          wix build DhammaKey.wxs -ext WixToolset.UI.wixext -arch arm64 -d Arch=arm64 -d DkBuild=%DK_BUILD% -d BinX64=..\..\build-x64\platform\windows\Release -d BinX86=..\..\build-x86\platform\windows\Release -d BinArm64=..\..\build-arm64\platform\windows\Release -d Arm64XDir=arm64x\out -d SettingsDir=..\..\build-x64\settings\Release -o arm64\DhammaKey-%DK_VER%-win-arm64.msi || exit /b 1
           cd arm64
           call ..\..\..\tools\release\make-latest.bat %DK_VER% DhammaKey-%DK_VER%-win-arm64.msi || exit /b 1
           type DhammaKey-%DK_VER%-win-arm64.msi.sha256
@@ -342,6 +347,7 @@ jobs:
       - name: Dựng gói DMG chưa ký
         env:
           QT_DIR: ${{ runner.temp }}/Qt/${{ matrix.qtdir }}
+          DK_MAC_MODE_ICONS: ${{ (github.event_name == 'workflow_dispatch' && inputs.mac_mode_icons) && 'ON' || 'OFF' }}
         run: |
           bash installer/macos/make-pkg.sh ${{ matrix.chip }}
           echo "${{ github.sha }}" > dist-mac/COMMIT.txt

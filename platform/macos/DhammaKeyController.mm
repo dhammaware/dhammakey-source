@@ -392,6 +392,8 @@ static NSImage* Sym(NSString* name) {
         [m addItem:mi];
     }
     [m addItem:[NSMenuItem separatorItem]];
+    [m addItem:[self item:(en ? @"Convert text…" : @"Chuyển mã văn bản…")
+                   symbol:@"arrow.left.arrow.right" action:@selector(openConvert:) tag:0]];
     [m addItem:[self item:(en ? @"DhammaKey control panel…" : @"Bảng điều khiển DhammaKey…")
                    symbol:@"gearshape" action:@selector(openSettings:) tag:0]];
     [m addItem:[self item:(en ? @"Check for updates" : @"Kiểm tra cập nhật")
@@ -432,6 +434,7 @@ static NSString* SettingsAppPath(void) {
 - (void)openSettings:(id)sender { [self runSettingsWithArgs:@[@"--show"]]; }
 - (void)checkUpdate:(id)sender { [self runSettingsWithArgs:@[@"--updates"]]; }
 - (void)openAbout:(id)sender { [self runSettingsWithArgs:@[@"--about"]]; }
+- (void)openConvert:(id)sender { [self runSettingsWithArgs:@[@"--convert"]]; }
 
 - (void)pickMethod:(id)sender {
     NSMenuItem* mi = [sender isKindOfClass:[NSDictionary class]] ? sender[kIMKCommandMenuItemName] : sender;
@@ -441,7 +444,7 @@ static NSString* SettingsAppPath(void) {
 @end
 
 // ---- Popup báo đổi kiểu gõ ----
-// Biểu tượng nguồn nhập trên thanh menu nay luôn là bánh xe Pháp (wheel.icns); macOS không đổi biểu tượng
+// Biểu tượng nguồn nhập trên thanh menu nay luôn là phím ṃ (icon.icns, 02/12/2026; bánh xe Pháp để dành cho Hub); macOS không đổi biểu tượng
 // theo chế độ ẩn (bản 21–23 đã thử), nên mỗi lần người dùng đổi E/V/P thì hiện một popup 5 giây rồi mờ dần 3 giây.
 // Không lấy tiêu điểm bàn phím (NSPanel nonactivating, bấm xuyên qua).
 // Vị trí theo cài đặt HudPos: 0 = ngay dưới bánh xe trên thanh menu (mặc định), 1 = gần chỗ đang gõ.

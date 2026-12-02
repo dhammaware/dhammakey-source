@@ -214,12 +214,14 @@ STDMETHODIMP TextService::ActivateEx(ITfThreadMgr* tm, TfClientId cid, DWORD) {
         src->Release();
     }
     CheckConflict();
-    // Biểu tượng ở khay hệ thống
-    lb_ = new LangBarButton(this);
-    ITfLangBarItemMgr* lbm = nullptr;
-    if (SUCCEEDED(tm_->QueryInterface(IID_ITfLangBarItemMgr, (void**)&lbm))) {
-        lbm->AddItem(lb_);
-        lbm->Release();
+    // Biểu tượng ở khay hệ thống — chỉ thêm một lần, phòng khi ActivateEx bị gọi lại mà chưa qua Deactivate
+    if (!lb_) {
+        lb_ = new LangBarButton(this);
+        ITfLangBarItemMgr* lbm = nullptr;
+        if (SUCCEEDED(tm_->QueryInterface(IID_ITfLangBarItemMgr, (void**)&lbm))) {
+            lbm->AddItem(lb_);
+            lbm->Release();
+        }
     }
     return S_OK;
 }

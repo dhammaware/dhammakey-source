@@ -20,7 +20,9 @@
   <key>tsInputMethodIconFileKey</key><string>icon.icns</string>
   <key>ComponentInputModeDict</key>
   <dict>
-    <!-- Ba chế độ = ba biểu tượng trên thanh menu: V (tiếng Việt: Telex/VNI/VIQR), P (Pāli Velthuis), E (tắt).
+    <!-- Biểu tượng thanh menu (02/12/2026): mặc định phím ṃ cố định (icon.icns) cho cả ba chế độ; bánh xe Pháp cam để dành cho Hub DhammaWare.
+         Bản thử -DDK_MAC_MODE_ICONS=ON: mode-vi/pali/off.icns (phím ṃ mang Vi, Pā, EN).
+         Ba chế độ = ba biểu tượng trên thanh menu: V (tiếng Việt: Telex/VNI/VIQR), P (Pāli Velthuis), E (tắt).
          Cả ba chế độ hiện trong danh sách nguồn nhập (chế độ ẩn bị macOS từ chối chọn, rơi về ABC); bộ gõ tự chọn chế độ khi đổi kiểu gõ để macOS đổi biểu tượng (đã chọn 22/11/2026: chỉ một biểu tượng). -->
     <key>tsInputModeListKey</key>
     <dict>
@@ -33,9 +35,9 @@
         <key>tsInputModeIsVisibleKey</key><true/>
         <key>tsInputModePrimaryInputModeKey</key><true/>
         <key>TISIconIsTemplate</key><false/>
-        <key>tsInputModeMenuIconFileKey</key><string>wheel.icns</string>
-        <key>tsInputModeAlternateMenuIconFileKey</key><string>wheel.icns</string>
-        <key>tsInputModePaletteIconFileKey</key><string>wheel.icns</string>
+        <key>tsInputModeMenuIconFileKey</key><string>@DK_ICON_VIET@</string>
+        <key>tsInputModeAlternateMenuIconFileKey</key><string>@DK_ICON_VIET@</string>
+        <key>tsInputModePaletteIconFileKey</key><string>@DK_ICON_VIET@</string>
       </dict>
       <key>org.dhammaware.inputmethod.DhammaKey.Pali</key>
       <dict>
@@ -45,9 +47,9 @@
         <key>tsInputModeDefaultStateKey</key><true/>
         <key>tsInputModeIsVisibleKey</key><false/>
         <key>TISIconIsTemplate</key><false/>
-        <key>tsInputModeMenuIconFileKey</key><string>wheel.icns</string>
-        <key>tsInputModeAlternateMenuIconFileKey</key><string>wheel.icns</string>
-        <key>tsInputModePaletteIconFileKey</key><string>wheel.icns</string>
+        <key>tsInputModeMenuIconFileKey</key><string>@DK_ICON_PALI@</string>
+        <key>tsInputModeAlternateMenuIconFileKey</key><string>@DK_ICON_PALI@</string>
+        <key>tsInputModePaletteIconFileKey</key><string>@DK_ICON_PALI@</string>
       </dict>
       <key>org.dhammaware.inputmethod.DhammaKey.Off</key>
       <dict>
@@ -57,9 +59,9 @@
         <key>tsInputModeDefaultStateKey</key><true/>
         <key>tsInputModeIsVisibleKey</key><false/>
         <key>TISIconIsTemplate</key><false/>
-        <key>tsInputModeMenuIconFileKey</key><string>wheel.icns</string>
-        <key>tsInputModeAlternateMenuIconFileKey</key><string>wheel.icns</string>
-        <key>tsInputModePaletteIconFileKey</key><string>wheel.icns</string>
+        <key>tsInputModeMenuIconFileKey</key><string>@DK_ICON_OFF@</string>
+        <key>tsInputModeAlternateMenuIconFileKey</key><string>@DK_ICON_OFF@</string>
+        <key>tsInputModePaletteIconFileKey</key><string>@DK_ICON_OFF@</string>
       </dict>
     </dict>
     <key>tsVisibleInputModeOrderedArrayKey</key>
