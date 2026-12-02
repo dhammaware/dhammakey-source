@@ -15,4 +15,13 @@ namespace dk {
 // Chữ không có trong bảng mã (Pāli ā ṃ…) giữ nguyên Unicode, trừ NCR (mọi chữ ngoài ASCII thành &#…;).
 std::u32string toCharset(const std::u32string& nfc, int cs);
 
+// Chiều ngược (công cụ chuyển mã văn bản, giai đoạn 1): đọc chuỗi ghi theo bảng mã cs, trả về Unicode dựng sẵn.
+// Nhận cả hai dạng của bảng mã 8-bit: byte thô (U+0000–U+00FF) và ký tự Windows-1252 mà phông cũ dùng.
+// Chữ không đọc được theo bảng mã giữ nguyên. TCVN3, VPS, VISCII ghi chữ hoa có dấu bằng mã chữ thường,
+// nên chiều ngược ra chữ thường ở những chữ đó. Unicode tổ hợp (cả NFD) được ghép thành chữ dựng sẵn.
+std::u32string fromCharset(const std::u32string& text, int cs);
+
+// Chuyển cả đoạn văn từ bảng mã from sang bảng mã to (DK_CHARSET_*), qua Unicode dựng sẵn.
+std::u32string convertText(const std::u32string& text, int from, int to);
+
 } // namespace dk
