@@ -98,7 +98,7 @@ jobs:
       - name: "Kiểm số bản dựng Windows đã tăng khi có thay đổi (mọi thay đổi phải đánh số)"
         shell: bash
         run: |
-          if git diff --quiet HEAD~1 HEAD -- platform/windows installer/windows settings core tools/release 2>/dev/null; then
+          if git diff --quiet HEAD~1 HEAD -- platform/windows installer/windows settings core tools/release ':(exclude)tools/release/install-mac.sh' ':(exclude)platform/macos' 2>/dev/null; then
             echo "Không đổi mã Windows/dùng chung so với commit trước: bỏ qua."
             exit 0
           fi

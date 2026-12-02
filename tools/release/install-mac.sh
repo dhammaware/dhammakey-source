@@ -8,7 +8,8 @@
 # Tệp tải bằng curl không bị gắn dấu "tải từ Internet" nên Gatekeeper không chặn.
 # Chương trình này: (1) đọc https://dhammaware.org/update/latest.json, (2) tải đúng bộ cài cho chip của máy,
 # (3) kiểm SHA-256 với giá trị trong latest.json, KHÔNG khớp thì dừng và không cài gì,
-# (4) mở bộ cài, chạy Cai-dat.command (chép vào ~/Library/Input Methods và ~/Applications; không cần quyền quản trị).
+# (4) mở .dmg: có bộ cài .pkg (bản đã ký số với Apple, từ 0.4.1.45) thì kiểm chữ ký rồi cài bằng `installer`
+#     (cần mật khẩu quản trị, vào /Library/Input Methods và /Applications); bản cũ thì chạy Cai-dat.command.
 # Chỉ đọc và tải từ dhammaware.org; không gửi gì đi. Muốn xem trước: tải tệp này về và đọc rồi mới chạy.
 set -euo pipefail
 SITE="${DK_SITE:-https://dhammaware.org}"
@@ -46,4 +47,15 @@ echo "SHA-256 khớp."
 
 MNT="$(hdiutil attach "$T/dk.dmg" -nobrowse -readonly -noverify | awk -F'\t' '/\/Volumes\//{print $NF}' | tail -1)"
 [ -d "$MNT" ] || { echo "Không mở được tệp .dmg."; exit 1; }
-bash "$MNT/Cai-dat.command"
+PKG="$(find "$MNT" -maxdepth 1 -name '*.pkg' | head -1)"
+if [ -n "$PKG" ]; then
+  # Chỉ cài khi bộ cài mang chữ ký Developer ID Installer và Gatekeeper chấp nhận (đã công chứng)
+  SIG="$(pkgutil --check-signature "$PKG" 2>&1 || true)"
+  case "$SIG" in *"Developer ID Installer"*) ;; *) echo "Bộ cài không có chữ ký Developer ID, dừng."; exit 1 ;; esac
+  spctl -a -t install "$PKG" 2>/dev/null || { echo "Gatekeeper không chấp nhận bộ cài, dừng."; exit 1; }
+  echo "Chữ ký hợp lệ. Đang cài (nhập mật khẩu đăng nhập máy nếu được hỏi)…"
+  sudo /usr/sbin/installer -pkg "$PKG" -target /
+  echo "Xong. DhammaKey đã có trong nguồn nhập; nếu chưa thấy, đăng xuất rồi đăng nhập lại."
+else
+  bash "$MNT/Cai-dat.command"
+fi
