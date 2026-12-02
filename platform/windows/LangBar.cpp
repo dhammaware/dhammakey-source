@@ -21,7 +21,7 @@ const GUID kLbiInputMode = {0x2C77A81E, 0x41CC, 0x4178, {0xA3, 0xA7, 0x5F, 0x8A,
 const DWORD kSinkCookie = 0x444B4C42; // "DKLB"
 
 enum { ID_TELEX = 1 + DK_METHOD_TELEX, ID_VNI = 1 + DK_METHOD_VNI, ID_VIQR = 1 + DK_METHOD_VIQR,
-       ID_PALI = 1 + DK_METHOD_PALI_VELTHUIS, ID_OFF = 1 + DK_METHOD_OFF, ID_SETTINGS = 100, ID_ABOUT = 101, ID_UPDATE = 102,
+       ID_PALI = 1 + DK_METHOD_PALI_VELTHUIS, ID_OFF = 1 + DK_METHOD_OFF, ID_SETTINGS = 100, ID_ABOUT = 101, ID_UPDATE = 102, ID_CONVERT = 103,
        ID_CHARSET = 200 /* + DK_CHARSET_* (bảng mã, 0.3.20) */ };
 
 // Bảng mã trong menu khay (0.3.20, duyệt mẫu 15/11/2026): tên đầy đủ trong danh sách, tên ngắn
@@ -300,6 +300,8 @@ STDMETHODIMP LangBarButton::InitMenu(ITfMenu* menu) {
         }
         menu->AddMenuItem(0, TF_LBMENUF_SEPARATOR, nullptr, nullptr, nullptr, 0, nullptr);
     }
+    std::wstring convert = en ? L"Convert text…" : L"Chuyển mã văn bản…";
+    menu->AddMenuItem(ID_CONVERT, 0, nullptr, nullptr, convert.c_str(), (ULONG)convert.size(), nullptr);
     std::wstring settings = en ? L"DhammaKey control panel…" : L"Bảng điều khiển DhammaKey…";
     menu->AddMenuItem(ID_SETTINGS, 0, nullptr, nullptr, settings.c_str(), (ULONG)settings.size(), nullptr);
     std::wstring update = en ? L"Check for updates" : L"Kiểm tra cập nhật";
@@ -314,6 +316,7 @@ STDMETHODIMP LangBarButton::OnMenuSelect(UINT id) {
     if (id == ID_SETTINGS) { LaunchSettings(); return S_OK; }
     if (id == ID_UPDATE) { LaunchSettings(L"--updates"); return S_OK; }
     if (id == ID_ABOUT) { LaunchSettings(L"--about"); return S_OK; }
+    if (id == ID_CONVERT) { LaunchSettings(L"--convert"); return S_OK; }
     if (ts_ && id >= ID_CHARSET && id < ID_CHARSET + DK_CHARSET_COUNT) { ts_->ChooseCharset((int)id - ID_CHARSET); return S_OK; }
     if (ts_ && id >= 1 && id <= 5) ts_->ChooseMethod((int)id - 1);
     return S_OK;
@@ -371,6 +374,7 @@ void LangBarButton::ShowMenu(POINT pt) {
     std::wstring csLabel = CharsetLabel(cur, en);
     AppendMenuW(menu, MF_POPUP, (UINT_PTR)csMenu, csLabel.c_str());
     setIcon(GetMenuItemCount(menu) - 1, menuart::ICON_CHARSET, true);
+    AppendMenuW(menu, MF_STRING, ID_CONVERT, en ? L"Convert text…" : L"Chuyển mã văn bản…");   // giai đoạn 1 (02/12/2026)
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, ID_SETTINGS, en ? L"DhammaKey control panel…" : L"Bảng điều khiển DhammaKey…");
     setIcon(ID_SETTINGS, menuart::ICON_SETTINGS);
@@ -402,6 +406,7 @@ void LangBarButton::ShowMenu(POINT pt) {
     if (cmd == ID_SETTINGS) LaunchSettings();
     else if (cmd == ID_UPDATE) LaunchSettings(L"--updates");
     else if (cmd == ID_ABOUT) LaunchSettings(L"--about");
+    else if (cmd == ID_CONVERT) LaunchSettings(L"--convert");
     else if (cmd >= ID_CHARSET && cmd < (UINT)(ID_CHARSET + DK_CHARSET_COUNT) && ts_) ts_->ChooseCharset((int)cmd - ID_CHARSET);
     else if (cmd && cmd <= 5 && ts_) ts_->ChooseMethod((int)cmd - 1);
 }

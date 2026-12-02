@@ -14,7 +14,8 @@
   Bản x64 cài cả DLL 64-bit (cho ứng dụng 64-bit) và DLL 32-bit (cho ứng dụng 32-bit).
   Gỡ cài đặt: Settings → Apps, hoặc Control Panel → Programs and Features.
 -->
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <!-- Số phiên bản: sửa ở đây (cùng lúc với CMakeLists.txt gốc) -->
   <?define DkVersion = "0.4.1" ?>
   <!-- Số bản dựng (platform/windows/BUILD), CI truyền vào bằng -d DkBuild=N. MSI chỉ so 3 số đầu khi nâng cấp;
@@ -63,6 +64,25 @@
     <Property Id="ARPHELPLINK" Value="https://dhammaware.org" />
     <!-- ARPCONTACT bỏ từ 0.3.29: không đặt tên người liên hệ -->
     <Property Id="ARPCOMMENTS" Value="Breaking barriers - typing beyond" />
+
+    <!-- Bộ cài từng bước (mẫu duyệt 02/12/2026): Chào kèm Giấy phép → Đang cài → Xong (WixUI_Minimal).
+         Hình cột trái Măng cụt và phím ṃ dựng bằng tools/installer/make_installer_art.py.
+         Chữ trong các trang do WixUI cấp, tiếng Anh: bảng mã MSI 1252 chưa chứa được chữ Việt. -->
+    <ui:WixUI Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="ui\license.rtf" />
+    <WixVariable Id="WixUIDialogBmp" Value="ui\dialog.bmp" />
+    <WixVariable Id="WixUIBannerBmp" Value="ui\banner.bmp" />
+    <?if $(var.Is64) = yes ?>
+    <!-- Trang Xong: ô "chạy Hub DhammaWare cùng Windows", đánh sẵn. DhammaKeySettings.exe ở chế độ Hub mở bánh xe Pháp
+         ở khay và ghi tự chạy (HKCU Run "DhammaWareHub"). Chạy bằng tài khoản người dùng, không chờ. -->
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Run the DhammaWare Hub with Windows" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <CustomAction Id="StartHub" FileRef="SettingsExe" ExeCommand="--hub" Execute="immediate" Impersonate="yes" Return="asyncNoWait" />
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="StartHub"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+    <?endif?>
 
     <?if $(var.Is64) = yes ?>
     <StandardDirectory Id="ProgramFiles64Folder">
@@ -183,7 +203,20 @@
                   ExeCommand="&quot;[SystemFolder]rundll32.exe&quot; &quot;[#DllX86]&quot;,DkUninstallUser" />
     <?endif?>
 
+    <!-- Hub DhammaWare (DhammaKeySettings.exe chạy ở chế độ Hub) giữ tệp exe: dừng nó trước khi chép đè hoặc gỡ.
+         Gỡ hẳn thì bỏ luôn dòng tự chạy HKCU\...\Run "DhammaWareHub" của người đang gỡ. -->
+    <?if $(var.Is64) = yes ?>
+    <CustomAction Id="StopHub" Directory="INSTALLFOLDER" Execute="immediate" Impersonate="yes" Return="ignore"
+                  ExeCommand="&quot;[System64Folder]taskkill.exe&quot; /f /im DhammaKeySettings.exe" />
+    <CustomAction Id="HubAutostartOff" Directory="INSTALLFOLDER" Execute="immediate" Impersonate="yes" Return="ignore"
+                  ExeCommand="&quot;[System64Folder]reg.exe&quot; delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v DhammaWareHub /f" />
+    <?endif?>
+
     <InstallExecuteSequence>
+      <?if $(var.Is64) = yes ?>
+      <Custom Action="StopHub" Before="InstallValidate" />
+      <Custom Action="HubAutostartOff" Before="InstallInitialize" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <?endif?>
       <Custom Action="CleanUser" Before="InstallInitialize" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
       <?if $(var.Is64) = yes ?>
       <Custom Action="UnregX64" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot;" />

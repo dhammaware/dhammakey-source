@@ -1,4 +1,8 @@
 ### 0.4.1
+- Step-by-step installer on Windows and Linux: Welcome, License, Installing, Done. The last page has a box to run the DhammaWare Hub with the computer. Uninstalling DhammaKey also removes the Hub and its startup entry (on Mac too).
+- DhammaWare Hub: a Dhamma wheel in the system tray (menu bar on Mac) leading to DhammaKey, DhammaPāṭha, DhammaSadda and update checks. Hide it with "Hide the Hub icon".
+- Text converter ("Convert text…" in the tray menu): paste a passage, pick the source and target among 10 charsets (Unicode, TCVN3, VNI, VPS, VISCII, VIQR, CP 1258, NCR…), click Convert, then copy the result. Pāli letters are kept.
+- Larger text in the control panel (12pt), with a wider window to fit.
 - When "Check for updates" in the tray menu finds a new version, the notice now says "Click to update": clicking it opens the control panel and downloads the installer right away.
 - Control + Shift + Space now switches between Vietnamese and English typing, the same on Windows and macOS (Control + ` still works). The shortcut is named in the "Vietnamese typing" section and on the Shortcuts page. The tray menu no longer has "Off – type English".
 - [Win] The tray icon is the ṃ key showing the current input: Vi (Vietnamese), Pā (Pāli), EN (English), and a red Vi when another keyboard conflicts. The orange Dhamma wheel is kept for the DhammaWare Hub.

@@ -21,7 +21,8 @@ cmake -S . -B build-x64 -A x64 -DCMAKE_PREFIX_PATH=C:/Qt/5.15.2/msvc2019_64 || g
 cmake --build build-x64 --config Release || goto :fail
 build-x64\Release\dk_tests.exe || goto :fail
 cd installer\windows
-wix build DhammaKey.wxs -arch x64 -d Arch=x64 -d DkBuild=%B% -d BinX64=..\..\build-x64\platform\windows\Release -d BinX86=..\..\build-x86\platform\windows\Release -d SettingsDir=..\..\build-x64\settings\Release -o DhammaKey-%VB%-win-x64.msi || goto :fail
+wix extension add -g WixToolset.UI.wixext/5.0.2 >nul 2>nul
+wix build DhammaKey.wxs -ext WixToolset.UI.wixext -arch x64 -d Arch=x64 -d DkBuild=%B% -d BinX64=..\..\build-x64\platform\windows\Release -d BinX86=..\..\build-x86\platform\windows\Release -d SettingsDir=..\..\build-x64\settings\Release -o DhammaKey-%VB%-win-x64.msi || goto :fail
 call ..\..\tools\release\make-latest.bat %VB% DhammaKey-%VB%-win-x64.msi || goto :fail
 echo.
 echo ===== XONG: installer\windows\DhammaKey-%VB%-win-x64.msi =====

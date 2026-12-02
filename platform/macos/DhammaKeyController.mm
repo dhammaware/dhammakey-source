@@ -392,6 +392,8 @@ static NSImage* Sym(NSString* name) {
         [m addItem:mi];
     }
     [m addItem:[NSMenuItem separatorItem]];
+    [m addItem:[self item:(en ? @"Convert text…" : @"Chuyển mã văn bản…")
+                   symbol:@"arrow.left.arrow.right" action:@selector(openConvert:) tag:0]];
     [m addItem:[self item:(en ? @"DhammaKey control panel…" : @"Bảng điều khiển DhammaKey…")
                    symbol:@"gearshape" action:@selector(openSettings:) tag:0]];
     [m addItem:[self item:(en ? @"Check for updates" : @"Kiểm tra cập nhật")
@@ -432,6 +434,7 @@ static NSString* SettingsAppPath(void) {
 - (void)openSettings:(id)sender { [self runSettingsWithArgs:@[@"--show"]]; }
 - (void)checkUpdate:(id)sender { [self runSettingsWithArgs:@[@"--updates"]]; }
 - (void)openAbout:(id)sender { [self runSettingsWithArgs:@[@"--about"]]; }
+- (void)openConvert:(id)sender { [self runSettingsWithArgs:@[@"--convert"]]; }
 
 - (void)pickMethod:(id)sender {
     NSMenuItem* mi = [sender isKindOfClass:[NSDictionary class]] ? sender[kIMKCommandMenuItemName] : sender;
