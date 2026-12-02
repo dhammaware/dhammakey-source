@@ -5,7 +5,7 @@
 - Chữ trong Bảng điều khiển to hơn (12pt), cửa sổ rộng hơn cho vừa.
 - Thông báo "Kiểm tra cập nhật" ở menu khay nay có dòng "Bấm để cập nhật" khi có bản mới: bấm vào khung thông báo thì Bảng điều khiển mở ra và tải bộ cài ngay, không phải tự tìm nút.
 - Phím tắt Control + Shift + Cách chuyển qua lại giữa gõ tiếng Việt và gõ tiếng Anh, dùng giống nhau trên Windows và macOS (Control + ` vẫn dùng được). Tên phím tắt nay ghi ở phần "Kiểu gõ tiếng Việt" và trang "Phím tắt". Menu khay bỏ mục "Tắt – gõ tiếng Anh".
-- [Win] Biểu tượng bánh xe Pháp thay hẳn biểu tượng "m." ở ô chọn bộ gõ cạnh đồng hồ; không còn hai biểu tượng cùng lúc.
+- [Win] Biểu tượng khay là phím ṃ mang chữ của bộ gõ đang dùng: Vi (tiếng Việt), Pā (Pāli), EN (gõ tiếng Anh), Vi nền đỏ khi có bộ gõ khác xung đột. Bánh xe Pháp cam để dành cho Hub DhammaWare.
 - Popup báo đổi kiểu gõ và thông báo "Kiểm tra cập nhật" cùng một vị trí và một kiểu: kính mờ tím, bo bốn góc.
 - Hộp "Về DhammaKey": logo nhỏ lại cho cân đối; dòng nhãn hiệu thêm DhammaSadda™; dòng Copyright © 2026 Ujudhammo canh giữa, nằm riêng bên dưới.
 - [Mac] Sửa lỗi trang "Bộ gõ khác": tắt nguồn nhập tiếng Việt có thể thất bại âm thầm khi nguồn đó đang được chọn (macOS từ chối tắt nguồn đang dùng); nay chuyển sang DhammaKey trước khi tắt.

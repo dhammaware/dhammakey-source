@@ -171,12 +171,13 @@ bool TaskbarIsLight() {
 // Ngôn ngữ giao diện (0.4.0, bước 2): cùng registry UiLang với Cài đặt. 0 = Tiếng Việt, 1 = English.
 bool UiEnglish() { return ReadDword(HKEY_CURRENT_USER, DK_REG_KEY, L"UiLang", 0) == 1; }
 
-// Nạp tray icon bánh xe theo trạng thái và màu thanh tác vụ; tệp .ico có sẵn 16/20/24/32/40/48 px
-// nên ở 100–300% Windows lấy đúng cỡ, không phải co giãn. (Thay bộ chữ V/P/E + TrayGlyph từ 26/11/2026.)
-HICON LoadTrayIcon(int state) {
+// Nạp tray icon phím ṃ mang chữ bộ gõ theo trạng thái và màu thanh tác vụ (02/12/2026; bánh xe cam để dành cho Hub).
+// Tệp .ico có sẵn 16/20/24/32/40/48/64 px nên ở 100–400% Windows lấy đúng cỡ, không phải co giãn.
+HICON LoadTrayIcon(int state, bool pali) {
     int sz = GetSystemMetrics(SM_CXSMICON);
     if (sz <= 0) sz = 16;
-    int id = DK_WHEEL_ID(state, TaskbarIsLight() ? 0 : 1);
+    const int glyph = state == 1 ? 2 : state == 2 ? 3 : (pali ? 1 : 0);
+    int id = DK_KEY_ID(glyph, TaskbarIsLight() ? 0 : 1);
     return (HICON)LoadImageW(g_hInst, MAKEINTRESOURCEW(id), IMAGE_ICON, sz, sz, LR_DEFAULTCOLOR);
 }
 
@@ -248,15 +249,15 @@ STDMETHODIMP LangBarButton::GetText(BSTR* text) {
 STDMETHODIMP LangBarButton::GetIcon(HICON* icon) {
     if (!icon) return E_INVALIDARG;
     int m = ts_ ? ts_->Method() : DK_METHOD_OFF;
-    // Trạng thái bánh xe: 0 đang gõ (Việt/Pāli) · 1 tắt hoặc ô mật khẩu (0.3.23) · 2 xung đột bộ gõ khác.
+    // Trạng thái biểu tượng: 0 đang gõ (Việt/Pāli) · 1 tắt hoặc ô mật khẩu (0.3.23) · 2 xung đột bộ gõ khác.
     // Chế độ V/P/E hiện ở popup khi đổi (Hud.cpp), không còn chữ trên biểu tượng.
     int state = 0;
     if (m == DK_METHOD_OFF || (ts_ && ts_->Guard())) state = 1;
     else if (ts_ && ts_->HasConflict()) state = 2;
-    *icon = LoadTrayIcon(state);
+    *icon = LoadTrayIcon(state, m == DK_METHOD_PALI_VELTHUIS);
     if (!*icon) {
         static const wchar_t letters[] = {L'V', L'E', L'V'};
-        static const COLORREF colors[] = {RGB(0xD9, 0x77, 0x57), RGB(110, 110, 110), RGB(0xB3, 0x26, 0x1E)};
+        static const COLORREF colors[] = {RGB(0x4B, 0x1E, 0x3F), RGB(110, 110, 110), RGB(0xB3, 0x26, 0x1E)};
         *icon = MakeIcon(m == DK_METHOD_PALI_VELTHUIS && state == 0 ? L'P' : letters[state], colors[state]);
     }
     return *icon ? S_OK : E_FAIL;

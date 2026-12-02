@@ -5,7 +5,7 @@
 - Larger text in the control panel (12pt), with a wider window to fit.
 - When "Check for updates" in the tray menu finds a new version, the notice now says "Click to update": clicking it opens the control panel and downloads the installer right away.
 - Control + Shift + Space now switches between Vietnamese and English typing, the same on Windows and macOS (Control + ` still works). The shortcut is named in the "Vietnamese typing" section and on the Shortcuts page. The tray menu no longer has "Off – type English".
-- [Win] The Dhamma wheel now fully replaces the "m." icon in the input-method picker next to the clock; there are no longer two icons.
+- [Win] The tray icon is the ṃ key showing the current input: Vi (Vietnamese), Pā (Pāli), EN (English), and a red Vi when another keyboard conflicts. The orange Dhamma wheel is kept for the DhammaWare Hub.
 - The typing-mode popup and the "Check for updates" notice share one position and one look: frosted purple glass with four rounded corners.
 - "About DhammaKey": smaller logo; the trademark line now includes DhammaSadda™; "Copyright © 2026 Ujudhammo" is centred on its own line below.
 - [Mac] Fixed the "Other keyboards" page: turning off a Vietnamese input source could silently fail when that source was the one currently selected (macOS refuses to disable the active source); it now switches to DhammaKey first.

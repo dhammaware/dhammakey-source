@@ -15,3 +15,11 @@
 //   nền:        0 = thanh tác vụ sáng, 1 = thanh tác vụ tối
 #define IDI_WHEEL_BASE 220
 #define DK_WHEEL_ID(state, dark) (IDI_WHEEL_BASE + (state) * 2 + (dark))
+// Bánh xe Pháp cam nay để dành cho Hub DhammaWare (02/12/2026); DhammaKey không dùng nữa.
+
+// Tray icon DhammaKey (đã duyệt 02/12/2026): khung phím ṃ mang chữ bản địa của bộ gõ đang dùng
+// (tools/tray/make_key_tray.py). IDI_KEY_BASE + chữ * 2 + nền
+//   chữ: 0 = Vi (tiếng Việt), 1 = Pā (Pāli), 2 = EN (tắt hoặc ô mật khẩu), 3 = Vi nền đỏ (xung đột bộ gõ khác)
+//   nền: 0 = thanh tác vụ sáng, 1 = thanh tác vụ tối (viền tím sương)
+#define IDI_KEY_BASE 240
+#define DK_KEY_ID(glyph, dark) (IDI_KEY_BASE + (glyph) * 2 + (dark))
