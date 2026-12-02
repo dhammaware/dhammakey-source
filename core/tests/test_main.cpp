@@ -9,6 +9,7 @@
 //
 // Ký hiệu trong chuỗi gõ:  {x} = AltGr + x     < = Backspace
 #include "../include/dhammakey.h"
+#include "../src/charset.hpp"
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -102,6 +103,34 @@ static void check(int method, const std::string& keys, const std::string& expect
                         keys.c_str(), got.c_str(), expect.c_str(), got.size(), expect.size());
         }
         dk_engine_free(e);
+    }
+}
+
+// ---- Công cụ chuyển mã văn bản (chiều ngược + cả đoạn) ----
+static void conv(const std::string& in, int from, int to, const std::string& want) {
+    ++g_total;
+    const std::string got = toUtf8(dk::convertText(fromUtf8(in), from, to));
+    if (got != want) {
+        ++g_fail;
+        std::printf("SAI chuyển mã %d→%d: \"%s\" → \"%s\" (cần \"%s\")\n", from, to, in.c_str(), got.c_str(), want.c_str());
+    }
+}
+
+// Mọi chữ có dấu đi sang bảng mã rồi về phải ra lại chữ đó. TCVN3, VPS, VISCII ghi chữ hoa có dấu bằng mã
+// chữ thường nên chỉ thử chữ thường; các bảng còn lại thử cả hoa lẫn thường.
+static void roundTripAll() {
+    static const char* kLower =
+        "aáàảãạăắằẳẵặâấầẩẫậeéèẻẽẹêếềểễệiíìỉĩịoóòỏõọôốồổỗộơớờởỡợuúùủũụưứừửữựyýỳỷỹỵđ";
+    static const char* kUpper =
+        "AÁÀẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬEÉÈẺẼẸÊẾỀỂỄỆIÍÌỈĨỊOÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢUÚÙỦŨỤƯỨỪỬỮỰYÝỲỶỸỴĐ";
+    for (int cs = DK_CHARSET_UNICODE; cs < DK_CHARSET_COUNT; ++cs) {
+        const bool caseless = cs == DK_CHARSET_TCVN3 || cs == DK_CHARSET_VPS || cs == DK_CHARSET_VISCII;
+        std::u32string all = fromUtf8(kLower);
+        if (!caseless) all += fromUtf8(kUpper);
+        ++g_total;
+        const std::u32string enc = dk::convertText(all, DK_CHARSET_UNICODE, cs);
+        const std::u32string back = dk::convertText(enc, cs, DK_CHARSET_UNICODE);
+        if (back != all) { ++g_fail; std::printf("SAI vòng chuyển mã bảng %d: \"%s\"\n", cs, toUtf8(back).c_str()); }
     }
 }
 
@@ -241,6 +270,26 @@ int main() {
     check(T, "buddha", "buddha", {{DK_OPT_CHARSET, DK_CHARSET_TCVN3}});
     check(T, "{a}nanda", "ānanda", {{DK_OPT_CHARSET, DK_CHARSET_TCVN3}});   // Pāli: giữ Unicode
     check(P, "nibbaana", "nibbāna", {{DK_OPT_CHARSET, DK_CHARSET_VNI}});
+
+    // Công cụ chuyển mã văn bản: chiều ngược và cả đoạn
+    roundTripAll();
+    conv("tiÕng viÖt", DK_CHARSET_TCVN3, DK_CHARSET_UNICODE, "tiếng việt");
+    conv("®\u00ADêng", DK_CHARSET_TCVN3, DK_CHARSET_UNICODE, "đường");
+    conv("\u00AE\u2219", DK_CHARSET_TCVN3, DK_CHARSET_UNICODE, "đã");                // 0xB7 qua U+2219 (VHTIME)
+    conv("Vieät Nam", DK_CHARSET_VNI, DK_CHARSET_UNICODE, "Việt Nam");
+    conv("ñöôøng", DK_CHARSET_VNI, DK_CHARSET_UNICODE, "đường");
+    conv("vi\u00EA\u0323t", DK_CHARSET_CP1258, DK_CHARSET_UNICODE, "việt");
+    conv("vie^.t nam", DK_CHARSET_VIQR, DK_CHARSET_UNICODE, "việt nam");
+    conv("ddu+o+`ng\\.", DK_CHARSET_VIQR, DK_CHARSET_UNICODE, "đường.");          // \. giữ dấu chấm
+    conv("vi&#7879;t &#x1ED1;", DK_CHARSET_NCR_DEC, DK_CHARSET_UNICODE, "việt ố");
+    conv("vi&#7879 t", DK_CHARSET_NCR_DEC, DK_CHARSET_UNICODE, "vi&#7879 t");        // thiếu ; thì giữ nguyên
+    conv("vie\u0302\u0323t", DK_CHARSET_UNICODE, DK_CHARSET_UNICODE, "việt");      // NFD đầy đủ
+    conv("vie\u0323\u0302t", DK_CHARSET_UNICODE, DK_CHARSET_UNICODE, "việt");      // NFD, dấu đảo thứ tự
+    conv("việt", DK_CHARSET_UNICODE, DK_CHARSET_UNICODE_COMBINING, "vi\u00EA\u0323t");
+    conv("Việt Nam ānanda", DK_CHARSET_UNICODE, DK_CHARSET_TCVN3, "ViÖt Nam ānanda");  // Pāli giữ Unicode
+    conv("tiÕng viÖt", DK_CHARSET_TCVN3, DK_CHARSET_VNI, "tieáng vieät");
+    conv("dòng 1\r\ndòng 2\tx", DK_CHARSET_UNICODE, DK_CHARSET_VNI, "doøng 1\r\ndoøng 2\tx");
+    conv("doøng 1\r\ndoøng 2", DK_CHARSET_VNI, DK_CHARSET_UNICODE, "dòng 1\r\ndòng 2");
 
     std::printf("\nKết quả: %d/%d đạt\n", g_total - g_fail, g_total);
     return g_fail ? 1 : 0;
