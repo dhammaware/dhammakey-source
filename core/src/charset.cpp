@@ -4,8 +4,11 @@
  * Copyright (C) 2026 Ujudhammo. See LICENSE.
  */
 #include "charset.hpp"
+#include "vn.hpp"
 #include "../include/dhammakey.h"
 #include <cstdio>
+#include <unordered_map>
+#include <vector>
 
 namespace dk {
 namespace {
@@ -57,7 +60,244 @@ void putNcr(std::u32string& out, char32_t c, bool hex) {
     std::snprintf(buf, sizeof buf, hex ? "&#x%X;" : "&#%u;", (unsigned)c);
     for (const char* p = buf; *p; ++p) out += (char32_t)*p;
 }
+// ---- Chiều ngược ----
+
+// Ký tự trong văn bản → byte của bảng mã 8-bit. Ký tự ≤ U+00FF là chính byte đó; còn lại tra ngược legacyChar
+// (vùng 0x80–0x9F của 1252), và U+2219 mà vài phông gắn cho byte 0xB7. Không phải byte nào thì trả -1.
+int legacyByte(char32_t c) {
+    if (c < 0x100) return (int)c;
+    if (c == 0x2219) return 0xB7;
+    for (int b = 0x80; b < 0xA0; ++b)
+        if (legacyChar((unsigned char)b) == c) return b;
+    return -1;
+}
+
+int cp1258Byte(char32_t c) {
+    if (c < 0x80) return (int)c;
+    for (int b = 0x80; b < 0x100; ++b)
+        if (cp1258Char((unsigned char)b) == c) return b;
+    return -1;
+}
+
+bool isUpperVn(char32_t c) {
+    Letter l; int t = 0;
+    if (decomposeVn(c, l, t)) return l.upper;
+    return c == U'Đ';
+}
+
+// Bảng ngược mã → chữ của một bảng mã. Hai chữ trùng mã (chữ hoa ghi bằng mã chữ thường) thì giữ chữ thường.
+typedef std::unordered_map<unsigned, char32_t> Rev;
+const Rev& reverseOf(int cs) {
+    // Dựng một lần cho mọi bảng mã (khởi tạo biến tĩnh cục bộ an toàn giữa các luồng từ C++11)
+    static const std::vector<Rev> tables = [] {
+        std::vector<Rev> t(DK_CHARSET_COUNT);
+        for (int c = 0; c < DK_CHARSET_COUNT; ++c) {
+            for (const VnLegacy& v : kVnLegacy) {
+                unsigned code = 0;
+                switch (c) {
+                    case DK_CHARSET_TCVN3:  code = v.tcvn3; break;
+                    case DK_CHARSET_VPS:    code = v.vps; break;
+                    case DK_CHARSET_VISCII: code = v.viscii; break;
+                    case DK_CHARSET_VNI:    code = v.vni; break;
+                    case DK_CHARSET_CP1258: code = v.cp1258; break;
+                    default: continue;
+                }
+                Rev& r = t[c];
+                auto it = r.find(code);
+                if (it == r.end() || (isUpperVn(it->second) && !isUpperVn(v.uni))) r[code] = v.uni;
+            }
+        }
+        return t;
+    }();
+    return tables[cs];
+}
+
+Mod modOfCombining(char32_t m) {
+    switch (m) {
+        case 0x0302: return M_HAT;
+        case 0x0306: return M_BREVE;
+        case 0x031B: return M_HORN;
+    }
+    return M_NONE;
+}
+
+int toneOfCombining(char32_t m) {
+    for (int t = 1; t <= 5; ++t)
+        if (combiningTone(t) == m) return t;
+    return 0;
+}
+
+// Ghép chữ + dấu tổ hợp thành chữ dựng sẵn: nhận NFD đầy đủ (a + U+0302 + U+0301, dấu theo thứ tự nào cũng được)
+// và kiểu "chữ có mũ + dấu thanh" (â + U+0301) mà Unicode tổ hợp, CP 1258 dùng. Chỗ không ghép được giữ nguyên.
+std::u32string composeVn(const std::u32string& s) {
+    std::u32string out;
+    size_t i = 0;
+    while (i < s.size()) {
+        const char32_t c = s[i];
+        size_t j = i + 1;
+        Mod mod = M_NONE;
+        int tone = 0;
+        while (j < s.size()) {
+            const Mod md = modOfCombining(s[j]);
+            const int t = toneOfCombining(s[j]);
+            if (md != M_NONE && mod == M_NONE) mod = md;
+            else if (t && !tone) tone = t;
+            else break;
+            ++j;
+        }
+        if (j == i + 1) { out += c; ++i; continue; }
+        bool upper = false;
+        char32_t lo = 0;
+        Letter l; int t0 = 0;
+        if (isAsciiLetter(c)) {
+            upper = c < 'a';
+            lo = asciiLower(c);
+            if (mod != M_NONE) {
+                const char32_t m = modded(lo, mod);
+                lo = (m == lo) ? 0 : m;   // dấu phụ không hợp chữ này
+            }
+        } else if (mod == M_NONE && decomposeVn(c, l, t0) && t0 == 0) {
+            upper = l.upper;
+            lo = modded(l.base, l.mod);
+        }
+        char32_t r = 0;
+        if (lo) {
+            const char32_t plain = upper ? upperOf(lo) : lo;
+            r = tone ? toned(lo, tone, upper) : plain;
+            if (tone && r == plain) r = 0;   // chữ này không mang dấu thanh
+        }
+        if (r) out += r;
+        else out += s.substr(i, j - i);
+        i = j;
+    }
+    return out;
+}
+
+// Tách chữ dựng sẵn thành chữ có mũ + dấu thanh tổ hợp, đúng như engine xuất Unicode tổ hợp.
+std::u32string decomposeText(const std::u32string& s) {
+    std::u32string out;
+    for (char32_t c : s) {
+        Letter l; int t = 0;
+        if (decomposeVn(c, l, t) && t > 0) {
+            const char32_t m = modded(l.base, l.mod);
+            out += l.upper ? upperOf(m) : m;
+            out += combiningTone(t);
+        } else {
+            out += c;
+        }
+    }
+    return out;
+}
+
+// Bảng mã 8-bit một byte một chữ: TCVN3, VPS, VISCII
+std::u32string fromSingleByte(const std::u32string& s, int cs) {
+    const Rev& r = reverseOf(cs);
+    std::u32string out;
+    for (char32_t c : s) {
+        const int b = c < 0x80 ? -1 : legacyByte(c);
+        auto it = b < 0 ? r.end() : r.find((unsigned)b);
+        out += it != r.end() ? it->second : c;
+    }
+    return out;
+}
+
+// VNI, CP 1258: một hoặc hai byte một chữ (byte đầu là byte thấp của mã trong bảng)
+std::u32string fromDoubleByte(const std::u32string& s, int cs, int (*toByte)(char32_t)) {
+    const Rev& r = reverseOf(cs);
+    std::u32string out;
+    size_t i = 0;
+    while (i < s.size()) {
+        const int b0 = toByte(s[i]);
+        if (b0 >= 0 && i + 1 < s.size()) {
+            const int b1 = toByte(s[i + 1]);
+            if (b1 >= 0x80) {
+                auto it = r.find((unsigned)b0 | ((unsigned)b1 << 8));
+                if (it != r.end()) { out += it->second; i += 2; continue; }
+            }
+        }
+        if (b0 >= 0x80) {
+            auto it = r.find((unsigned)b0);
+            if (it != r.end()) { out += it->second; ++i; continue; }
+        }
+        out += s[i];
+        ++i;
+    }
+    return out;
+}
+
+// VIQR: so khớp dài nhất với cách ghi trong bảng (a^' dd u+o+`…); "\" đứng trước một ký tự thì giữ ký tự đó.
+std::u32string fromViqr(const std::u32string& s) {
+    std::u32string out;
+    size_t i = 0;
+    while (i < s.size()) {
+        if (s[i] == '\\' && i + 1 < s.size()) { out += s[i + 1]; i += 2; continue; }
+        size_t best = 0;
+        char32_t bestCh = 0;
+        for (const VnLegacy& v : kVnLegacy) {
+            size_t n = 0;
+            while (v.viqr[n] && i + n < s.size() && s[i + n] == (char32_t)(unsigned char)v.viqr[n]) ++n;
+            if (!v.viqr[n] && n > best) { best = n; bestCh = v.uni; }
+        }
+        if (best == 0 && i + 1 < s.size() && s[i] == 'D' && s[i + 1] == 'd') { best = 2; bestCh = U'Đ'; }
+        if (best) { out += bestCh; i += best; }
+        else { out += s[i]; ++i; }
+    }
+    return out;
+}
+
+// NCR: &#7889; và &#x1ED1; (cả &#X…;) thành chữ
+std::u32string fromNcr(const std::u32string& s) {
+    std::u32string out;
+    size_t i = 0;
+    while (i < s.size()) {
+        if (s[i] == '&' && i + 2 < s.size() && s[i + 1] == '#') {
+            size_t j = i + 2;
+            const bool hex = s[j] == 'x' || s[j] == 'X';
+            if (hex) ++j;
+            unsigned long v = 0;
+            size_t digits = 0;
+            while (j < s.size() && digits < 8) {
+                const char32_t d = s[j];
+                int dv = -1;
+                if (d >= '0' && d <= '9') dv = (int)(d - '0');
+                else if (hex && d >= 'a' && d <= 'f') dv = (int)(d - 'a' + 10);
+                else if (hex && d >= 'A' && d <= 'F') dv = (int)(d - 'A' + 10);
+                if (dv < 0) break;
+                v = v * (hex ? 16 : 10) + (unsigned long)dv;
+                ++j; ++digits;
+            }
+            if (digits && j < s.size() && s[j] == ';' && v > 0 && v <= 0x10FFFF && !(v >= 0xD800 && v <= 0xDFFF)) {
+                out += (char32_t)v;
+                i = j + 1;
+                continue;
+            }
+        }
+        out += s[i];
+        ++i;
+    }
+    return out;
+}
 } // namespace
+
+std::u32string fromCharset(const std::u32string& s, int cs) {
+    switch (cs) {
+        case DK_CHARSET_TCVN3:
+        case DK_CHARSET_VPS:
+        case DK_CHARSET_VISCII:  return fromSingleByte(s, cs);
+        case DK_CHARSET_VNI:     return fromDoubleByte(s, cs, legacyByte);
+        case DK_CHARSET_CP1258:  return composeVn(fromDoubleByte(s, cs, cp1258Byte));
+        case DK_CHARSET_VIQR:    return fromViqr(s);
+        case DK_CHARSET_NCR_DEC:
+        case DK_CHARSET_NCR_HEX: return composeVn(fromNcr(s));
+        default:                 return composeVn(s);   // Unicode dựng sẵn hay tổ hợp: ghép về dựng sẵn
+    }
+}
+
+std::u32string convertText(const std::u32string& s, int from, int to) {
+    const std::u32string u = fromCharset(s, from);
+    if (to == DK_CHARSET_UNICODE_COMBINING) return decomposeText(u);
+    return toCharset(u, to);
+}
 
 std::u32string toCharset(const std::u32string& s, int cs) {
     if (cs == DK_CHARSET_UNICODE || cs == DK_CHARSET_UNICODE_COMBINING) return s;  // tổ hợp: engine lo
