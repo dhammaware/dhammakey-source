@@ -1,4 +1,5 @@
 ### 0.4.1
+- Hub DhammaWare: biểu tượng bánh xe Pháp ở khay hệ thống (thanh menu trên Mac), cửa vào DhammaKey, DhammaPāṭha, DhammaSadda và kiểm tra cập nhật. Ẩn được bằng mục "Ẩn biểu tượng Hub".
 - Công cụ chuyển mã văn bản (mục "Chuyển mã văn bản…" ở menu khay): chép đoạn văn, chọn bảng mã nguồn và đích trong 10 bảng mã (Unicode, TCVN3, VNI, VPS, VISCII, VIQR, CP 1258, NCR…), bấm Chuyển rồi chép kết quả. Chữ Pāli giữ nguyên.
 - Chữ trong Bảng điều khiển to hơn (12pt), cửa sổ rộng hơn cho vừa.
 - Thông báo "Kiểm tra cập nhật" ở menu khay nay có dòng "Bấm để cập nhật" khi có bản mới: bấm vào khung thông báo thì Bảng điều khiển mở ra và tải bộ cài ngay, không phải tự tìm nút.

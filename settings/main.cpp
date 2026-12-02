@@ -98,6 +98,9 @@ static inline void dkHighDpi(bool pixmaps = true) {
 #include <QPropertyAnimation>
 #include <QPushButton>
 #include <QClipboard>
+#include <QMenu>
+#include <QSystemTrayIcon>
+#include <QCursor>
 #include <QScrollArea>
 #include <QStackedWidget>
 #include <QStyle>
@@ -2596,6 +2599,156 @@ static int runConvert(int argc, char* argv[]) {
     return app.exec();
 }
 
+// ---------------- Hub hệ sinh thái DhammaWare (Tổng Biên tập duyệt 02/12/2026) ----------------
+// Bánh xe Pháp cam ở khay (Windows), thanh menu (macOS), StatusNotifierItem (Linux): cửa vào các thành viên
+// (DhammaKey, DhammaPāṭha, DhammaSadda). Chạy bằng "DhammaKeySettings --hub", một bản duy nhất, tự chạy khi
+// đăng nhập (Windows: HKCU\...\Run; macOS: ~/Library/LaunchAgents; Linux: ~/.config/autostart).
+// "Ẩn biểu tượng Hub" ghi HubHidden = 1, gỡ tự chạy rồi thoát; Bảng điều khiển không tự mở lại Hub khi đã ẩn.
+static const char* const kHubPathaUrl = "https://dhammaware.org/";   // TODO khi có trang riêng: /dpt/
+static const char* const kHubSaddaUrl = "https://dhammaware.org/";   // TODO khi có trang chỉ mục: /sadda/
+
+static QIcon hubIcon() {
+    QIcon ic;
+    for (int sz : {16, 20, 24, 32, 40, 48, 64}) ic.addPixmap(wheelPixmap(sz, 1.0, g_theme));
+    return ic;
+}
+
+static QIcon keyIcon() {   // phím ṃ của DhammaKey, cho mục DhammaKey trong menu Hub
+    QPixmap pm(64, 64);
+    pm.fill(Qt::transparent);
+    QPainter p(&pm);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor("#4B1E3F"));
+    p.drawRoundedRect(QRectF(1, 1, 62, 62), 13, 13);
+    QPen pen(QColor("#F8F4EE"), 8.4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    p.setPen(pen);
+    p.setBrush(Qt::NoBrush);
+    QPainterPath m;   // chữ m nét tròn (tools/tray/dhammakey-indicator.svg, khung 100 → 64)
+    auto P = [](qreal x, qreal y) { return QPointF((50 + (x - 48) * 0.88) * 0.64, (50 + (y - 58) * 0.88) * 0.64); };
+    m.moveTo(P(18, 70)); m.lineTo(P(18, 44));
+    m.cubicTo(P(18, 24), P(48, 24), P(48, 44)); m.lineTo(P(48, 70));
+    m.moveTo(P(48, 44)); m.cubicTo(P(48, 24), P(78, 24), P(78, 44)); m.lineTo(P(78, 70));
+    p.drawPath(m);
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor("#8CB25A"));
+    p.drawEllipse(P(48, 90), 5.6, 5.6);
+    p.end();
+    return QIcon(pm);
+}
+
+// Tự chạy khi đăng nhập: bật/tắt
+static void hubSetAutostart(bool on) {
+    const QString exe = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
+#ifdef _WIN32
+    HKEY k;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Run", 0, nullptr, 0,
+                        KEY_SET_VALUE, nullptr, &k, nullptr) == ERROR_SUCCESS) {
+        if (on) {
+            const std::wstring cmd = L"\"" + exe.toStdWString() + L"\" --hub";
+            RegSetValueExW(k, L"DhammaWareHub", 0, REG_SZ, (const BYTE*)cmd.c_str(), (DWORD)((cmd.size() + 1) * sizeof(wchar_t)));
+        } else {
+            RegDeleteValueW(k, L"DhammaWareHub");
+        }
+        RegCloseKey(k);
+    }
+#elif defined(__APPLE__)
+    const QString plist = QDir::homePath() + QStringLiteral("/Library/LaunchAgents/org.dhammaware.hub.plist");
+    if (!on) { QFile::remove(plist); return; }
+    QDir().mkpath(QFileInfo(plist).absolutePath());
+    QFile f(plist);
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        f.write(QStringLiteral(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+            "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
+            "<plist version=\"1.0\"><dict>\n"
+            "  <key>Label</key><string>org.dhammaware.hub</string>\n"
+            "  <key>ProgramArguments</key><array><string>%1</string><string>--hub</string></array>\n"
+            "  <key>RunAtLoad</key><true/>\n"
+            "  <key>LimitLoadToSessionType</key><string>Aqua</string>\n"
+            "</dict></plist>\n").arg(exe.toHtmlEscaped()).toUtf8());
+    }
+#else
+    const QString desk = QDir::homePath() + QStringLiteral("/.config/autostart/dhammaware-hub.desktop");
+    if (!on) { QFile::remove(desk); return; }
+    QDir().mkpath(QFileInfo(desk).absolutePath());
+    QFile f(desk);
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        f.write(QStringLiteral("[Desktop Entry]\nType=Application\nName=DhammaWare\nExec=\"%1\" --hub\n"
+                               "X-GNOME-Autostart-enabled=true\nNoDisplay=true\n").arg(exe).toUtf8());
+#endif
+}
+
+// Bảng điều khiển gọi khi mở: Hub chưa chạy và chưa bị ẩn thì chạy nó (một bản duy nhất, Hub tự lo)
+static void hubEnsureRunning() {
+    if (store::get(L"HubHidden", 0)) return;
+    QProcess::startDetached(QCoreApplication::applicationFilePath(), {QStringLiteral("--hub")});
+}
+
+static int runHub(int argc, char* argv[]) {
+#ifdef _WIN32
+    HANDLE mutex = CreateMutexW(nullptr, TRUE, L"Local\\DhammaWareHub");
+    if (mutex && GetLastError() == ERROR_ALREADY_EXISTS) return 0;
+#endif
+    QApplication app(argc, argv);
+    app.setQuitOnLastWindowClosed(false);
+#ifndef _WIN32
+    const QString sock = QStringLiteral("dhammaware-hub-%1").arg(QString::fromLocal8Bit(qgetenv("USER")));
+    {
+        QLocalSocket probe;
+        probe.connectToServer(sock);
+        if (probe.waitForConnected(300)) return 0;   // Hub đang chạy
+    }
+    QLocalServer::removeServer(sock);
+    QLocalServer single(&app);
+    single.listen(sock);
+#endif
+    if (!QSystemTrayIcon::isSystemTrayAvailable()) return 0;
+    g_theme = makeTheme(store::get(L"Skin", 0));
+    store::set(L"HubHidden", 0);
+    hubSetAutostart(true);
+    const bool en = uiEnglish();
+    auto L = [en](const char* vi, const char* e) { return QString::fromUtf8(en ? e : vi); };
+    const QString self = QCoreApplication::applicationFilePath();
+    auto run = [self](const QStringList& args) { QProcess::startDetached(self, args); };
+
+    QSystemTrayIcon tray(hubIcon());
+    tray.setToolTip(QStringLiteral("DhammaWare"));
+    QMenu menu;
+    QAction* head = menu.addAction(hubIcon(), QStringLiteral("DhammaWare"));
+    head->setEnabled(false);
+    menu.addSeparator();
+    QAction* dk = menu.addAction(keyIcon(), L("DhammaKey · Bảng điều khiển", "DhammaKey · Control panel"));
+    QObject::connect(dk, &QAction::triggered, [run] { run({QStringLiteral("--show")}); });
+    QAction* cv = menu.addAction(L("      Chuyển mã văn bản…", "      Convert text…"));
+    QObject::connect(cv, &QAction::triggered, [run] { run({QStringLiteral("--convert")}); });
+    QAction* pa = menu.addAction(L("DhammaPāṭha · mở trang web", "DhammaPāṭha · open website"));
+    QObject::connect(pa, &QAction::triggered, [] { QDesktopServices::openUrl(QUrl(QString::fromUtf8(kHubPathaUrl))); });
+    QAction* sa = menu.addAction(L("DhammaSadda · mở trang web", "DhammaSadda · open website"));
+    QObject::connect(sa, &QAction::triggered, [] { QDesktopServices::openUrl(QUrl(QString::fromUtf8(kHubSaddaUrl))); });
+    menu.addSeparator();
+    QAction* up = menu.addAction(L("Kiểm tra cập nhật", "Check for updates"));
+    QObject::connect(up, &QAction::triggered, [run] { run({QStringLiteral("--updates")}); });
+    QAction* ab = menu.addAction(L("Về DhammaWare", "About DhammaWare"));
+    QObject::connect(ab, &QAction::triggered, [] { QDesktopServices::openUrl(QUrl(QStringLiteral("https://dhammaware.org/"))); });
+    menu.addSeparator();
+    QAction* hide = menu.addAction(L("Ẩn biểu tượng Hub", "Hide the Hub icon"));
+    QObject::connect(hide, &QAction::triggered, [&app] {
+        store::set(L"HubHidden", 1);
+        hubSetAutostart(false);
+        app.quit();
+    });
+    tray.setContextMenu(&menu);
+#ifndef __APPLE__
+    // Bấm trái (Windows, Linux) cũng mở menu; macOS tự mở menu khi bấm
+    QObject::connect(&tray, &QSystemTrayIcon::activated, [&menu](QSystemTrayIcon::ActivationReason r) {
+        if (r == QSystemTrayIcon::Trigger) menu.popup(QCursor::pos());
+    });
+#endif
+    tray.show();
+    return app.exec();
+}
+
 // Thông báo nhỏ tự đóng ở góc phải dưới màn hình (0.4.0, sửa lại cùng ngày): QSystemTrayIcon::showMessage
 // không đáng tin cậy — khi thử thấy biểu tượng hiện vài giây rồi tắt nhưng không có thông báo nào cả
 // (Windows có thể lặng lẽ bỏ qua balloon của ứng dụng không đăng ký AppUserModelID/Action Center).
@@ -2870,6 +3023,10 @@ int main(int argc, char* argv[]) {
             QApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
             return runAbout(argc, argv);
         }
+        if (QString::fromLocal8Bit(argv[i]) == QStringLiteral("--hub")) {
+            dkHighDpi(false);
+            return runHub(argc, argv);
+        }
         if (QString::fromLocal8Bit(argv[i]) == QStringLiteral("--convert")) {
             dkHighDpi();
             return runConvert(argc, argv);
@@ -2969,6 +3126,7 @@ int main(int argc, char* argv[]) {
 #ifdef _WIN32
     w.applySkin(store::get(L"Skin", 0));  // lần nữa sau khi cửa sổ đã có trên màn hình (thanh tiêu đề tối)
 #endif
+    hubEnsureRunning();   // Hub DhammaWare (02/12/2026): chạy nếu chưa chạy và người dùng chưa ẩn
     return app.exec();
 }
 

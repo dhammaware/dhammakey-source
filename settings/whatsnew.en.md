@@ -1,4 +1,5 @@
 ### 0.4.1
+- DhammaWare Hub: a Dhamma wheel in the system tray (menu bar on Mac) leading to DhammaKey, DhammaPāṭha, DhammaSadda and update checks. Hide it with "Hide the Hub icon".
 - Text converter ("Convert text…" in the tray menu): paste a passage, pick the source and target among 10 charsets (Unicode, TCVN3, VNI, VPS, VISCII, VIQR, CP 1258, NCR…), click Convert, then copy the result. Pāli letters are kept.
 - Larger text in the control panel (12pt), with a wider window to fit.
 - When "Check for updates" in the tray menu finds a new version, the notice now says "Click to update": clicking it opens the control panel and downloads the installer right away.
