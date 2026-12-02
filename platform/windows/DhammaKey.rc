@@ -7,8 +7,8 @@
 #include <winver.h>
 #include "resource.h"
 
-// Biểu tượng hồ sơ bộ gõ (Windows hiện ở ô ngôn ngữ cạnh đồng hồ): phím ṃ chữ to, sát mép,
-// để ở 16–24 px không bị nhỏ. Ứng dụng và lối tắt vẫn dùng res/dhammakey.ico (logo gốc).
+// Biểu tượng hồ sơ bộ gõ (Windows hiện ở ô ngôn ngữ cạnh đồng hồ): phím ṃ (logo DhammaKey).
+// Dựng lại 02/12/2026 bằng tools/tray/make_key_tray.py: tệp cũ đã bị thay bằng bánh xe cam, nên khay có hai bánh xe. Ứng dụng và lối tắt vẫn dùng res/dhammakey.ico (logo gốc).
 IDI_DHAMMAKEY ICON "res/dhammakey-indicator.ico"
 IDR_MENU_LOGO RCDATA "res/menu-logo.png"
 
@@ -19,6 +19,16 @@ IDR_MENU_LOGO RCDATA "res/menu-logo.png"
 223 ICON "res/tray/wheel-off-dark.ico"
 224 ICON "res/tray/wheel-conflict-light.ico"
 225 ICON "res/tray/wheel-conflict-dark.ico"
+
+// Tray icon DhammaKey: phím ṃ mang chữ bộ gõ (tools/tray/make_key_tray.py) — thứ tự theo DK_KEY_ID
+240 ICON "res/tray/key-vi-light.ico"
+241 ICON "res/tray/key-vi-dark.ico"
+242 ICON "res/tray/key-pali-light.ico"
+243 ICON "res/tray/key-pali-dark.ico"
+244 ICON "res/tray/key-off-light.ico"
+245 ICON "res/tray/key-off-dark.ico"
+246 ICON "res/tray/key-conflict-light.ico"
+247 ICON "res/tray/key-conflict-dark.ico"
 
 // Thông tin tệp (chuột phải -> Properties -> Details), theo bảng trong doc "Ký số và thông tin tệp" (duyệt 15/11/2026).
 // Số phiên bản lấy từ CMakeLists.txt gốc (DK_VER_*, DK_VERSION) — không còn sửa tay ở đây.
