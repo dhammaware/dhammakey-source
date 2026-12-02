@@ -1,4 +1,5 @@
 ### 0.4.1
+- Step-by-step installer on Windows and Linux: Welcome, License, Installing, Done. The last page has a box to run the DhammaWare Hub with the computer. Uninstalling DhammaKey also removes the Hub and its startup entry (on Mac too).
 - DhammaWare Hub: a Dhamma wheel in the system tray (menu bar on Mac) leading to DhammaKey, DhammaPāṭha, DhammaSadda and update checks. Hide it with "Hide the Hub icon".
 - Text converter ("Convert text…" in the tray menu): paste a passage, pick the source and target among 10 charsets (Unicode, TCVN3, VNI, VPS, VISCII, VIQR, CP 1258, NCR…), click Convert, then copy the result. Pāli letters are kept.
 - Larger text in the control panel (12pt), with a wider window to fit.
