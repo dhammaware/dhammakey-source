@@ -1,4 +1,6 @@
 ### 0.4.1
+- Text converter ("Convert text…" in the tray menu): paste a passage, pick the source and target among 10 charsets (Unicode, TCVN3, VNI, VPS, VISCII, VIQR, CP 1258, NCR…), click Convert, then copy the result. Pāli letters are kept.
+- Larger text in the control panel (12pt), with a wider window to fit.
 - When "Check for updates" in the tray menu finds a new version, the notice now says "Click to update": clicking it opens the control panel and downloads the installer right away.
 - Control + Shift + Space now switches between Vietnamese and English typing, the same on Windows and macOS (Control + ` still works). The shortcut is named in the "Vietnamese typing" section and on the Shortcuts page. The tray menu no longer has "Off – type English".
 - [Win] The Dhamma wheel now fully replaces the "m." icon in the input-method picker next to the clock; there are no longer two icons.

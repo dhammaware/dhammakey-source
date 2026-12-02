@@ -15,6 +15,8 @@ option(DK_PATCH_ENABLE "Bat cap nhat va" OFF)
 option(DK_PATCH_TEST "Cho phep thu cap nhat va bang bien moi truong" OFF)
 # Biên dịch thẳng mã dkpatch vào Bảng điều khiển (không nối thư viện tĩnh dkpatch): thư viện ấy dựng với thư viện chạy
 # tĩnh (/MT) cho DLL bộ gõ, còn Bảng điều khiển dùng /MD của Qt; nối lẫn gây lỗi LNK2038 trên Windows.
+# Công cụ chuyển mã văn bản: biên dịch thẳng phần đổi mã của lõi (cùng lý do /MT–/MD như dkpatch ở dưới)
+list(APPEND DK_SETTINGS_SOURCES ${CMAKE_SOURCE_DIR}/core/src/charset.cpp ${CMAKE_SOURCE_DIR}/core/src/vn.cpp)
 list(APPEND DK_SETTINGS_SOURCES patch_update.cpp
      ${CMAKE_SOURCE_DIR}/core/patch/dk_patch.cpp ${CMAKE_SOURCE_DIR}/core/patch/monocypher.c ${CMAKE_SOURCE_DIR}/core/patch/monocypher-ed25519.c)
 if(APPLE)

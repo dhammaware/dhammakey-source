@@ -10,6 +10,7 @@
 #include <dhammakey_pali_keys.h>
 #include <QGraphicsOpacityEffect>
 #include "i18n_en.h"
+#include "../core/src/charset.hpp"   // công cụ chuyển mã văn bản (giai đoạn 1)
 #if defined(__APPLE__)
 #include "MacConflict.h"
 #elif defined(DK_PREVIEW_MAC)
@@ -96,6 +97,7 @@ static inline void dkHighDpi(bool pixmaps = true) {
 #include <QPainterPath>
 #include <QPropertyAnimation>
 #include <QPushButton>
+#include <QClipboard>
 #include <QScrollArea>
 #include <QStackedWidget>
 #include <QStyle>
@@ -318,27 +320,28 @@ static void loadWhatsNew(QTextBrowser* log) {
 
 static QString styleSheetFor(const Theme& t) {
     QString s = QStringLiteral(R"(
-        QWidget { font-family: "${font}"; font-size: 10pt; color: ${text}; }
+        /* Cỡ chữ (Tổng Biên tập duyệt 02/12/2026): chữ thường 12pt, không chữ nào dưới 10pt */
+        QWidget { font-family: "${font}"; font-size: 12pt; color: ${text}; }
         #root, #page, QStackedWidget, QScrollArea, #scrollBody { background: ${bg}; border: none; }
         #nav { background: ${nav}; border: none; outline: none; padding: 6px; }
         #nav::item { padding: 8px 10px; margin: 2px 0; border-radius: 5px; border-left: 3px solid transparent; }
         #nav::item:hover { background: ${navHover}; }
         #nav::item:selected { background: ${navSel}; color: ${text}; border-left: 3px solid ${accent}; }
-        #navTitle { font-family: "${titleFont}"; font-size: 15pt; font-weight: 600; padding: 0; }
+        #navTitle { font-family: "${titleFont}"; font-size: 17pt; font-weight: 600; padding: 0; }
         #navSlogan { color: ${slogan}; padding: 0; }
-        #sectionTitle { font-family: "${titleFont}"; font-size: 12pt; font-weight: 600; }
-        QTextBrowser#whatsNew { background: transparent; border: none; color: ${text}; font-size: 10pt; }
-        #navFoot { color: ${hint}; font-size: 8.5pt; padding: 0; }
-        #navParent { font-family: "${titleFont}"; font-size: 12pt; font-weight: 700; padding: 0; }
-        #pageTitle { font-family: "${titleFont}"; font-size: 19pt; font-weight: 600; }
+        #sectionTitle { font-family: "${titleFont}"; font-size: 14pt; font-weight: 600; }
+        QTextBrowser#whatsNew { background: transparent; border: none; color: ${text}; font-size: 12pt; }
+        #navFoot { color: ${hint}; font-size: 10pt; padding: 0; }
+        #navParent { font-family: "${titleFont}"; font-size: 14pt; font-weight: 700; padding: 0; }
+        #pageTitle { font-family: "${titleFont}"; font-size: 22pt; font-weight: 600; }
         #card { background: ${card}; border: 1px solid ${border}; border-radius: 8px; }
         #sep { background: ${sep}; }
-        #hint, #footer { color: ${hint}; font-size: 9pt; }
+        #hint, #footer { color: ${hint}; font-size: 10.5pt; }
         #warn { color: ${warn}; }
         #keycap { background: ${ctrl}; border: 1px solid ${ctrlBorder}; border-bottom: 2px solid ${ctrlBorder};
                   border-radius: 4px; padding: 2px 8px; font-weight: 600; }
         #chipSk { background: ${ctrl}; border: 1px dashed ${ctrlBorder}; border-radius: 4px; padding: 3px 6px; }
-        #info { color: ${hint}; font-size: 11pt; padding: 0; }
+        #info { color: ${hint}; font-size: 13pt; padding: 0; }
         #info:hover { color: ${text}; }
         #chip { background: ${ctrl}; border: 1px solid ${ctrlBorder}; border-radius: 4px; padding: 3px 6px; }
         QComboBox { background: ${ctrl}; border: 1px solid ${ctrlBorder}; border-radius: 4px;
@@ -578,7 +581,7 @@ protected:
         p.drawRoundedRect(QRectF(card.left() + 8, card.top() + 56, card.width() * 0.35, 4), 2, 2);
         // Tên skin
         QFont f(g_theme.font);
-        f.setPointSizeF(10);
+        f.setPointSizeF(12);
         f.setBold(isChecked());
         p.setFont(f);
         p.setPen(g_theme.text);
@@ -1051,7 +1054,7 @@ static const int kNavLogo2H = 44;  // chiều cao logo
 // Khung vẫn là của Windows: bóng đổ, kéo thanh tiêu đề để dời, chuột phải ra menu hệ thống.
 static const int kTitleH = 46;     // chiều cao thanh tiêu đề
 static const int kCapBtnW = 46;    // bề ngang mỗi nút
-static const int kNavW = 210;      // bề ngang cột trái (để tô hai màu cho liền với hai cột bên dưới)
+static const int kNavW = 236;      // bề ngang cột trái (để tô hai màu cho liền với hai cột bên dưới)
 
 class CaptionButton : public QAbstractButton {
 public:
@@ -1136,7 +1139,7 @@ protected:
         const int icon = 0, x0 = 16;
         // Tiêu đề: to, đậm; mờ đi khi cửa sổ không được chọn (giống Windows)
         QFont f(g_theme.titleFont);
-        f.setPointSizeF(13);
+        f.setPointSizeF(14);
         f.setWeight(QFont::Bold);
         p.setFont(f);
         p.setPen(window()->isActiveWindow() ? g_theme.text : g_theme.hint);
@@ -1175,7 +1178,7 @@ public:
         // --- Cột trái: danh sách mục ---
         QWidget* side = new QWidget;
         side->setObjectName("nav");
-        side->setFixedWidth(210);  // = kNavW
+        side->setFixedWidth(236);  // = kNavW (Windows)
         QVBoxLayout* sv = new QVBoxLayout(side);
         sv->setContentsMargins(10, 16, 10, 12);
         // Đầu cột trái: logo DhammaKey 2.0 kèm khẩu hiệu; macOS cùng kiểu với Windows.
@@ -1248,10 +1251,10 @@ public:
         if (uiEnglish()) translatePages();
 
 #ifdef _WIN32
-        setFixedSize(840, 560 + kTitleH);  // cỡ cố định vừa đủ các trang (không phóng to, không kéo giãn)
+        setFixedSize(960, 660 + kTitleH);  // cỡ cố định vừa đủ các trang với chữ 12pt (02/12/2026; trước 840×560)
 #else
-        resize(840, 560);
-        setMinimumSize(760, 500);
+        resize(960, 660);
+        setMinimumSize(880, 600);
 #endif
     }
 
@@ -2251,16 +2254,16 @@ public:
 #ifdef DK_MACUI
         // Chữ định dạng (RichText) với phông hệ thống của Mac bị mất khoảng trắng sau dấu phẩy: dùng Helvetica Neue (Cổ kính giữ Georgia)
         css += QStringLiteral(
-            "#aboutText { font-size: 10.5pt; background: transparent; }"
+            "#aboutText { font-size: 12pt; background: transparent; }"
             "#aboutText, #aboutVer, #aboutLegal, #aboutLinks { font-family: \"%9\"; }");
 #else
-        css += QStringLiteral("#aboutText { font-size: 10.5pt; background: transparent; }");
+        css += QStringLiteral("#aboutText { font-size: 12pt; background: transparent; }");
 #endif
         css += QStringLiteral(
-            "#aboutVer { color: %7; font-size: 9pt; }"
-            "#aboutLegal { color: %7; font-size: 8pt; }"
-            "#aboutSlogan { color: %8; font-size: 10pt; }"
-            "#aboutLinks { color: %7; font-size: 8pt; }");
+            "#aboutVer { color: %7; font-size: 10.5pt; }"
+            "#aboutLegal { color: %7; font-size: 10pt; }"
+            "#aboutSlogan { color: %8; font-size: 11pt; }"
+            "#aboutLinks { color: %7; font-size: 10pt; }");
         css = css.arg(t.font, t.text.name(), t.titleFont, t.card.name(), lite, deep, t.hint.name(), sloganCss(t));
 #ifdef DK_MACUI
         css = css.arg(t.font == QLatin1String("Georgia") ? t.font : QStringLiteral("Helvetica Neue"));
@@ -2422,6 +2425,173 @@ static int runAbout(int argc, char* argv[]) {
     app.setStyle("Fusion");
     g_theme = makeTheme(store::get(L"Skin", 0));
     AboutWindow w;
+    w.show();
+    return app.exec();
+}
+
+// ---------------- Cửa sổ Chuyển mã văn bản (giai đoạn 1, mẫu duyệt 02/12/2026) ----------------
+// Mở bằng "DhammaKeySettings --convert" (menu khay Windows, menu nguồn nhập macOS, menu Hub).
+// Chép đoạn văn, chọn bảng mã nguồn và đích, bấm Chuyển, rồi chép kết quả. Phần đổi mã nằm ở lõi
+// (core/src/charset.cpp: dk::convertText), biên dịch thẳng vào Bảng điều khiển.
+static const wchar_t* const kConvertTitle = L"Chuyển mã — DhammaKey";
+
+class ConvertWindow : public QWidget {
+public:
+    ConvertWindow() {
+        const bool en = uiEnglish();
+        setObjectName("root");
+        setWindowTitle(en ? QStringLiteral("Convert text — DhammaKey") : QString::fromWCharArray(kConvertTitle));
+        auto L = [en](const char* vi, const char* e) { return QString::fromUtf8(en ? e : vi); };
+        QVBoxLayout* v = new QVBoxLayout(this);
+        v->setContentsMargins(22, 18, 22, 18);
+        v->setSpacing(8);
+
+        from_ = new QComboBox;
+        to_ = new QComboBox;
+        const struct { const char* vi; const char* en; int id; } cs[] = {
+            {"Unicode dựng sẵn", "Unicode (precomposed)", DK_CHARSET_UNICODE},
+            {"Unicode tổ hợp", "Unicode (combining)", DK_CHARSET_UNICODE_COMBINING},
+            {"TCVN3 (ABC)", "TCVN3 (ABC)", DK_CHARSET_TCVN3},
+            {"VNI Windows", "VNI Windows", DK_CHARSET_VNI},
+            {"VPS", "VPS", DK_CHARSET_VPS},
+            {"VISCII", "VISCII", DK_CHARSET_VISCII},
+            {"VIQR", "VIQR", DK_CHARSET_VIQR},
+            {"Windows CP 1258", "Windows CP 1258", DK_CHARSET_CP1258},
+            {"NCR thập phân", "NCR decimal", DK_CHARSET_NCR_DEC},
+            {"NCR thập lục", "NCR hexadecimal", DK_CHARSET_NCR_HEX},
+        };
+        for (const auto& c : cs) {
+            from_->addItem(QString::fromUtf8(en ? c.en : c.vi), c.id);
+            to_->addItem(QString::fromUtf8(en ? c.en : c.vi), c.id);
+        }
+        // Nhớ lựa chọn lần trước (mặc định: TCVN3 → Unicode dựng sẵn)
+        from_->setCurrentIndex(qMax(0, from_->findData(store::get(L"ConvertFrom", DK_CHARSET_TCVN3))));
+        to_->setCurrentIndex(qMax(0, to_->findData(store::get(L"ConvertTo", DK_CHARSET_UNICODE))));
+
+        QHBoxLayout* pick = new QHBoxLayout;
+        auto column = [&](const QString& label, QComboBox* box) {
+            QVBoxLayout* c = new QVBoxLayout;
+            c->setSpacing(4);
+            QLabel* l = new QLabel(label);
+            l->setObjectName("hint");
+            c->addWidget(l);
+            c->addWidget(box);
+            return c;
+        };
+        pick->addLayout(column(L("Từ bảng mã", "From"), from_), 1);
+        QPushButton* swap = new QPushButton(QStringLiteral("⇄"));
+        swap->setToolTip(L("Đảo chiều", "Swap"));
+        swap->setFixedWidth(44);
+        pick->addWidget(swap, 0, Qt::AlignBottom);
+        pick->addLayout(column(L("Sang bảng mã", "To"), to_), 1);
+        v->addLayout(pick);
+
+        QLabel* srcL = new QLabel(L("Văn bản gốc", "Source text"));
+        srcL->setObjectName("hint");
+        v->addWidget(srcL);
+        src_ = new QPlainTextEdit;
+        v->addWidget(src_, 1);
+
+        QHBoxLayout* mid = new QHBoxLayout;
+        QPushButton* paste = new QPushButton(L("Lấy từ clipboard", "Paste from clipboard"));
+        QPushButton* go = new QPushButton(L("Chuyển ↓", "Convert ↓"));
+        go->setObjectName("accent");
+        go->setDefault(true);
+        mid->addWidget(paste);
+        mid->addWidget(go);
+        mid->addStretch(1);
+        QLabel* pali = new QLabel(L("Chữ Pāli giữ nguyên", "Pāli letters are kept as they are"));
+        pali->setObjectName("hint");
+        mid->addWidget(pali);
+        v->addLayout(mid);
+
+        QLabel* dstL = new QLabel(L("Kết quả", "Result"));
+        dstL->setObjectName("hint");
+        v->addWidget(dstL);
+        dst_ = new QPlainTextEdit;
+        dst_->setReadOnly(true);
+        v->addWidget(dst_, 1);
+
+        QHBoxLayout* bottom = new QHBoxLayout;
+        note_ = new QLabel;
+        note_->setObjectName("hint");
+        note_->setWordWrap(true);
+        bottom->addWidget(note_, 1);
+        QPushButton* copy = new QPushButton(L("Chép kết quả", "Copy result"));
+        copy->setObjectName("accent");
+        bottom->addWidget(copy);
+        v->addLayout(bottom);
+
+        connect(swap, &QPushButton::clicked, this, [this] {
+            const int a = from_->currentIndex();
+            from_->setCurrentIndex(to_->currentIndex());
+            to_->setCurrentIndex(a);
+            if (!dst_->toPlainText().isEmpty()) src_->setPlainText(dst_->toPlainText());
+            convert();
+        });
+        connect(paste, &QPushButton::clicked, this, [this] {
+            src_->setPlainText(QGuiApplication::clipboard()->text());
+            convert();
+        });
+        connect(go, &QPushButton::clicked, this, [this] { convert(); });
+        connect(copy, &QPushButton::clicked, this, [this] {
+            QGuiApplication::clipboard()->setText(dst_->toPlainText());
+        });
+        auto changed = [this] {
+            store::set(L"ConvertFrom", from_->currentData().toInt());
+            store::set(L"ConvertTo", to_->currentData().toInt());
+            updateNote();
+            if (!src_->toPlainText().isEmpty()) convert();
+        };
+        connect(from_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, changed);
+        connect(to_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, changed);
+        updateNote();
+        resize(640, 560);
+    }
+
+    void convert() {
+        const QString in = src_->toPlainText();
+        const auto ucs = in.toUcs4();
+        const std::u32string u(reinterpret_cast<const char32_t*>(ucs.constData()), (size_t)ucs.size());
+        const std::u32string out = dk::convertText(u, from_->currentData().toInt(), to_->currentData().toInt());
+        dst_->setPlainText(QString::fromUcs4(out.data(), (qsizetype)out.size()));
+    }
+
+private:
+    void updateNote() {
+        const int f = from_->currentData().toInt();
+        const bool caseless = f == DK_CHARSET_TCVN3 || f == DK_CHARSET_VPS || f == DK_CHARSET_VISCII;
+        note_->setText(caseless ? lang(QStringLiteral("Bảng mã này ghi chữ hoa có dấu bằng mã chữ thường (phông chữ hoa lo phần hoa), "
+                                                      "nên kết quả ra chữ thường ở những chữ đó."),
+                                       QStringLiteral("This charset stores accented capitals with lowercase codes (capital fonts draw them), "
+                                                      "so those letters come out in lowercase."))
+                                : QString());
+    }
+
+    QComboBox* from_ = nullptr;
+    QComboBox* to_ = nullptr;
+    QPlainTextEdit* src_ = nullptr;
+    QPlainTextEdit* dst_ = nullptr;
+    QLabel* note_ = nullptr;
+};
+
+static int runConvert(int argc, char* argv[]) {
+#ifdef _WIN32
+    HANDLE mutex = CreateMutexW(nullptr, TRUE, L"Local\\DhammaKeyConvert");
+    if (mutex && GetLastError() == ERROR_ALREADY_EXISTS) {
+        if (HWND w = FindWindowW(nullptr, kConvertTitle)) { ShowWindow(w, SW_RESTORE); SetForegroundWindow(w); }
+        return 0;
+    }
+#endif
+    QApplication app(argc, argv);
+    app.setStyle("Fusion");
+    g_theme = makeTheme(store::get(L"Skin", 0));
+    app.setStyleSheet(styleSheetFor(g_theme));
+    QPalette pal = app.palette();
+    pal.setColor(QPalette::Window, g_theme.bg);
+    pal.setColor(QPalette::WindowText, g_theme.text);
+    app.setPalette(pal);
+    ConvertWindow w;
     w.show();
     return app.exec();
 }
@@ -2699,6 +2869,10 @@ int main(int argc, char* argv[]) {
             dkHighDpi();
             QApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
             return runAbout(argc, argv);
+        }
+        if (QString::fromLocal8Bit(argv[i]) == QStringLiteral("--convert")) {
+            dkHighDpi();
+            return runConvert(argc, argv);
         }
         if (QString::fromLocal8Bit(argv[i]) == QStringLiteral("--silent-update")) return silentPatchUpdate(argc, argv);
         if (QString::fromLocal8Bit(argv[i]) == QStringLiteral("--patch-update")) return silentPatchUpdate(argc, argv, false);
