@@ -27,7 +27,8 @@ Số bản dựng
   pham_vi.py check <commit-gốc> <commit-mới>
       Đẩy mã / PR: hệ nào có thay đổi giữa hai commit thì dựng thử (với số dự kiến BUILD + 1). Đổi workflow hay
       tệp này cũng dựng thử mọi hệ (để kiểm chính CI), nhưng không tính là thay đổi khi phát hành.
-      Báo lỗi nếu PR tự sửa platform/<hệ>/BUILD (chỉ quy trình phát hành mới đổi số).
+      Báo lỗi nếu PR tự sửa platform/<hệ>/BUILD (chỉ quy trình phát hành mới đổi số). Ngoại lệ: PR ghi số đã
+      phát hành (chép từ `ghi-so/`), tức BUILD tăng đúng 1 và cùng PR ghi số ấy, kèm commit, vào da-phat-hanh.json.
 
   pham_vi.py release
       Chạy tay / gắn thẻ: hệ nào có thay đổi so với commit đã phát hành gần nhất thì dựng, với số BUILD + 1.
@@ -90,6 +91,21 @@ def build_at(rev, os_name):
         return int(git("show", f"{rev}:platform/{os_name}/BUILD").strip() or 0)
     except subprocess.CalledProcessError:
         return 0
+
+
+def released_at(rev, os_name):
+    """Mục của hệ trong da-phat-hanh.json tại commit rev ({} nếu chưa có)."""
+    try:
+        return (json.loads(git("show", f"{rev}:{RELEASED}")).get(os_name) or {})
+    except (subprocess.CalledProcessError, ValueError):
+        return {}
+
+
+def ghi_so_hop_le(base, head, os_name, old, new):
+    """PR ghi số đã phát hành: BUILD tăng đúng 1 và da-phat-hanh.json của cùng PR ghi đúng số ấy kèm commit."""
+    rec = released_at(head, os_name)
+    return (new == old + 1 and rec.get("build") == new and bool(rec.get("commit"))
+            and rec != released_at(base, os_name))
 
 
 def diff_names(base, head):
@@ -186,7 +202,9 @@ def check(base, head):
     need, builds = {}, {}
     for os_name in PATHS:
         old, new = build_at(base, os_name), build_at(head, os_name)
-        if old != new:
+        if old != new and ghi_so_hop_le(base, head, os_name, old, new):
+            print(f"{os_name}: ghi số đã phát hành {old} -> {new} (khớp {RELEASED})", file=sys.stderr)
+        elif old != new:
             print(f"LỖI {os_name}: PR không tự sửa platform/{os_name}/BUILD ({old} -> {new}). Số bản dựng do quy trình "
                   f"phát hành đặt, chỉ cho hệ có thay đổi. Trả lại {old}.", file=sys.stderr)
             bad += 1
