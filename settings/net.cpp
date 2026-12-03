@@ -9,6 +9,76 @@
 bool dkUiEnglish();  // main.cpp
 static QString tl(const QString& vi, const QString& en) { return dkUiEnglish() ? en : vi; }
 
+#include "config.h"   // DK_UPDATE_CURRENT
+#include <QRegularExpression>
+#include <QSysInfo>
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+namespace net {
+static const char* g_reason = "tay";
+void setReason(const char* reason) { g_reason = reason; }
+
+// Chỉ giữ chữ thường, số, dấu chấm, gạch nối; tối đa 32 ký tự (máy chủ chỉ nhận đúng dạng này).
+static QString clean(QString s) {
+    s = s.toLower();
+    s.replace(QRegularExpression(QStringLiteral("[^a-z0-9.\\-]+")), QStringLiteral("-"));
+    return s.left(32);
+}
+
+static QString osPart() {
+#if defined(_WIN32)
+    // Đời Windows thật (GetVersionEx bị "nói dối" theo manifest), ví dụ 10.0.22631
+    typedef LONG(WINAPI * PRtlGetVersion)(OSVERSIONINFOW*);
+    OSVERSIONINFOW v = {};
+    v.dwOSVersionInfoSize = sizeof(v);
+    HMODULE nt = GetModuleHandleW(L"ntdll.dll");
+    auto f = nt ? reinterpret_cast<PRtlGetVersion>(GetProcAddress(nt, "RtlGetVersion")) : nullptr;
+    if (f && f(&v) == 0)
+        return QStringLiteral("windows %1.%2.%3").arg(v.dwMajorVersion).arg(v.dwMinorVersion).arg(v.dwBuildNumber);
+    return QStringLiteral("windows ");
+#elif defined(__APPLE__)
+    return QStringLiteral("macos ") + clean(QSysInfo::productVersion());
+#else
+    return QStringLiteral("linux ") + clean(QSysInfo::productType() + QStringLiteral("-") + QSysInfo::productVersion());
+#endif
+}
+
+static QString archPart() {
+#if defined(_WIN32)
+    // Chip thật của máy (tiến trình x64 có thể đang chạy giả lập trên máy ARM)
+    typedef BOOL(WINAPI * PIsWow64Process2)(HANDLE, USHORT*, USHORT*);
+    HMODULE k = GetModuleHandleW(L"kernel32.dll");
+    auto f = k ? reinterpret_cast<PIsWow64Process2>(GetProcAddress(k, "IsWow64Process2")) : nullptr;
+    USHORT proc = 0, native = 0;
+    if (f && f(GetCurrentProcess(), &proc, &native)) {
+        if (native == 0xAA64) return QStringLiteral("arm64");
+        if (native == 0x8664) return QStringLiteral("x64");
+        if (native == 0x014C) return QStringLiteral("x86");
+    }
+    SYSTEM_INFO si = {};
+    GetNativeSystemInfo(&si);
+    if (si.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_AMD64) return QStringLiteral("x64");
+    if (si.wProcessorArchitecture == 12 /* PROCESSOR_ARCHITECTURE_ARM64 */) return QStringLiteral("arm64");
+    if (si.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_INTEL) return QStringLiteral("x86");
+    return QStringLiteral("khac");
+#else
+    const QString a = QSysInfo::currentCpuArchitecture();
+    if (a == QStringLiteral("x86_64")) return QStringLiteral("x64");
+    if (a == QStringLiteral("arm64")) return QStringLiteral("arm64");
+    if (a == QStringLiteral("i386")) return QStringLiteral("x86");
+    return QStringLiteral("khac");
+#endif
+}
+
+QByteArray userAgent() {
+    return (QStringLiteral("DhammaKey/") + QStringLiteral(DK_UPDATE_CURRENT) + QStringLiteral(" (") + osPart() +
+            QStringLiteral("; ") + archPart() + QStringLiteral("; ") + QString::fromLatin1(g_reason) + QStringLiteral(")"))
+        .toLatin1();
+}
+} // namespace net
+
 
 #ifdef _WIN32
 #include <windows.h>
@@ -40,7 +110,8 @@ Response send(const QString& url, const wchar_t* verb, const QByteArray& body, c
     if (!WinHttpCrackUrl(w.c_str(), 0, 0, &uc)) { r.error = tl(QStringLiteral("Địa chỉ không hợp lệ."), QStringLiteral("Invalid address.")); return r; }
 
     Handle session, connect, request;
-    session.h = WinHttpOpen(L"DhammaKey", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
+    const std::wstring ua = QString::fromLatin1(userAgent()).toStdWString();
+    session.h = WinHttpOpen(ua.c_str(), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
                             WINHTTP_NO_PROXY_BYPASS, 0);
     if (!session.h) { r.error = tl(QStringLiteral("Không mở được kết nối mạng."), QStringLiteral("Could not open a network connection.")); return r; }
     // Windows 7 mặc định chưa bật TLS 1.2
@@ -123,7 +194,7 @@ Response send(const QString& url, const QByteArray* form, const Progress& progre
     if (!testLocal && u.scheme().toLower() != QStringLiteral("https")) { r.error = tl(QStringLiteral("Chỉ dùng HTTPS."), QStringLiteral("Only HTTPS is used.")); return r; }
     QNetworkAccessManager mgr;
     QNetworkRequest req(u);
-    req.setRawHeader("User-Agent", "DhammaKey");
+    req.setRawHeader("User-Agent", userAgent());
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     QNetworkReply* rep = form ? (req.setHeader(QNetworkRequest::ContentTypeHeader,
                                                QStringLiteral("application/x-www-form-urlencoded; charset=UTF-8")),

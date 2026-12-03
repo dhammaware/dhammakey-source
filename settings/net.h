@@ -24,6 +24,13 @@ struct Response {
 using Progress = std::function<bool(qint64, qint64)>;
 
 Response get(const QString& url, const Progress& progress = {});
+
+// Nhãn User-Agent gửi kèm mỗi lần kết nối (Tổng Biên tập quyết 03/12/2026: đếm máy theo loại, không biết là ai):
+//   DhammaKey/<x.y.z.B> (<windows|macos|linux> <đời hệ điều hành>; <x64|x86|arm64|khac>; <lý do>)
+// Chỉ có loại máy và số bản; không mã máy, không tên máy, không tên tài khoản. Chính sách bảo mật mục 3 ghi điều này.
+// Lý do: "tuan" (tự kiểm 7 ngày một lần), "ngay" (kiểm bản vá), "tay" (người dùng bấm; mặc định).
+void setReason(const char* reason);
+QByteArray userAgent();
 Response postForm(const QString& url, const QByteArray& formData);
 
 } // namespace net
