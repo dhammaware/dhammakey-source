@@ -11,10 +11,11 @@
 # - bundle (26/11/2026): gom mọi bộ cài của lần dựng vào nhánh release-bundle CỦA KHO NÀY (ghi đè, một commit),
 #   để phiên làm việc lấy về bằng git rồi chạy tools/release/publish_website.py; việc đăng lên website vẫn
 #   đi qua bản xem trước và chờ duyệt.
-# - Phạm vi (03/12/2026, Tổng Biên tập dặn): hệ điều hành nào không có sửa đổi thì không dựng, không tăng số.
-#   Job pham-vi (tools/release/pham_vi.py) quyết cho từng hệ: khi đẩy mã/PR thì xét thay đổi của chính lần ấy và
-#   kiểm BUILD tăng khi và chỉ khi mã của hệ đổi; khi bấm chạy tay/gắn thẻ thì so số bản trong kho với số đang
-#   phát hành trên dhammaware.org, hệ nào cùng số thì không dựng, release-bundle chỉ gom hệ đã dựng.
+# - Phạm vi và số bản dựng (03/12/2026, Tổng Biên tập dặn): hệ điều hành nào không có sửa đổi thì không dựng,
+#   không đưa lên, không đánh số. Job pham-vi (tools/release/pham_vi.py) quyết cho từng hệ và TỰ ĐẶT SỐ:
+#   platform/<hệ>/BUILD là số đã phát hành; hệ có thay đổi dựng với số BUILD + 1 (đẩy mã/PR: thay đổi của chính
+#   lần ấy, số dự kiến; chạy tay/thẻ: thay đổi từ commit đã phát hành). PR không tự sửa BUILD.
+#   release-bundle chỉ gom hệ đã dựng và để sẵn số mới trong ghi-so/ cho phiên phát hành ghi lại sau khi đăng.
 name: build
 
 on:
@@ -54,13 +55,16 @@ concurrency:
 
 jobs:
   pham-vi:
-    # Hệ nào cần dựng. Đẩy mã/PR: hệ có thay đổi (và BUILD phải tăng đúng). Chạy tay/thẻ: hệ có số bản mới hơn bản đang phát hành.
+    # Hệ nào cần dựng, với số bản dựng nào. Đẩy mã/PR: hệ có thay đổi trong lần ấy. Chạy tay/thẻ: hệ có thay đổi từ lần phát hành trước.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       windows: ${{ steps.pv.outputs.windows }}
       macos: ${{ steps.pv.outputs.macos }}
       linux: ${{ steps.pv.outputs.linux }}
+      windows_build: ${{ steps.pv.outputs.windows_build }}
+      macos_build: ${{ steps.pv.outputs.macos_build }}
+      linux_build: ${{ steps.pv.outputs.linux_build }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -75,8 +79,9 @@ jobs:
           TAT_CA: ${{ github.event_name == 'workflow_dispatch' && inputs.tat_ca }}
         run: |
           set -euo pipefail
-          if [ "$TAT_CA" = "true" ]; then
-            printf 'windows=true\nmacos=true\nlinux=true\n' | tee -a "$GITHUB_OUTPUT"; exit 0
+          if [ "$TAT_CA" = "true" ]; then   # chỉ để thử: dựng cả ba với số hiện có
+            for o in windows macos linux; do printf '%s=true\n%s_build=%s\n' "$o" "$o" "$(tr -d ' \r\n' < platform/$o/BUILD)"; done | tee -a "$GITHUB_OUTPUT"
+            exit 0
           fi
           if [ "$EV" = "pull_request" ]; then
             python3 tools/release/pham_vi.py check "$(git merge-base "$PR_BASE" "$PR_HEAD")" "$PR_HEAD" | tee -a "$GITHUB_OUTPUT"
@@ -87,8 +92,7 @@ jobs:
             fi
             python3 tools/release/pham_vi.py check "$base" HEAD | tee -a "$GITHUB_OUTPUT"
           else
-            curl -fsSL https://dhammaware.org/update/latest.json -o latest.json
-            python3 tools/release/pham_vi.py release latest.json | tee -a "$GITHUB_OUTPUT"
+            python3 tools/release/pham_vi.py release | tee -a "$GITHUB_OUTPUT"
           fi
 
   core-linux:
@@ -112,6 +116,11 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - name: Đặt số bản dựng do job pham-vi tính (linux)
+        shell: bash
+        run: |
+          echo "${{ needs.pham-vi.outputs.linux_build }}" > platform/linux/BUILD
+          echo "Bản dựng linux = $(cat platform/linux/BUILD)"
       - name: Cài thư viện
         run: |
           sudo apt-get update
@@ -141,7 +150,12 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4   # số bản dựng đã kiểm ở job pham-vi
+      - uses: actions/checkout@v4
+      - name: Đặt số bản dựng do job pham-vi tính (windows)
+        shell: bash
+        run: |
+          echo "${{ needs.pham-vi.outputs.windows_build }}" > platform/windows/BUILD
+          echo "Bản dựng windows = $(cat platform/windows/BUILD)"
 
       - name: Đọc số phiên bản
         shell: pwsh
@@ -346,7 +360,12 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4   # số bản dựng đã kiểm ở job pham-vi
+      - uses: actions/checkout@v4
+      - name: Đặt số bản dựng do job pham-vi tính (macos)
+        shell: bash
+        run: |
+          echo "${{ needs.pham-vi.outputs.macos_build }}" > platform/macos/BUILD
+          echo "Bản dựng macos = $(cat platform/macos/BUILD)"
 
       - name: Cài Qt ${{ matrix.qt }}
         uses: jurplel/install-qt-action@v4
@@ -416,6 +435,9 @@ jobs:
           WIN: ${{ needs.pham-vi.outputs.windows }}
           MAC: ${{ needs.pham-vi.outputs.macos }}
           LNX: ${{ needs.pham-vi.outputs.linux }}
+          WINDOWS_BUILD: ${{ needs.pham-vi.outputs.windows_build }}
+          MACOS_BUILD: ${{ needs.pham-vi.outputs.macos_build }}
+          LINUX_BUILD: ${{ needs.pham-vi.outputs.linux_build }}
         run: |
           want=0
           [ "$WIN" = true ] && want=$((want + 2))   # win x64, arm64
@@ -428,6 +450,19 @@ jobs:
           n=$(ls out/*.msi out/*.dmg out/*.tar.gz 2>/dev/null | wc -l)
           if [ "$n" -ne "$want" ]; then echo "LỖI: cần $want bộ cài (windows=$WIN macos=$MAC linux=$LNX), có $n"; exit 1; fi
           echo "${{ github.sha }}" > out/COMMIT.txt
+          # Số bản dựng mới để phiên phát hành ghi lại vào kho sau khi đăng (chỉ hệ đã dựng; hệ khác giữ nguyên)
+          mkdir -p out/ghi-so
+          python3 - <<'PY'
+          import json, os
+          path = "tools/release/da-phat-hanh.json"
+          d = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+          for o, built in (("windows", os.environ["WIN"]), ("macos", os.environ["MAC"]), ("linux", os.environ["LNX"])):
+              if built == "true":
+                  n = os.environ[o.upper() + "_BUILD"]
+                  open(f"out/ghi-so/{o}.BUILD", "w").write(n + "\n")
+                  d[o] = {"build": int(n), "commit": os.environ["GITHUB_SHA"]}
+          json.dump(d, open("out/ghi-so/da-phat-hanh.json", "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+          PY
           # Bản kê cập nhật vá CHƯA KÝ (+ tệp theo mã băm) cho các nền tảng có lõi vá; người phát hành ký trên máy của mình
           if [ -d in-patch/patch ]; then
             mkdir bundle && cp out/*.msi out/*.dmg bundle/ 2>/dev/null || true

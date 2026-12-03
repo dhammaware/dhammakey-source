@@ -3,23 +3,27 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Ujudhammo. See LICENSE.
 
-"""Phạm vi dựng theo từng hệ điều hành (Tổng Biên tập dặn 03/12/2026: hệ điều hành nào không có sửa đổi thì
-không dựng, để số phiên bản không tăng khi bản chất không đổi).
+"""Phạm vi dựng và số bản dựng theo từng hệ điều hành (Tổng Biên tập dặn 03/12/2026: hệ nào không có sửa đổi
+thì không dựng, không đưa lên, không đánh số; số do quy trình tự đặt, không ai phải đặt tay).
 
-Quy tắc: số bản dựng platform/<hệ>/BUILD tăng KHI VÀ CHỈ KHI mã của hệ ấy đổi. Mã của một hệ là thư mục riêng
-của nó, bộ cài của nó, cộng phần dùng chung (core, settings, CMakeLists.txt gốc); không tính tệp thử, tài liệu.
+Quy tắc
+  - `platform/<hệ>/BUILD` là số bản dựng ĐÃ PHÁT HÀNH gần nhất của hệ ấy. PR thường không sửa tệp này.
+  - Mã của một hệ = thư mục riêng của nó, bộ cài của nó, cộng phần dùng chung (core, settings, CMakeLists.txt
+    gốc); không tính tệp thử, tài liệu (trừ "Có gì mới" nhúng trong Bảng điều khiển).
+  - Hệ có thay đổi so với lần phát hành trước thì dựng với số mới = BUILD + 1. Hệ không đổi thì không dựng.
+  - Sau khi đăng, phiên phát hành ghi số mới vào BUILD và commit đã phát hành vào `tools/release/da-phat-hanh.json`
+    (release-bundle để sẵn hai thứ này trong nhánh release-bundle, thư mục `ghi-so/`).
 
   pham_vi.py check <commit-gốc> <commit-mới>
-      Kiểm quy tắc trên giữa hai commit, cho cả ba hệ. Sai thì báo lỗi (thoát 1):
-        - có thay đổi mà BUILD chưa tăng;
-        - BUILD tăng mà không có thay đổi nào của hệ ấy.
-      In ra windows=true|false, macos=..., linux=... (hệ có thay đổi) để ghi vào GITHUB_OUTPUT.
+      Đẩy mã / PR: hệ nào có thay đổi giữa hai commit thì dựng thử (với số dự kiến BUILD + 1).
+      Báo lỗi nếu PR tự sửa platform/<hệ>/BUILD (chỉ quy trình phát hành mới đổi số).
 
-  pham_vi.py release <latest.json>
-      So số bản trong kho với số bản đang phát hành (latest.json của dhammaware.org). Hệ nào cùng số thì không
-      có gì mới, không dựng. In ra windows=..., macos=..., linux=... (hệ cần dựng).
+  pham_vi.py release
+      Chạy tay / gắn thẻ: hệ nào có thay đổi so với commit đã phát hành gần nhất thì dựng, với số BUILD + 1.
+
+  Cả hai in ra từng dòng `<hệ>=true|false` và `<hệ>_build=<số>` để ghi vào GITHUB_OUTPUT.
 """
-import fnmatch, json, re, subprocess, sys
+import fnmatch, json, os, subprocess, sys
 
 SHARED = ["core", "settings", "CMakeLists.txt"]
 PATHS = {
@@ -27,11 +31,9 @@ PATHS = {
     "macos": ["platform/macos", "installer/macos"],
     "linux": ["platform/linux", "installer/linux"],
 }
-# Không làm đổi bộ cài: tệp thử, tài liệu (trừ "Có gì mới" nhúng trong Bảng điều khiển), số bản dựng của hệ khác.
 IGNORE = ["*/tests/*", "*_test.cpp", "*_test.c", "*.md", "platform/*/BUILD"]
 KEEP = ["settings/whatsnew*.md"]
-# Mục trong latest.json ứng với từng hệ (lấy một chip làm đại diện: mọi chip của một hệ dựng cùng lúc).
-LATEST_KEY = {"windows": "dhammakey", "macos": "dhammakey-mac-x64", "linux": "dhammakey-linux-x64"}
+RELEASED = "tools/release/da-phat-hanh.json"
 
 
 def git(*a):
@@ -53,52 +55,55 @@ def build_at(rev, os_name):
         return 0
 
 
+def changed_files(base, head, os_name):
+    return [f for f in git("diff", "--name-only", base, head).splitlines() if f and relevant(f, os_name)]
+
+
+def emit(os_name, need, build):
+    print(f"{os_name}={'true' if need else 'false'}")
+    print(f"{os_name}_build={build}")
+
+
 def check(base, head):
-    files = [f for f in git("diff", "--name-only", base, head).splitlines() if f]
     bad = 0
     for os_name in PATHS:
-        changed = [f for f in files if relevant(f, os_name)]
         old, new = build_at(base, os_name), build_at(head, os_name)
-        if changed and new <= old:
-            print(f"LỖI {os_name}: mã đổi ({', '.join(changed[:5])}{'…' if len(changed) > 5 else ''}) "
-                  f"nhưng platform/{os_name}/BUILD ({new}) chưa tăng so với {old}.", file=sys.stderr)
+        if old != new:
+            print(f"LỖI {os_name}: PR không tự sửa platform/{os_name}/BUILD ({old} -> {new}). Số bản dựng do quy trình "
+                  f"phát hành đặt, chỉ cho hệ có thay đổi. Trả lại {old}.", file=sys.stderr)
             bad += 1
-        elif not changed and new != old:
-            print(f"LỖI {os_name}: platform/{os_name}/BUILD đổi {old} -> {new} mà không có thay đổi nào của {os_name}. "
-                  f"Trả lại {old}.", file=sys.stderr)
-            bad += 1
-        else:
-            print(f"{os_name}: {'có thay đổi, BUILD ' + str(old) + ' -> ' + str(new) if changed else 'không đổi'}",
-                  file=sys.stderr)
-        print(f"{os_name}={'true' if changed else 'false'}")
+        ch = changed_files(base, head, os_name)
+        print(f"{os_name}: {'có thay đổi, dựng thử với số dự kiến ' + str(old + 1) if ch else 'không đổi, không dựng'}",
+              file=sys.stderr)
+        emit(os_name, bool(ch), old + 1)
     return 1 if bad else 0
 
 
-def repo_version(os_name):
-    build = git("show", f"HEAD:platform/{os_name}/BUILD").strip()
-    if os_name == "linux":
-        base = git("show", "HEAD:platform/linux/phien-ban.txt").strip()
-    else:
-        m = re.search(r"^project\(DhammaKey VERSION ([0-9.]+)", git("show", "HEAD:CMakeLists.txt"), re.M)
-        base = m.group(1)
-    return f"{base}.{build}"
+def released_commit(os_name):
+    """Commit đã phát hành gần nhất của hệ: theo da-phat-hanh.json; chưa có thì lấy commit cuối cùng sửa BUILD."""
+    if os.path.exists(RELEASED):
+        sha = (json.load(open(RELEASED, encoding="utf-8")).get(os_name) or {}).get("commit", "")
+        if sha:
+            return sha
+    return git("log", "-1", "--format=%H", "--", f"platform/{os_name}/BUILD").strip()
 
 
-def release(latest_path):
-    latest = json.load(open(latest_path, encoding="utf-8"))
-    for os_name, key in LATEST_KEY.items():
-        have = (latest.get(key) or {}).get("version", "")
-        want = repo_version(os_name)
-        need = have != want
-        print(f"{os_name}: đang phát hành {have or '(chưa có)'}, trong kho {want}: {'DỰNG' if need else 'không dựng'}",
-              file=sys.stderr)
-        print(f"{os_name}={'true' if need else 'false'}")
+def release():
+    for os_name in PATHS:
+        base = released_commit(os_name)
+        cur = build_at("HEAD", os_name)
+        ch = changed_files(base, "HEAD", os_name) if base else ["(chưa phát hành lần nào)"]
+        if ch:
+            print(f"{os_name}: có {len(ch)} tệp đổi từ {base[:7]}: DỰNG, số {cur + 1}", file=sys.stderr)
+        else:
+            print(f"{os_name}: không đổi từ {base[:7]}: KHÔNG dựng, giữ số {cur}", file=sys.stderr)
+        emit(os_name, bool(ch), cur + 1 if ch else cur)
     return 0
 
 
 if __name__ == "__main__":
     if len(sys.argv) == 4 and sys.argv[1] == "check":
         sys.exit(check(sys.argv[2], sys.argv[3]))
-    if len(sys.argv) == 3 and sys.argv[1] == "release":
-        sys.exit(release(sys.argv[2]))
+    if len(sys.argv) == 2 and sys.argv[1] == "release":
+        sys.exit(release())
     sys.exit(__doc__)
