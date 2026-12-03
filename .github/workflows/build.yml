@@ -45,6 +45,10 @@ on:
         description: 'Dựng cả hệ không có gì mới (chỉ để thử; không dùng để đăng)'
         type: boolean
         default: false
+      chi_he:
+        description: 'Chỉ dựng và gom các hệ này, cách nhau dấu phẩy (vd windows); để trống = mọi hệ có thay đổi'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -77,6 +81,7 @@ jobs:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           BEFORE: ${{ github.event.before }}
           TAT_CA: ${{ github.event_name == 'workflow_dispatch' && inputs.tat_ca }}
+          CHI_HE: ${{ github.event_name == 'workflow_dispatch' && inputs.chi_he || '' }}
         run: |
           set -euo pipefail
           if [ "$TAT_CA" = "true" ]; then   # chỉ để thử: dựng cả ba với số hiện có

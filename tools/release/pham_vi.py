@@ -20,6 +20,7 @@ Quy tắc
 
   pham_vi.py release
       Chạy tay / gắn thẻ: hệ nào có thay đổi so với commit đã phát hành gần nhất thì dựng, với số BUILD + 1.
+      Biến CHI_HE (vd "windows") giới hạn các hệ được xét; hệ ngoài danh sách không dựng, giữ số.
 
   Cả hai in ra từng dòng `<hệ>=true|false` và `<hệ>_build=<số>` để ghi vào GITHUB_OUTPUT.
 """
@@ -89,9 +90,20 @@ def released_commit(os_name):
 
 
 def release():
+    # CHI_HE (chạy tay, ô "chi_he"): chỉ xét các hệ ghi trong đó, ví dụ "windows" khi chỉ đăng Windows
+    # hoặc khi máy dựng của hệ khác đang kẹt. Hệ ngoài danh sách: không dựng, giữ số.
+    only = {x.strip().lower() for x in os.environ.get("CHI_HE", "").split(",") if x.strip()}
+    bad = only - set(PATHS)
+    if bad:
+        print(f"LỖI: chi_he có hệ lạ: {', '.join(sorted(bad))} (chỉ nhận {', '.join(PATHS)})", file=sys.stderr)
+        return 1
     for os_name in PATHS:
         base = released_commit(os_name)
         cur = build_at("HEAD", os_name)
+        if only and os_name not in only:
+            print(f"{os_name}: ngoài chi_he: KHÔNG dựng, giữ số {cur}", file=sys.stderr)
+            emit(os_name, False, cur)
+            continue
         ch = changed_files(base, "HEAD", os_name) if base else ["(chưa phát hành lần nào)"]
         if ch:
             print(f"{os_name}: có {len(ch)} tệp đổi từ {base[:7]}: DỰNG, số {cur + 1}", file=sys.stderr)
