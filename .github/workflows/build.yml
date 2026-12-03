@@ -452,7 +452,8 @@ jobs:
           mkdir -p out in in-patch
           find in -type f \( -name '*.msi' -o -name '*.dmg' -o -name '*.tar.gz' -o -name '*.sha256' \) -exec cp {} out/ \;
           ls -l out
-          n=$(ls out/*.msi out/*.dmg out/*.tar.gz 2>/dev/null | wc -l)
+          # Đếm bằng find: ls báo lỗi (mã 2) khi thiếu một loại tệp, ví dụ chỉ gom Windows, và pipefail dừng job
+          n=$(find out -maxdepth 1 -type f \( -name '*.msi' -o -name '*.dmg' -o -name '*.tar.gz' \) | wc -l)
           if [ "$n" -ne "$want" ]; then echo "LỖI: cần $want bộ cài (windows=$WIN macos=$MAC linux=$LNX), có $n"; exit 1; fi
           echo "${{ github.sha }}" > out/COMMIT.txt
           # Số bản dựng mới để phiên phát hành ghi lại vào kho sau khi đăng (chỉ hệ đã dựng; hệ khác giữ nguyên)
