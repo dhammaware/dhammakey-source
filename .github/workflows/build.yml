@@ -11,6 +11,10 @@
 # - bundle (26/11/2026): gom mọi bộ cài của lần dựng vào nhánh release-bundle CỦA KHO NÀY (ghi đè, một commit),
 #   để phiên làm việc lấy về bằng git rồi chạy tools/release/publish_website.py; việc đăng lên website vẫn
 #   đi qua bản xem trước và chờ duyệt.
+# - Phạm vi (03/12/2026, Tổng Biên tập dặn): hệ điều hành nào không có sửa đổi thì không dựng, không tăng số.
+#   Job pham-vi (tools/release/pham_vi.py) quyết cho từng hệ: khi đẩy mã/PR thì xét thay đổi của chính lần ấy và
+#   kiểm BUILD tăng khi và chỉ khi mã của hệ đổi; khi bấm chạy tay/gắn thẻ thì so số bản trong kho với số đang
+#   phát hành trên dhammaware.org, hệ nào cùng số thì không dựng, release-bundle chỉ gom hệ đã dựng.
 name: build
 
 on:
@@ -33,7 +37,11 @@ on:
         type: boolean
         default: false
       bundle:
-        description: 'Gom bộ cài vào nhánh release-bundle (để đăng lên website)'
+        description: 'Gom bộ cài vào nhánh release-bundle (để đăng lên website); chỉ hệ có bản mới'
+        type: boolean
+        default: false
+      tat_ca:
+        description: 'Dựng cả hệ không có gì mới (chỉ để thử; không dùng để đăng)'
         type: boolean
         default: false
 
@@ -45,6 +53,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  pham-vi:
+    # Hệ nào cần dựng. Đẩy mã/PR: hệ có thay đổi (và BUILD phải tăng đúng). Chạy tay/thẻ: hệ có số bản mới hơn bản đang phát hành.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      windows: ${{ steps.pv.outputs.windows }}
+      macos: ${{ steps.pv.outputs.macos }}
+      linux: ${{ steps.pv.outputs.linux }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: pv
+        shell: bash
+        env:
+          EV: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          TAT_CA: ${{ github.event_name == 'workflow_dispatch' && inputs.tat_ca }}
+        run: |
+          set -euo pipefail
+          if [ "$TAT_CA" = "true" ]; then
+            printf 'windows=true\nmacos=true\nlinux=true\n' | tee -a "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$EV" = "pull_request" ]; then
+            python3 tools/release/pham_vi.py check "$(git merge-base "$PR_BASE" "$PR_HEAD")" "$PR_HEAD" | tee -a "$GITHUB_OUTPUT"
+          elif [ "$EV" = "push" ] && [[ "$GITHUB_REF" != refs/tags/* ]]; then
+            base="$BEFORE"
+            if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then   # nhánh mới: so với main
+              base="$(git merge-base origin/main HEAD)"
+            fi
+            python3 tools/release/pham_vi.py check "$base" HEAD | tee -a "$GITHUB_OUTPUT"
+          else
+            curl -fsSL https://dhammaware.org/update/latest.json -o latest.json
+            python3 tools/release/pham_vi.py release latest.json | tee -a "$GITHUB_OUTPUT"
+          fi
+
   core-linux:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -59,7 +105,9 @@ jobs:
           bash tools/release/test_patch.sh   # cập nhật vá: ký, kiểm, chỉ tải tệp đổi, chống lùi phiên bản
 
   linux:
-    # Bộ gõ IBus + Bảng điều khiển Qt 5 + gói .tar.gz (0.4.0). Chạy mỗi lần đẩy; thử IBus thật trong môi trường không màn hình.
+    # Bộ gõ IBus + Bảng điều khiển Qt 5 + gói .tar.gz. Chạy khi mã Linux đổi; thử IBus thật trong môi trường không màn hình.
+    needs: pham-vi
+    if: needs.pham-vi.outputs.linux == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 25
     steps:
@@ -88,28 +136,12 @@ jobs:
           path: dist-linux/*
 
   windows:
+    needs: pham-vi
+    if: needs.pham-vi.outputs.windows == 'true'
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2   # cần commit trước để kiểm số bản dựng
-
-      - name: "Kiểm số bản dựng Windows đã tăng khi có thay đổi (mọi thay đổi phải đánh số)"
-        shell: bash
-        run: |
-          if git diff --quiet HEAD~1 HEAD -- platform/windows installer/windows settings core tools/release ':(exclude)tools/release/install-mac.sh' ':(exclude)platform/macos' 2>/dev/null; then
-            echo "Không đổi mã Windows/dùng chung so với commit trước: bỏ qua."
-            exit 0
-          fi
-          old=$( (git show HEAD~1:platform/windows/BUILD 2>/dev/null || true) | tr -d " \r\n")
-          new=$(tr -d ' \r\n' < platform/windows/BUILD)
-          old=${old:-0}
-          if [ "$new" -le "$old" ]; then
-            echo "LỖI: có thay đổi mã nhưng platform/windows/BUILD ($new) chưa tăng so với commit trước ($old)."
-            exit 1
-          fi
-          echo "Số bản dựng Windows $old -> $new: đạt."
+      - uses: actions/checkout@v4   # số bản dựng đã kiểm ở job pham-vi
 
       - name: Đọc số phiên bản
         shell: pwsh
@@ -295,7 +327,8 @@ jobs:
           retention-days: 7
 
   macos:
-    if: (github.event_name == 'workflow_dispatch' && inputs.mac) || startsWith(github.ref, 'refs/tags/v')
+    needs: pham-vi
+    if: needs.pham-vi.outputs.macos == 'true' && ((github.event_name == 'workflow_dispatch' && (inputs.mac || inputs.bundle)) || startsWith(github.ref, 'refs/tags/v'))
     strategy:
       fail-fast: false
       matrix:
@@ -313,25 +346,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2   # cần commit trước để kiểm số bản dựng
-
-      - name: "Kiểm số bản dựng đã tăng khi có thay đổi (mọi thay đổi phải đánh số)"
-        shell: bash
-        run: |
-          if git diff --quiet HEAD~1 HEAD -- platform/macos installer/macos settings core 2>/dev/null; then
-            echo "Không đổi mã macOS/dùng chung so với commit trước: bỏ qua."
-            exit 0
-          fi
-          old=$( (git show HEAD~1:platform/macos/BUILD 2>/dev/null || true) | tr -d " \n")
-          new=$(tr -d ' \n' < platform/macos/BUILD)
-          old=${old:-0}
-          if [ "$new" -le "$old" ]; then
-            echo "LỖI: có thay đổi mã nhưng platform/macos/BUILD ($new) chưa tăng so với commit trước ($old)."
-            exit 1
-          fi
-          echo "Số bản dựng $old -> $new: đạt."
+      - uses: actions/checkout@v4   # số bản dựng đã kiểm ở job pham-vi
 
       - name: Cài Qt ${{ matrix.qt }}
         uses: jurplel/install-qt-action@v4
@@ -378,8 +393,9 @@ jobs:
           if-no-files-found: error
 
   release-bundle:
-    if: github.event_name == 'workflow_dispatch' && inputs.bundle && inputs.mac
-    needs: [windows, macos, linux]
+    # Chỉ gom hệ đã dựng (hệ không có gì mới thì giữ bản đang phát hành, publish_website.py để nguyên mục của nó).
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.bundle && !inputs.tat_ca && needs.pham-vi.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    needs: [pham-vi, windows, macos, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write   # chỉ đẩy nhánh release-bundle của chính kho này
@@ -396,16 +412,28 @@ jobs:
           path: in-patch
       - name: Gom bộ cài và mã băm, đẩy nhánh release-bundle
         shell: bash
+        env:
+          WIN: ${{ needs.pham-vi.outputs.windows }}
+          MAC: ${{ needs.pham-vi.outputs.macos }}
+          LNX: ${{ needs.pham-vi.outputs.linux }}
         run: |
-          mkdir out
+          want=0
+          [ "$WIN" = true ] && want=$((want + 2))   # win x64, arm64
+          [ "$MAC" = true ] && want=$((want + 2))   # mac x64, arm64
+          [ "$LNX" = true ] && want=$((want + 1))   # linux x64
+          if [ "$want" -eq 0 ]; then echo "Không hệ nào có bản mới hơn bản đang phát hành: không gom, không đẩy."; exit 0; fi
+          mkdir -p out in in-patch
           find in -type f \( -name '*.msi' -o -name '*.dmg' -o -name '*.tar.gz' -o -name '*.sha256' \) -exec cp {} out/ \;
           ls -l out
           n=$(ls out/*.msi out/*.dmg out/*.tar.gz 2>/dev/null | wc -l)
-          if [ "$n" -ne 5 ]; then echo "LỖI: cần đủ 5 bộ cài (win x64/arm64, mac x64/arm64, linux x64), có $n"; exit 1; fi
+          if [ "$n" -ne "$want" ]; then echo "LỖI: cần $want bộ cài (windows=$WIN macos=$MAC linux=$LNX), có $n"; exit 1; fi
           echo "${{ github.sha }}" > out/COMMIT.txt
           # Bản kê cập nhật vá CHƯA KÝ (+ tệp theo mã băm) cho các nền tảng có lõi vá; người phát hành ký trên máy của mình
-          mkdir bundle && cp out/*.msi out/*.dmg bundle/ && cp -r in-patch/patch bundle/patch
-          python3 tools/release/make_patch.py bundle out/patch-chua-ky
+          if [ -d in-patch/patch ]; then
+            mkdir bundle && cp out/*.msi out/*.dmg bundle/ 2>/dev/null || true
+            cp -r in-patch/patch bundle/patch
+            python3 tools/release/make_patch.py bundle out/patch-chua-ky
+          fi
           cd out
           git init -q -b release-bundle
           git config user.name "github-actions"

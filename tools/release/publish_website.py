@@ -12,7 +12,7 @@ liên kết tải trên web cũng phải đồng bộ).
   DhammaKey-<x.y.z.B>-win-arm64.msi   -> mục "dhammakey-win-arm64"
   DhammaKey-<x.y.z.B>-mac-x64.dmg     -> mục "dhammakey-mac-x64"
   DhammaKey-<x.y.z.B>-mac-arm64.dmg   -> mục "dhammakey-mac-arm64"
-  DhammaKey-<x.y.z>-linux-x64.tar.gz  -> mục "dhammakey-linux-x64" (Linux: số phiên bản 3 phần; arm64 tương tự)
+  DhammaKey-<x.y.z.B>-linux-x64.tar.gz -> mục "dhammakey-linux-x64" (từ 03/12/2026 có số bản dựng; gói cũ 0.4.0 ba phần; arm64 tương tự)
 Cũng chép tools/release/install-mac.sh vào gốc website thành install-mac.sh (lệnh cài một dòng cho macOS).
 Rồi trong kho website:
   1. chép tệp vào download/dhammakey/<phiên bản>/<tên tệp> (tệp đã có thì phải trùng mã băm, không ghi đè);

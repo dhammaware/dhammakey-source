@@ -234,6 +234,22 @@ static BOOL IsConsoleApp(NSString* bid) {
     [self autoResolveAppleConflictOnce];
     [self syncModeWithClient:sender];   // Bảng điều khiển có thể vừa đổi kiểu gõ
     [self maybePatchUpdate];
+    [self maybeUpdateCheck];
+}
+// Kiểm bản mới 7 ngày một lần, như bộ gõ Windows (TextService::MaybeCheckUpdate), theo công tắc
+// "Tự kiểm tra cập nhật mỗi tuần" (AutoUpdateCheck). Bảng điều khiển chỉ hiện cửa sổ khi có bản mới.
+// Lượt kiểm này gửi kèm loại máy để đếm số máy (settings/net.h; Chính sách bảo mật mục 3).
+- (void)maybeUpdateCheck {
+    static BOOL asked = NO;
+    if (asked) return;
+    asked = YES;
+    NSUserDefaults* d = Defs();
+    if (DefInt(d, @"AutoUpdateCheck", 1) == 0) return;
+    NSInteger today = (NSInteger)([[NSDate date] timeIntervalSince1970] / 86400.0);
+    if (today - [d integerForKey:@"LastUpdateCheck"] < 7) return;
+    [d setInteger:today forKey:@"LastUpdateCheck"];
+    [d synchronize];
+    [self runSettingsWithArgs:@[@"--check-update"]];
 }
 // Cập nhật vá: tối đa một lần mỗi ngày, lặng lẽ (Bảng điều khiển tự bỏ qua nếu công tắc "Tự cập nhật" tắt hoặc bản này chưa bật).
 - (void)maybePatchUpdate {

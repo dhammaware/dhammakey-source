@@ -106,6 +106,7 @@ static inline void dkHighDpi(bool pixmaps = true) {
 #include <QStackedWidget>
 #include <QStyle>
 #include <QTimer>
+#include <QDateTime>
 #include <QElapsedTimer>
 #include <QRandomGenerator>
 #include <QRadialGradient>
@@ -2746,6 +2747,20 @@ static int runHub(int argc, char* argv[]) {
         if (r == QSystemTrayIcon::Trigger) menu.popup(QCursor::pos());
     });
 #endif
+#if defined(Q_OS_LINUX)
+    // Linux không có bộ gõ gọi kiểm bản mới như Windows (TextService) và macOS (DhammaKeyController), nên Hub làm thay:
+    // 7 ngày một lần, theo công tắc "Tự kiểm tra cập nhật mỗi tuần" (AutoUpdateCheck). Đếm máy theo loại: net.h.
+    auto weekly = [run] {
+        const int today = (int)(QDateTime::currentSecsSinceEpoch() / 86400);
+        if (store::get(L"AutoUpdateCheck", 1) == 0 || today - store::get(L"LastUpdateCheck", 0) < 7) return;
+        store::set(L"LastUpdateCheck", today);
+        run({QStringLiteral("--check-update")});
+    };
+    QTimer::singleShot(120 * 1000, &app, weekly);   // đợi máy vào mạng sau khi đăng nhập
+    QTimer daily;
+    QObject::connect(&daily, &QTimer::timeout, &app, weekly);
+    daily.start(6 * 3600 * 1000);
+#endif
     tray.show();
     return app.exec();
 }
@@ -2917,6 +2932,7 @@ static int updateToast(int argc, char* argv[]) {
 // Khi chưa bật DK_PATCH_ENABLE hoặc công tắc "Tự cập nhật" tắt hoặc chưa có bản vá: làm như --check-update (hỏi trước khi tải bộ cài).
 static int silentUpdateCheck(int argc, char* argv[]);
 static int silentPatchUpdate(int argc, char* argv[], bool fallback = true) {
+    net::setReason(fallback ? "tuan" : "ngay");   // nhãn đếm máy (net.h)
 #ifdef DK_PATCH_ENABLE
     if (store::get(L"AutoPatchUpdate", 1) != 0) {
         patchupd::Result r;
@@ -2951,6 +2967,7 @@ static int silentPatchUpdate(int argc, char* argv[], bool fallback = true) {
 }
 
 static int silentUpdateCheck(int argc, char* argv[]) {
+    net::setReason("tuan");   // tự kiểm 7 ngày một lần (bộ gõ Windows, macOS; Hub trên Linux)
     QApplication app(argc, argv);
     UpdateInfo u = fetchUpdateInfo();
     if (!u.ok || !newerThan(u.version, QStringLiteral(DK_UPDATE_CURRENT))) return 0;

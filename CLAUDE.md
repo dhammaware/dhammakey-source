@@ -12,6 +12,8 @@ Kho CÔNG KHAI: ai cũng đọc được. Không ghi tên người sáng lập, 
 
 ## Làm việc
 - Trao đổi tiếng Việt, gọi "Sư", xưng "con".
-- Mọi thay đổi trên macOS và Windows làm cả hai (và Linux khi có thể); tăng `platform/<hệ>/BUILD` khi mã dùng chung đổi.
+- Mọi thay đổi trên macOS và Windows làm cả hai (và Linux khi có thể).
+- Số bản dựng `platform/<hệ>/BUILD` tăng KHI VÀ CHỈ KHI mã của hệ ấy đổi (thư mục riêng, bộ cài của hệ, cộng `core`, `settings`, `CMakeLists.txt` gốc; không tính tệp thử, tài liệu). Hệ không có sửa đổi thì không dựng, không tăng số (Tổng Biên tập dặn 03/12/2026). Kiểm bằng `python3 tools/release/pham_vi.py check origin/main HEAD`; CI (job `pham-vi`) chặn cả hai lỗi: đổi mã mà chưa tăng, tăng mà không đổi. Linux nay cũng đánh số: gói tên `DhammaKey-<x.y.z.B>-linux-…`.
+- Ứng dụng gửi nhãn `DhammaKey/<x.y.z.B> (<hệ> <đời>; <chip>; <tuan|ngay|tay>)` khi kết nối (`settings/net.h`), để đếm số máy theo loại (Tổng Biên tập quyết 03/12/2026, ghi ở Chính sách bảo mật mục 3). Không thêm gì có thể nhận ra người dùng hay máy (mã máy, tên máy, tên tài khoản).
 - Thay đổi lên website đi qua nhánh xem trước và chờ Tổng Biên tập duyệt.
 - Commit có dòng `Tài-khoản: tk1` khi làm bằng tài khoản TK1.

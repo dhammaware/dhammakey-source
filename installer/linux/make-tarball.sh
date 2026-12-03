@@ -7,7 +7,9 @@
 set -euo pipefail
 B="${1:?thư mục build}"; CHIP="${2:?x64|arm64}"
 R="$(cd "$(dirname "$0")/../.." && pwd)"
-VER="$(tr -d '[:space:]' < "$R/platform/linux/phien-ban.txt")"
+# Tên gói x.y.z.BUILD như Windows, macOS (Tổng Biên tập 03/12/2026): số bản dựng đổi khi và chỉ khi mã Linux đổi,
+# nên CI biết nền tảng nào cần dựng lại; ứng dụng cũng tự nhận là x.y.z.BUILD (settings/config.h).
+VER="$(tr -d '[:space:]' < "$R/platform/linux/phien-ban.txt").$(tr -d '[:space:]' < "$R/platform/linux/BUILD")"
 S="$(mktemp -d)"; P="$S/DhammaKey"
 mkdir -p "$P/bin" "$P/share" "$R/dist-linux"
 cp "$B/platform/linux/ibus-engine-dhammakey" "$B/settings/dhammakey-settings" "$P/bin/"
