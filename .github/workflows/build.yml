@@ -3,30 +3,29 @@
 # Copyright (C) 2026 Ujudhammo. See LICENSE.
 
 # DhammaKey - dựng tự động (DhammaKey — Phát hành 2.0, mục 3; DW-TRUST-001 2.0)
-# - Mỗi lần đẩy mã: kiểm thử lõi (Linux) + dựng Windows (x86, x64, MSI, mã băm).
-# - Windows ARM (arm64): dựng mỗi lần đẩy mã (biên dịch chéo); kiểm nạp bộ gõ trên máy ARM thật
-#   chỉ khi bấm "Run workflow" và chọn arm, hoặc khi gắn thẻ v*.
-# - macOS (mac-x64, mac-arm64): chỉ khi bấm "Run workflow" và chọn mac, hoặc khi gắn thẻ v*.
 # - CI KHÔNG giữ khoá, KHÔNG ký, KHÔNG đẩy lên website. Bộ cài ra dạng artifact chưa ký.
-# - bundle (26/11/2026): gom mọi bộ cài của lần dựng vào nhánh release-bundle CỦA KHO NÀY (ghi đè, một commit),
-#   để phiên làm việc lấy về bằng git rồi chạy tools/release/publish_website.py; việc đăng lên website vẫn
-#   đi qua bản xem trước và chờ duyệt.
-# - Phạm vi và số bản dựng (03/12/2026, Tổng Biên tập dặn): hệ điều hành nào không có sửa đổi thì không dựng,
-#   không đưa lên, không đánh số. Job pham-vi (tools/release/pham_vi.py) quyết cho từng hệ và TỰ ĐẶT SỐ:
-#   platform/<hệ>/BUILD là số đã phát hành; hệ có thay đổi dựng với số BUILD + 1 (đẩy mã/PR: thay đổi của chính
-#   lần ấy, số dự kiến; chạy tay/thẻ: thay đổi từ commit đã phát hành). PR không tự sửa BUILD.
-#   release-bundle chỉ gom hệ đã dựng và để sẵn số mới trong ghi-so/ cho phiên phát hành ghi lại sau khi đăng.
+# - Dựng tự động, chỉ dựng phần có thay đổi (Tổng Biên tập dặn 03/12/2026, nhắc lần hai; docs luat/dung-ban-tu-dong.md):
+#   job pham-vi (tools/release/pham_vi.py) quyết cho từng bộ cài (windows, mac-x64, mac-arm64, linux):
+#     * PR / đẩy main: bộ cài có mã đổi trong lần ấy thì dựng thử (số dự kiến BUILD + 1); không đổi thì bỏ qua.
+#     * Chạy tay / thẻ v*: bộ cài có mã đổi từ bản đã phát hành gần nhất thì dựng với số BUILD + 1, TỰ ĐẶT SỐ.
+#     * Cùng mã nguồn đã dựng xong ở lượt trước (cùng mã băm, artifact còn hạn) thì DÙNG LẠI, không dựng lại.
+#   platform/<hệ>/BUILD là số đã phát hành; PR không tự sửa BUILD.
+# - Windows (x86, x64, arm64 biên dịch chéo) dựng chung một máy; kiểm nạp trên máy ARM thật khi chạy tay có ô arm, hoặc thẻ.
+# - macOS chỉ khi chạy tay có ô mac hoặc bundle, hoặc thẻ v* (máy macOS của GitHub đắt và hay hết chỗ).
+# - bundle: gom bộ cài vào nhánh release-bundle CỦA KHO NÀY (ghi đè, một commit) để phiên phát hành lấy về rồi chạy
+#   tools/release/publish_website.py (vẫn qua bản xem trước, chờ duyệt). Chỉ gom hệ ĐỦ CHIP; một chip hỏng hay máy dựng
+#   hết chỗ thì hệ ấy chờ lần sau (giữ số), các hệ khác vẫn gom. Lần chạy sau chỉ dựng lại phần thiếu.
 name: build
 
 on:
   push:
-    paths-ignore: ['**.md', 'docs/**']
+    branches: [main]   # nhánh làm việc được kiểm qua PR; không chạy hai lượt trùng cho cùng một lần đẩy
     tags: ['v*']
   pull_request:
   workflow_dispatch:
     inputs:
       mac:
-        description: 'Dựng cả hai bản macOS (tốn nhiều phút hơn)'
+        description: 'Cho dựng macOS (nếu có thay đổi) và gom gói ký số macOS'
         type: boolean
         default: false
       mac_mode_icons:
@@ -38,20 +37,21 @@ on:
         type: boolean
         default: false
       bundle:
-        description: 'Gom bộ cài vào nhánh release-bundle (để đăng lên website); chỉ hệ có bản mới'
+        description: 'Gom bộ cài vào nhánh release-bundle (để đăng lên website); chỉ hệ có bản mới, đủ chip'
         type: boolean
         default: false
       tat_ca:
-        description: 'Dựng cả hệ không có gì mới (chỉ để thử; không dùng để đăng)'
+        description: 'Ép dựng cả hệ không có gì mới (chỉ khi Tổng Biên tập bảo; chỉ để thử, không dùng để đăng)'
         type: boolean
         default: false
-      chi_he:
-        description: 'Chỉ dựng và gom các hệ này, cách nhau dấu phẩy (vd windows); để trống = mọi hệ có thay đổi'
-        type: string
-        default: ''
+      bo_qua_ban_san:
+        description: 'Ép dựng lại, không dùng lại bản đã dựng của cùng mã nguồn (chỉ khi Tổng Biên tập bảo)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  actions: read   # tra và tải artifact của lượt chạy trước để dùng lại
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -59,7 +59,7 @@ concurrency:
 
 jobs:
   pham-vi:
-    # Hệ nào cần dựng, với số bản dựng nào. Đẩy mã/PR: hệ có thay đổi trong lần ấy. Chạy tay/thẻ: hệ có thay đổi từ lần phát hành trước.
+    # Bộ cài nào cần dựng, với số bản dựng nào, và bộ cài nào dùng lại bản đã dựng.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -69,6 +69,18 @@ jobs:
       windows_build: ${{ steps.pv.outputs.windows_build }}
       macos_build: ${{ steps.pv.outputs.macos_build }}
       linux_build: ${{ steps.pv.outputs.linux_build }}
+      dung_windows: ${{ steps.pv.outputs.dung_windows }}
+      dung_linux: ${{ steps.pv.outputs.dung_linux }}
+      dung_mac: ${{ steps.pv.outputs.dung_mac }}
+      mac_matrix: ${{ steps.pv.outputs.mac_matrix }}
+      key_windows: ${{ steps.pv.outputs.key_windows }}
+      key_linux: ${{ steps.pv.outputs.key_linux }}
+      windows_run: ${{ steps.pv.outputs.windows_run }}
+      mac_x64_run: ${{ steps.pv.outputs.mac_x64_run }}
+      mac_arm64_run: ${{ steps.pv.outputs.mac_arm64_run }}
+      linux_run: ${{ steps.pv.outputs.linux_run }}
+      dung_lai: ${{ steps.pv.outputs.dung_lai }}
+      kiem_loi: ${{ steps.pv.outputs.kiem_loi }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -81,26 +93,44 @@ jobs:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           BEFORE: ${{ github.event.before }}
           TAT_CA: ${{ github.event_name == 'workflow_dispatch' && inputs.tat_ca }}
-          CHI_HE: ${{ github.event_name == 'workflow_dispatch' && inputs.chi_he || '' }}
+          BO_QUA_BAN_SAN: ${{ github.event_name == 'workflow_dispatch' && inputs.bo_qua_ban_san }}
+          MAC: ${{ (github.event_name == 'workflow_dispatch' && (inputs.mac || inputs.bundle)) || startsWith(github.ref, 'refs/tags/v') }}
+          MAC_MODE_ICONS: ${{ (github.event_name == 'workflow_dispatch' && inputs.mac_mode_icons) && 'ON' || 'OFF' }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [ "$TAT_CA" = "true" ]; then   # chỉ để thử: dựng cả ba với số hiện có
-            for o in windows macos linux; do printf '%s=true\n%s_build=%s\n' "$o" "$o" "$(tr -d ' \r\n' < platform/$o/BUILD)"; done | tee -a "$GITHUB_OUTPUT"
-            exit 0
-          fi
           if [ "$EV" = "pull_request" ]; then
             python3 tools/release/pham_vi.py check "$(git merge-base "$PR_BASE" "$PR_HEAD")" "$PR_HEAD" | tee -a "$GITHUB_OUTPUT"
           elif [ "$EV" = "push" ] && [[ "$GITHUB_REF" != refs/tags/* ]]; then
             base="$BEFORE"
-            if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then   # nhánh mới: so với main
-              base="$(git merge-base origin/main HEAD)"
-            fi
+            if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then base="$(git rev-parse HEAD~1)"; fi
             python3 tools/release/pham_vi.py check "$base" HEAD | tee -a "$GITHUB_OUTPUT"
           else
             python3 tools/release/pham_vi.py release | tee -a "$GITHUB_OUTPUT"
           fi
+      - name: Tóm tắt phạm vi dựng
+        shell: bash
+        env:
+          REUSE: ${{ steps.pv.outputs.dung_lai }}
+          MATRIX: ${{ steps.pv.outputs.mac_matrix }}
+        run: |
+          {
+            echo "### Phạm vi dựng"
+            echo "| Hệ | Có bản mới | Số |"; echo "|---|---|---|"
+            echo "| windows | ${{ steps.pv.outputs.windows }} | ${{ steps.pv.outputs.windows_build }} |"
+            echo "| macos | ${{ steps.pv.outputs.macos }} | ${{ steps.pv.outputs.macos_build }} |"
+            echo "| linux | ${{ steps.pv.outputs.linux }} | ${{ steps.pv.outputs.linux_build }} |"
+            echo
+            echo "Dựng mới: windows=${{ steps.pv.outputs.dung_windows }}, linux=${{ steps.pv.outputs.dung_linux }}, macOS: \`$MATRIX\`"
+            for p in $REUSE; do
+              echo "- Dùng lại ${p%%:*}: [lượt chạy ${p#*:}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${p#*:})"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
 
   core-linux:
+    # Lõi chung của mọi hệ: chỉ kiểm khi có hệ nào có thay đổi.
+    needs: pham-vi
+    if: needs.pham-vi.outputs.kiem_loi == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -116,7 +146,7 @@ jobs:
   linux:
     # Bộ gõ IBus + Bảng điều khiển Qt 5 + gói .tar.gz. Chạy khi mã Linux đổi; thử IBus thật trong môi trường không màn hình.
     needs: pham-vi
-    if: needs.pham-vi.outputs.linux == 'true'
+    if: needs.pham-vi.outputs.dung_linux == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 25
     steps:
@@ -148,10 +178,22 @@ jobs:
         with:
           name: DhammaKey-linux-x64-chua-ky
           path: dist-linux/*
+          retention-days: 30
+          if-no-files-found: error
+      - name: Đánh dấu đã dựng xong (để lượt sau cùng mã nguồn dùng lại)
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.tat_ca) }}
+        shell: bash
+        run: echo "${{ needs.pham-vi.outputs.key_linux }}" > dk-xong.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.tat_ca) }}
+        with:
+          name: dk-xong-linux-${{ needs.pham-vi.outputs.key_linux }}
+          path: dk-xong.txt
+          retention-days: 29
 
   windows:
     needs: pham-vi
-    if: needs.pham-vi.outputs.windows == 'true'
+    if: needs.pham-vi.outputs.dung_windows == 'true'
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -290,7 +332,7 @@ jobs:
         with:
           name: windows-arm-test
           path: arm-test/
-          retention-days: 7
+          retention-days: 30
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
@@ -303,12 +345,23 @@ jobs:
             installer/windows/COMMIT.txt
           retention-days: 30
           if-no-files-found: error
+      - name: Đánh dấu đã dựng xong (để lượt sau cùng mã nguồn dùng lại)
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.tat_ca) }}
+        shell: bash
+        run: echo "${{ needs.pham-vi.outputs.key_windows }}" > dk-xong.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.tat_ca) }}
+        with:
+          name: dk-xong-windows-${{ needs.pham-vi.outputs.key_windows }}
+          path: dk-xong.txt
+          retention-days: 29
 
   windows-arm-test:
     # Máy Windows 11 ARM thật của GitHub: cài bộ cài arm64, kiểm lõi và kiểm bộ gõ NẠP ĐƯỢC vào
     # tiến trình arm64, x64 (giả lập), x86 (giả lập). Không thử gõ được (cần màn hình, ứng dụng thật).
-    if: (github.event_name == 'workflow_dispatch' && inputs.arm) || startsWith(github.ref, 'refs/tags/v')
-    needs: windows
+    # Bản Windows dựng ở lượt này hoặc dùng lại từ lượt trước đều được kiểm.
+    if: always() && ((github.event_name == 'workflow_dispatch' && inputs.arm) || startsWith(github.ref, 'refs/tags/v')) && (needs.windows.result == 'success' || needs.pham-vi.outputs.windows_run != '')
+    needs: [pham-vi, windows]
     runs-on: windows-11-arm
     timeout-minutes: 20
     steps:
@@ -316,6 +369,8 @@ jobs:
         with:
           name: windows-arm-test
           path: arm-test
+          run-id: ${{ needs.pham-vi.outputs.windows_run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Kiểm thử lõi trên chip ARM
         working-directory: arm-test
         run: .\dk_tests_arm64.exe
@@ -346,22 +401,12 @@ jobs:
           retention-days: 7
 
   macos:
+    # Chỉ các chip có thay đổi và chưa có bản dựng sẵn (pham-vi lập danh sách); mỗi chip xét riêng.
     needs: pham-vi
-    if: needs.pham-vi.outputs.macos == 'true' && ((github.event_name == 'workflow_dispatch' && (inputs.mac || inputs.bundle)) || startsWith(github.ref, 'refs/tags/v'))
+    if: needs.pham-vi.outputs.dung_mac == 'true'
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          # Intel: Qt 5.15.2 (sàn macOS 10.13). Apple Silicon: Qt 6.5.3 (sàn macOS 11),
-          # vì Qt 5.15.2 dựng sẵn chỉ có x86_64.
-          - chip: x64
-            runner: macos-15-intel
-            qt: '5.15.2'
-            qtdir: '5.15.2/clang_64'
-          - chip: arm64
-            runner: macos-15
-            qt: '6.5.3'
-            qtdir: '6.5.3/macos'
+      matrix: ${{ fromJSON(needs.pham-vi.outputs.mac_matrix) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
@@ -415,25 +460,40 @@ jobs:
           path: dist-mac/
           retention-days: 30
           if-no-files-found: error
+      - name: Đánh dấu đã dựng xong (để lượt sau cùng mã nguồn dùng lại)
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.tat_ca) }}
+        shell: bash
+        run: echo "${{ matrix.key }}" > dk-xong.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.tat_ca) }}
+        with:
+          name: dk-xong-mac-${{ matrix.chip }}-${{ matrix.key }}
+          path: dk-xong.txt
+          retention-days: 29
 
   release-bundle:
-    # Chỉ gom hệ đã dựng (hệ không có gì mới thì giữ bản đang phát hành, publish_website.py để nguyên mục của nó).
-    if: always() && github.event_name == 'workflow_dispatch' && inputs.bundle && !inputs.tat_ca && needs.pham-vi.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    # Gom hệ có bản mới và ĐỦ CHIP (dựng ở lượt này hoặc dùng lại từ lượt trước). Hệ thiếu chip (máy dựng hết chỗ,
+    # lỗi một chip) thì không gom, giữ số, lần chạy sau chỉ dựng lại phần thiếu; các hệ khác vẫn gom.
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.bundle && !inputs.tat_ca && needs.pham-vi.result == 'success'
     needs: [pham-vi, windows, macos, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write   # chỉ đẩy nhánh release-bundle của chính kho này
+      actions: read
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - name: Tải bộ cài dựng ở lượt này
+        uses: actions/download-artifact@v4
         with:
-          pattern: DhammaKey-*-chua-ky
+          pattern: '{DhammaKey-*-chua-ky,patch-*}'
           path: in
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: patch-*
-          merge-multiple: true
-          path: in-patch
+      - name: Tải bộ cài dùng lại từ lượt trước
+        if: needs.pham-vi.outputs.dung_lai != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REUSE: ${{ needs.pham-vi.outputs.dung_lai }}
+        run: bash tools/release/tai_ban_san.sh in $REUSE
       - name: Gom bộ cài và mã băm, đẩy nhánh release-bundle
         shell: bash
         env:
@@ -444,65 +504,97 @@ jobs:
           MACOS_BUILD: ${{ needs.pham-vi.outputs.macos_build }}
           LINUX_BUILD: ${{ needs.pham-vi.outputs.linux_build }}
         run: |
-          want=0
-          [ "$WIN" = true ] && want=$((want + 2))   # win x64, arm64
-          [ "$MAC" = true ] && want=$((want + 2))   # mac x64, arm64
-          [ "$LNX" = true ] && want=$((want + 1))   # linux x64
-          if [ "$want" -eq 0 ]; then echo "Không hệ nào có bản mới hơn bản đang phát hành: không gom, không đẩy."; exit 0; fi
-          mkdir -p out in in-patch
-          find in -type f \( -name '*.msi' -o -name '*.dmg' -o -name '*.tar.gz' -o -name '*.sha256' \) -exec cp {} out/ \;
+          mkdir -p in out in-patch/patch
+          if [ "$WIN$MAC$LNX" = "falsefalsefalse" ]; then echo "Không hệ nào có bản mới hơn bản đang phát hành: không gom, không đẩy."; exit 0; fi
+          # Mỗi hệ: số bộ cài phải có (đủ chip) và mẫu tên.
+          gom=""; thieu=""
+          check() {  # $1 hệ, $2 có bản mới?, $3 số cần, $4.. mẫu tên
+            local o=$1 want=$2 n=$3; shift 3
+            [ "$want" = true ] || return 0
+            local have=0 pat
+            for pat in "$@"; do have=$((have + $(find in -type f -name "$pat" | wc -l))); done
+            if [ "$have" -eq "$n" ]; then gom="$gom $o"; else thieu="$thieu $o"; echo "::warning::$o: cần $n bộ cài (đủ chip), có $have; không gom $o lượt này, giữ số cũ. Chạy lại để dựng phần thiếu (phần đã xong được dùng lại)."; fi
+          }
+          check windows "$WIN" 2 '*-win-x64.msi' '*-win-arm64.msi'
+          check macos "$MAC" 2 '*-mac-x64.dmg' '*-mac-arm64.dmg'
+          check linux "$LNX" 1 '*-linux-*.tar.gz'
+          if [ -z "$gom" ]; then echo "::error::Không hệ nào đủ bộ cài để gom:$thieu"; exit 1; fi
+          echo "Gom:$gom${thieu:+ · chờ lần sau:$thieu}"
+          for o in $gom; do
+            case $o in
+              windows) find in -type f \( -name '*-win-*.msi' -o -name '*-win-*.msi.sha256' \) -exec cp {} out/ \;
+                       if [ -d in/patch-win-x64/patch ]; then cp -r in/patch-win-x64/patch/. in-patch/patch/; fi ;;
+              macos)   find in -type f \( -name '*-mac-*.dmg' -o -name '*-mac-*.dmg.sha256' \) -exec cp {} out/ \;
+                       for c in x64 arm64; do if [ -d in/patch-mac-$c/patch ]; then cp -r in/patch-mac-$c/patch/. in-patch/patch/; fi; done ;;
+              linux)   find in -type f \( -name '*-linux-*.tar.gz' -o -name '*-linux-*.tar.gz.sha256' \) -exec cp {} out/ \; ;;
+            esac
+          done
           ls -l out
-          # Đếm bằng find: ls báo lỗi (mã 2) khi thiếu một loại tệp, ví dụ chỉ gom Windows, và pipefail dừng job
-          n=$(find out -maxdepth 1 -type f \( -name '*.msi' -o -name '*.dmg' -o -name '*.tar.gz' \) | wc -l)
-          if [ "$n" -ne "$want" ]; then echo "LỖI: cần $want bộ cài (windows=$WIN macos=$MAC linux=$LNX), có $n"; exit 1; fi
           echo "${{ github.sha }}" > out/COMMIT.txt
-          # Số bản dựng mới để phiên phát hành ghi lại vào kho sau khi đăng (chỉ hệ đã dựng; hệ khác giữ nguyên)
+          if [ -n "$thieu" ]; then echo "$thieu" | xargs -n1 > out/CHO-LAN-SAU.txt; fi
+          # Số bản dựng mới để phiên phát hành ghi lại vào kho sau khi đăng (chỉ hệ đã gom; hệ khác giữ nguyên)
           mkdir -p out/ghi-so
-          python3 - <<'PY'
+          GOM="$gom" python3 - <<'PY'
           import json, os
           path = "tools/release/da-phat-hanh.json"
           d = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
-          for o, built in (("windows", os.environ["WIN"]), ("macos", os.environ["MAC"]), ("linux", os.environ["LNX"])):
-              if built == "true":
-                  n = os.environ[o.upper() + "_BUILD"]
-                  open(f"out/ghi-so/{o}.BUILD", "w").write(n + "\n")
-                  d[o] = {"build": int(n), "commit": os.environ["GITHUB_SHA"]}
+          for o in os.environ["GOM"].split():
+              n = os.environ[o.upper() + "_BUILD"]
+              open(f"out/ghi-so/{o}.BUILD", "w").write(n + "\n")
+              d[o] = {"build": int(n), "commit": os.environ["GITHUB_SHA"]}
           json.dump(d, open("out/ghi-so/da-phat-hanh.json", "w", encoding="utf-8"), indent=2, ensure_ascii=False)
           PY
-          # Bản kê cập nhật vá CHƯA KÝ (+ tệp theo mã băm) cho các nền tảng có lõi vá; người phát hành ký trên máy của mình
-          if [ -d in-patch/patch ]; then
+          # Bản kê cập nhật vá CHƯA KÝ (+ tệp theo mã băm) cho các nền tảng đã gom có lõi vá; người phát hành ký trên máy của mình
+          if [ -n "$(ls -A in-patch/patch)" ]; then
             mkdir bundle && cp out/*.msi out/*.dmg bundle/ 2>/dev/null || true
             cp -r in-patch/patch bundle/patch
             python3 tools/release/make_patch.py bundle out/patch-chua-ky
           fi
+          {
+            echo "### release-bundle"
+            echo "Gom:$gom"
+            if [ -n "$thieu" ]; then echo "Chờ lần sau (thiếu chip):$thieu"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
           cd out
           git init -q -b release-bundle
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add -A
-          git commit -q -m "Bộ cài từ commit ${{ github.sha }} (run ${{ github.run_id }})"
+          git commit -q -m "Bộ cài từ commit ${{ github.sha }} (run ${{ github.run_id }}):$gom"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" release-bundle
 
   # Gói ký đầy đủ (ứng dụng chưa ký + phần dựng .pkg + script ký), mỗi chip một tệp zip, để mang đi ký số.
   # Đẩy lên nhánh mac-sign-bundle của chính kho này (ghi đè, một commit) để lấy bằng git.
+  # Chỉ khi macOS có bản mới; chip dựng ở lượt này hoặc dùng lại từ lượt trước.
   mac-sign-bundle:
-    if: github.event_name == 'workflow_dispatch' && inputs.mac
-    needs: [macos]
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.mac && needs.pham-vi.outputs.macos == 'true' && needs.macos.result != 'failure' && needs.macos.result != 'cancelled'
+    needs: [pham-vi, macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/release
       - uses: actions/download-artifact@v4
         with:
           pattern: DhammaKey-*-mac-*-chua-ky
           path: in
+      - name: Tải gói macOS dùng lại từ lượt trước
+        if: needs.pham-vi.outputs.mac_x64_run != '' || needs.pham-vi.outputs.mac_arm64_run != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REUSE: ${{ needs.pham-vi.outputs.dung_lai }}
+        run: bash tools/release/tai_ban_san.sh in $(printf '%s\n' $REUSE | grep '^mac-' || true)
       - name: Gom gói ký đầy đủ, đẩy nhánh mac-sign-bundle
         shell: bash
         run: |
-          mkdir out
+          mkdir -p in out
           find in -type f -name '*-goi-ky.zip*' -exec cp {} out/ \;
           ls -l out
-          n=$(ls out/*.zip 2>/dev/null | wc -l)
+          n=$(find out -maxdepth 1 -name '*.zip' | wc -l)
           if [ "$n" -ne 2 ]; then echo "LỖI: cần 2 gói zip (x64, arm64), có $n"; exit 1; fi
           echo "${{ github.sha }}" > out/COMMIT.txt
           cd out
