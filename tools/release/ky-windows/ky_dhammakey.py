@@ -66,13 +66,38 @@ def read_conf():
     return c
 
 def ensure_crypto():
+    """Cần thư viện cryptography. pip cũ của Python hệ thống (macOS Command Line Tools) không nhận gói dựng sẵn
+    nên cố dựng từ mã nguồn và hỏng; vì vậy cài vào môi trường riêng (venv) với pip mới, chỉ lấy gói dựng sẵn."""
+    venv = os.path.join(KEYDIR, "venv")
+    def add_venv():
+        import glob
+        for sp in glob.glob(os.path.join(venv, "lib", "python*", "site-packages")) + [os.path.join(venv, "Lib", "site-packages")]:
+            if os.path.isdir(sp) and sp not in sys.path:
+                sys.path.insert(0, sp)
+    if os.path.isdir(venv):
+        add_venv()
+    try:
+        if os.environ.get("DK_FORCE_VENV") and not os.path.isdir(venv):
+            raise ImportError
+        import cryptography  # noqa
+        return
+    except ImportError:
+        pass
+    say("Đang cài thư viện 'cryptography' vào thư mục riêng (một lần, cần mạng)...")
+    os.makedirs(KEYDIR, exist_ok=True)
+    r = subprocess.run([sys.executable, "-m", "venv", venv])
+    vpy = os.path.join(venv, "Scripts", "python.exe") if os.name == "nt" else os.path.join(venv, "bin", "python")
+    if r.returncode or not os.path.exists(vpy):
+        stop("không tạo được môi trường riêng cho thư viện (python -m venv lỗi).")
+    for args in (["--upgrade", "pip"], ["--only-binary=:all:", "cryptography"]):
+        r = subprocess.run([vpy, "-m", "pip", "install", "--quiet", "--disable-pip-version-check"] + args)
+        if r.returncode:
+            stop("không cài được 'cryptography' (gói dựng sẵn). Cần mạng cho lần đầu.")
+    add_venv()
     try:
         import cryptography  # noqa
     except ImportError:
-        say("Đang cài thư viện 'cryptography' (một lần)...")
-        r = subprocess.run([sys.executable, "-m", "pip", "install", "--user", "--quiet", "cryptography"])
-        if r.returncode:
-            stop("không cài được 'cryptography'. Cần mạng cho lần đầu.")
+        stop("đã cài nhưng không nạp được thư viện 'cryptography'.")
 
 def make_key(conf, pw):
     """Sinh khoá RSA 3072 và chứng thư tự ký dùng cho ký mã, lưu PFX mã hoá bằng mật khẩu."""
