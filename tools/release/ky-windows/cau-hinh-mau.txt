@@ -1,0 +1,4 @@
+# Chép thành cau-hinh.txt nếu cần đổi. Không có tệp này thì dùng giá trị mặc định dưới đây.
+TEN=DhammaWare
+NAM=10
+DAU_TIEN=DhammaKey
