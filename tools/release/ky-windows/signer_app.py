@@ -8,7 +8,7 @@ Chỉ lắng nghe 127.0.0.1, có mã phiên ngẫu nhiên, không gửi gì ra m
 (ky_dhammakey.py); vỏ này chỉ gom lựa chọn, đưa mật khẩu qua một tệp 0600 (đọc xong xoá ngay), rồi đọc
 tra-ve/nhat-ky.txt để báo kết quả. Vỏ không giữ mật khẩu, không giữ khoá, không có quyền ghi vào kho Git.
 """
-import hashlib, http.server, json, os, secrets, shlex, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser
+import hashlib, platform, http.server, json, os, secrets, shlex, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IN, OUT = os.path.join(HERE, "dau-vao"), os.path.join(HERE, "tra-ve")
@@ -52,11 +52,58 @@ def volumes():
     return out
 
 
+EXTRA_PATH = os.pathsep.join(["/opt/homebrew/bin", "/usr/local/bin", os.environ.get("PATH", "")])
+
+
 def need_tool():
-    """Ngoài Windows cần osslsigncode để ký tệp Windows."""
+    """Ngoài Windows cần osslsigncode để ký tệp Windows (tìm cả trong thư mục của Homebrew)."""
     if os.name == "nt":
         return None
-    return None if shutil.which("osslsigncode") else "osslsigncode"
+    return None if shutil.which("osslsigncode", path=EXTRA_PATH) else "osslsigncode"
+
+
+INSTALL_SH = r"""
+B=$(command -v brew || ls /opt/homebrew/bin/brew /usr/local/bin/brew 2>/dev/null | head -1)
+if [ -z "$B" ]; then
+  echo 'Máy chưa có Homebrew (trình cài công cụ cho Mac). Sắp cài Homebrew; máy sẽ hỏi mật khẩu đăng nhập Mac.'
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  B=$(ls /opt/homebrew/bin/brew /usr/local/bin/brew 2>/dev/null | head -1)
+fi
+if [ -z "$B" ]; then echo 'Không cài được Homebrew. Báo lại cho con kèm dòng lỗi ở trên.'; exit 1; fi
+"$B" install osslsigncode && echo 'OK: đã cài osslsigncode. Quay lại app, nút Ký sẽ tự sáng.'
+"""
+
+
+def install_tool():
+    """macOS: mở Terminal cài osslsigncode (cài cả Homebrew nếu máy chưa có)."""
+    if sys.platform != "darwin":
+        return False
+    d = tempfile.mkdtemp(prefix="dk-")
+    sh = os.path.join(d, "cai.sh")
+    with open(sh, "w", encoding="utf-8") as f:
+        f.write(INSTALL_SH)
+    osa = "bash %s" % shlex.quote(sh)
+    subprocess.Popen(["osascript", "-e", 'tell application "Terminal" to do script "%s"' % osa.replace('"', '\\"'), "-e", 'tell application "Terminal" to activate'])
+    STATE["installing"] = time.time()
+    return True
+
+
+def pick_folder():
+    """Hộp chọn thư mục của hệ điều hành; trả đường dẫn, rỗng nếu Sư bấm Huỷ."""
+    try:
+        if sys.platform == "darwin":
+            scr = 'tell application "System Events"\nactivate\nset f to choose folder with prompt "Chọn nơi lưu bản sao lưu khoá"\nend tell\nreturn POSIX path of f'
+            r = subprocess.run(["osascript", "-e", scr], capture_output=True, text=True, timeout=600)
+        elif os.name == "nt":
+            ps = "Add-Type -AssemblyName System.Windows.Forms; $d=New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description='Chọn nơi lưu bản sao lưu khoá'; if($d.ShowDialog() -eq 'OK'){[Console]::OutputEncoding=[Text.Encoding]::UTF8; $d.SelectedPath}"
+            r = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps], capture_output=True, text=True, timeout=600)
+        elif shutil.which("zenity"):
+            r = subprocess.run(["zenity", "--file-selection", "--directory"], capture_output=True, text=True, timeout=600)
+        else:
+            return ""
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except Exception:
+        return ""
 
 
 def parse_log():
@@ -93,7 +140,9 @@ def state():
             res = {"lines": ["DỪNG: quá 15 phút chưa thấy kết quả. Xem cửa sổ Terminal."], "state": "error"}
     return {"haveKey": have, "thumb": thumb, "backup": read_json(BACKUP_INFO, None), "files": files, "signed": signed,
             "job": job, "status": status, "lines": (res or {}).get("lines", []), "volumes": volumes(), "needTool": need_tool(),
-            "reviewUrl": REVIEW_URL, "platform": sys.platform}
+            "installing": bool(STATE.get("installing")) and need_tool() is not None and time.time() - STATE["installing"] < 1800,
+            "reviewUrl": REVIEW_URL, "platform": sys.platform,
+            "intelMac": sys.platform == "darwin" and platform.machine() != "arm64"}
 
 
 def clean_password_file():
@@ -247,12 +296,17 @@ class H(http.server.BaseHTTPRequestHandler):
                     if not d or not os.path.isdir(d):
                         return self._json({"error": "usb"}, 400)
                     launch("sao-luu", [d])
+                elif k == "cai-tool":
+                    if not install_tool():
+                        return self._json({"error": "Máy này cài osslsigncode bằng trình quản lý gói của hệ điều hành."}, 400)
                 elif k == "xuat-cer":
                     d = os.path.join(os.path.expanduser("~"), "Desktop")
                     launch("xuat-cer", [d if os.path.isdir(d) else os.path.expanduser("~")])
                 else:
                     return self._json({"error": "việc lạ"}, 400)
                 return self._json({"ok": True})
+            if u.path == "/api/pick-folder":
+                return self._json({"path": pick_folder()})
             if u.path == "/api/ack":
                 info = read_json(BACKUP_INFO, None)
                 if info:
