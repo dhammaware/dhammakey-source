@@ -17,3 +17,12 @@ Lần đầu chưa có khoá: công cụ hỏi đặt mật khẩu rồi tự t�
 
 ## Cần có
 Python 3 (python.org). Lần đầu cần mạng để cài thư viện `cryptography`. Ký bằng `signtool` nếu máy có, không thì PowerShell. Trên Mac hoặc Linux: `osslsigncode` (`brew install osslsigncode`) và chạy `python3 ky_dhammakey.py`.
+
+## App đồ hoạ (macOS, Windows, Linux)
+
+Nhấp đúp `Sign-DhammaKey.command` (macOS) hoặc `Sign-DhammaKey.bat` (Windows). App mở trong trình duyệt, chỉ nghe ở 127.0.0.1, không gửi gì ra mạng. Ba bước tự chuyển: Tạo khoá, Ký, Kết quả.
+- Mật khẩu khoá: Sư tự đặt hoặc bấm "Sinh mật khẩu ngẫu nhiên". App không lưu mật khẩu; nó chuyển cho Terminal qua một tệp tạm (quyền 0600) và xoá ngay khi đọc.
+- Việc ký thật chạy trong Terminal bằng `ky_dhammakey.py`; app đọc `tra-ve/nhat-ky.txt` để báo kết quả.
+- "Sao lưu khoá ra USB": chép tệp khoá (đã mã hoá bằng mật khẩu) ra USB; đổi máy thì "Nhập khoá từ bản sao lưu". Tệp sao lưu dùng chung giữa Mac và Windows.
+- Trên Mac cần `osslsigncode` (`brew install osslsigncode`) để ký tệp Windows.
+- App không có quyền ghi vào kho Git. Bản đã ký đưa cho Claude mở PR; Sư duyệt trên GitHub.

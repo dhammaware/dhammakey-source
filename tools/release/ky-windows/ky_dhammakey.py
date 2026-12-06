@@ -22,6 +22,20 @@ PFX = os.path.join(KEYDIR, "dhammaware-ky.pfx")
 CER = os.path.join(KEYDIR, "dhammaware-ky.cer")
 N = 6
 LOG = []
+PWFILE = os.environ.get("DK_PWFILE")   # app giao mật khẩu qua tệp 0600, đọc xong xoá ngay
+FROM_APP = bool(PWFILE)
+
+def ask(prompt):
+    if PWFILE and os.path.exists(PWFILE):
+        with open(PWFILE, encoding="utf-8") as f:
+            v = f.read().rstrip("\n")
+        os.remove(PWFILE)
+        try:
+            os.rmdir(os.path.dirname(PWFILE))   # thư mục tạm do app tạo
+        except OSError:
+            pass
+        return v
+    return getpass.getpass(prompt)
 
 def say(s):
     print(s); LOG.append(s)
@@ -159,8 +173,86 @@ def verify_file(p, want_tp):
         return False, "không đọc được kết quả kiểm: " + txt.strip()[-300:]
     return True, "băm khớp, chứng thư tự tạo (không được hệ điều hành tin)"
 
+def finish(msg):
+    say("XONG: " + msg)
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, "nhat-ky.txt"), "w", encoding="utf-8") as f:
+        f.write("\n".join(LOG) + "\n")
+
+def mark_backup(dest):
+    import json
+    os.makedirs(KEYDIR, exist_ok=True)
+    with open(os.path.join(KEYDIR, "sao-luu.json"), "w", encoding="utf-8") as f:
+        json.dump({"ngay": datetime.datetime.now().isoformat(timespec="seconds"), "noi": dest, "da_doc": False}, f)
+
+def cmd_create(conf):
+    """Tạo khoá (mật khẩu lấy từ DK_PWFILE hoặc hỏi ở Terminal). Không đè khoá đang có."""
+    if os.path.exists(PFX):
+        stop("máy này đã có khoá ký; không tạo đè. Muốn dùng khoá khác thì nhập từ bản sao lưu.")
+    pw = ask("Đặt mật khẩu khoá (mất là phải tạo khoá mới): ")
+    if len(pw) < 8:
+        stop("mật khẩu cần từ 8 ký tự.")
+    if not FROM_APP and getpass.getpass("Gõ lại mật khẩu: ") != pw:
+        stop("hai lần gõ mật khẩu không giống nhau.")
+    tp = make_key(conf, pw)
+    finish("đã tạo khoá. Dấu vân tay: " + tp)
+
+def cmd_backup(dest):
+    """Chép tệp khoá (đã mã hoá bằng mật khẩu) ra nơi Sư chọn, ví dụ USB."""
+    if not os.path.exists(PFX):
+        stop("chưa có khoá để sao lưu.")
+    if not os.path.isdir(dest):
+        stop("không thấy nơi lưu: " + dest + ". Cắm USB rồi thử lại.")
+    d = os.path.join(dest, "DhammaWare-khoa-ky-%s.pfx" % datetime.date.today().isoformat())
+    shutil.copyfile(PFX, d)
+    if sha256(d) != sha256(PFX):
+        stop("bản chép ra " + d + " không khớp tệp gốc.")
+    mark_backup(dest)
+    finish("đã sao lưu khoá vào " + d)
+
+def cmd_import(path):
+    """Nhập khoá từ bản sao lưu: kiểm mật khẩu mở được rồi mới chép vào máy."""
+    if os.path.exists(PFX):
+        stop("máy này đã có khoá ký; không nhập đè.")
+    pw = ask("Mật khẩu của bản sao lưu: ")
+    ensure_crypto()
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.serialization import pkcs12
+    try:
+        _, cert, _ = pkcs12.load_key_and_certificates(open(path, "rb").read(), pw.encode())
+    except Exception:
+        stop("mật khẩu sai hoặc tệp sao lưu hỏng.")
+    os.makedirs(KEYDIR, exist_ok=True)
+    shutil.copyfile(path, PFX)
+    try:
+        os.chmod(PFX, 0o600)
+    except OSError:
+        pass
+    with open(CER, "wb") as f:
+        f.write(cert.public_bytes(serialization.Encoding.DER))
+    finish("đã nhập khoá. Dấu vân tay: " + cert.fingerprint(hashes.SHA1()).hex().upper())
+
+def cmd_export_cer(dest):
+    if not os.path.exists(CER):
+        stop("chưa có chứng thư để xuất.")
+    d = os.path.join(dest, "dhammaware-ky.cer")
+    shutil.copyfile(CER, d)
+    finish("đã xuất chứng thư công khai: " + d)
+
 def main():
     conf = read_conf()
+    mode = sys.argv[1] if len(sys.argv) > 1 else "ky"
+    if mode == "tao":
+        for kv in sys.argv[2:]:
+            if "=" in kv:
+                k, v = kv.split("=", 1); conf[k] = v
+        return cmd_create(conf)
+    if mode == "sao-luu":
+        return cmd_backup(sys.argv[2])
+    if mode == "nhap":
+        return cmd_import(sys.argv[2])
+    if mode == "xuat-cer":
+        return cmd_export_cer(sys.argv[2])
     say("Ký DhammaKey bằng chứng thư tự tạo, ngày " + datetime.date.today().isoformat())
     # 1. đầu vào
     files = sorted(glob.glob(os.path.join(IN, "*.msi")) + glob.glob(os.path.join(IN, "*.exe")))
@@ -189,16 +281,16 @@ def main():
     first = not os.path.exists(PFX)
     if first:
         say("Chưa có khoá ký trên máy này. Tạo khoá mới (một lần).")
-        pw = getpass.getpass("Đặt mật khẩu khoá (ghi giấy cất kỹ, mất là phải tạo khoá mới): ")
+        pw = ask("Đặt mật khẩu khoá (ghi giấy cất kỹ, mất là phải tạo khoá mới): ")
         if len(pw) < 8:
             stop("mật khẩu cần từ 8 ký tự.")
-        if getpass.getpass("Gõ lại mật khẩu: ") != pw:
+        if not FROM_APP and getpass.getpass("Gõ lại mật khẩu: ") != pw:
             stop("hai lần gõ mật khẩu không giống nhau.")
         tp = make_key(conf, pw)
         say("OK 2/%d: đã tạo khoá. Dấu vân tay (thumbprint): %s" % (N, tp))
         say("   Sao lưu thư mục " + KEYDIR + " ra USB cất riêng. KHÔNG gửi cho ai, kể cả con.")
     else:
-        pw = getpass.getpass("Mật khẩu khoá ký: ")
+        pw = ask("Mật khẩu khoá ký: ")
         try:
             tp = thumbprint(pw)
         except Exception:
@@ -227,9 +319,9 @@ def main():
         f.write("Ngày: %s\nDấu vân tay chứng thư (SHA-1): %s\nChứng thư tự tạo, không được Windows tin; dùng để phát hiện sửa tệp.\n" % (datetime.datetime.now().isoformat(timespec="seconds"), tp))
         for d in outs:
             f.write("%s  %s\n" % (sha256(d), os.path.basename(d)))
+    say("OK 6/%d: xong. Tệp đã ký nằm ở thư mục tra-ve." % N)
     with open(os.path.join(OUT, "nhat-ky.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(LOG) + "\n")
-    say("OK 6/%d: xong. Tệp đã ký nằm ở thư mục tra-ve." % N)
     try:
         subprocess.Popen(["explorer", OUT] if os.name == "nt" else (["open", OUT] if sys.platform == "darwin" else ["true"]))
     except Exception:
