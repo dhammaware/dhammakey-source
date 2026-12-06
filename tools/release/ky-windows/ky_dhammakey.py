@@ -138,7 +138,7 @@ def thumbprint(pw):
     return cert.fingerprint(hashes.SHA1()).hex().upper()
 
 def find_osslsigncode():
-    return shutil.which("osslsigncode")
+    return shutil.which("osslsigncode", path=os.pathsep.join(["/opt/homebrew/bin", "/usr/local/bin", os.environ.get("PATH", "")]))
 
 PS_SIGN = r'''
 $ErrorActionPreference = "Stop"
