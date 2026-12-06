@@ -8,7 +8,7 @@ Chỉ lắng nghe 127.0.0.1, có mã phiên ngẫu nhiên, không gửi gì ra m
 (ky_dhammakey.py); vỏ này chỉ gom lựa chọn, đưa mật khẩu qua một tệp 0600 (đọc xong xoá ngay), rồi đọc
 tra-ve/nhat-ky.txt để báo kết quả. Vỏ không giữ mật khẩu, không giữ khoá, không có quyền ghi vào kho Git.
 """
-import hashlib, http.server, json, os, secrets, shlex, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser
+import hashlib, platform, http.server, json, os, secrets, shlex, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, webbrowser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IN, OUT = os.path.join(HERE, "dau-vao"), os.path.join(HERE, "tra-ve")
@@ -141,7 +141,8 @@ def state():
     return {"haveKey": have, "thumb": thumb, "backup": read_json(BACKUP_INFO, None), "files": files, "signed": signed,
             "job": job, "status": status, "lines": (res or {}).get("lines", []), "volumes": volumes(), "needTool": need_tool(),
             "installing": bool(STATE.get("installing")) and need_tool() is not None and time.time() - STATE["installing"] < 1800,
-            "reviewUrl": REVIEW_URL, "platform": sys.platform}
+            "reviewUrl": REVIEW_URL, "platform": sys.platform,
+            "intelMac": sys.platform == "darwin" and platform.machine() != "arm64"}
 
 
 def clean_password_file():
