@@ -1,0 +1,285 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Ujudhammo -->
+<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ký số DhammaKey</title>
+<style>
+:root{--bg:#fff;--bg2:#F6F8FA;--tx:#1F2328;--mu:#59636E;--bd:#D1D9E0;--ac:#0969DA;--soft:#DDF4FF;--gr:#1F883D;--grbd:#1A7F37;--warn:#FFF8C5;--warnbd:#D4A72C;--err:#FFEBE9;--errbd:#CF222E;--tip:#1F2328;--tiptx:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0D1117;--bg2:#151B23;--tx:#E6EDF3;--mu:#9198A1;--bd:#3D444D;--ac:#4493F8;--soft:#121D2F;--gr:#238636;--grbd:#2EA043;--warn:#272115;--warnbd:#9E6A03;--err:#2D1518;--errbd:#F85149;--tip:#E6EDF3;--tiptx:#0D1117}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg2);color:var(--tx);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center;padding:24px 12px}
+.win{width:100%;max-width:520px;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px;border-top:3px solid var(--bd)}
+h1{margin:0;font:600 20px "Source Serif 4",Georgia,serif}
+h2{margin:0;font:600 18px "Source Serif 4",Georgia,serif}
+p{margin:0;color:var(--mu)}
+.top{display:flex;align-items:center;gap:10px}.top h1{flex:1}
+.steps{display:flex;gap:6px;font-size:12px;align-items:center;flex-wrap:wrap}
+.pill{padding:3px 10px;border-radius:12px;border:1px solid var(--bd);color:var(--mu)}
+.pill.on{border-color:var(--ac);background:var(--soft);color:var(--ac);font-weight:600}.pill.done{border-color:var(--grbd);color:var(--grbd)}
+.f{display:flex;flex-direction:column;gap:6px}.l{display:flex;align-items:center;gap:6px;font-weight:500;font-size:13px}
+input[type=text],input[type=password],input[type=number],select{border:1px solid var(--bd);border-radius:6px;padding:9px 10px;background:var(--bg);color:var(--tx);font:inherit;width:100%}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button.bt{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--bd);background:var(--bg2);color:var(--tx);border-radius:6px;padding:9px 14px;font:500 14px inherit;cursor:pointer}
+button.bt:hover{border-color:var(--ac)}button.pr{background:var(--gr);border-color:var(--grbd);color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.sm{padding:5px 10px;font-size:13px}
+svg{flex:none}
+.dz{border:1.5px dashed var(--ac);background:var(--soft);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;cursor:pointer}
+.dz.hot{outline:2px solid var(--ac)}
+.fc{display:flex;align-items:center;gap:8px;border:1px solid var(--bd);border-radius:6px;padding:8px 10px;background:var(--bg);width:100%}
+.bn{display:flex;gap:8px;align-items:flex-start;border:1px solid;border-radius:6px;padding:10px 12px;font-size:13px;line-height:1.45}
+.bn.w{background:var(--warn);border-color:var(--warnbd)}.bn.g{background:var(--soft);border-color:var(--grbd)}.bn.e{background:var(--err);border-color:var(--errbd)}
+.bn>span:first-child{flex:1}
+.st{display:flex;gap:10px;align-items:center;padding:3px 0}.ok{width:18px;height:18px;border-radius:50%;background:var(--gr);color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.hs{font:11.5px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--bg2);border:1px solid var(--bd);border-radius:6px;padding:8px 10px;word-break:break-all}
+.nt{font-size:12.5px;color:var(--mu)}
+.i{position:relative;display:inline-flex;width:16px;height:16px;border:1.5px solid var(--mu);border-radius:50%;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--mu);cursor:help;flex:none;background:none;padding:0}
+.i:hover::after,.i.pin::after{content:attr(data-i);position:absolute;left:22px;top:-6px;width:230px;background:var(--tip);color:var(--tiptx);padding:8px 10px;border-radius:6px;font-weight:400;font-size:12px;line-height:1.45;z-index:9;text-align:left}
+.i.left:hover::after,.i.left.pin::after{left:auto;right:22px}
+.pw{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--warn);border:1px solid var(--warnbd);border-radius:6px;padding:8px 10px;word-break:break-all}
+.lang{border:1px solid var(--bd);background:var(--bg2);color:var(--tx);border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer}
+.busy{display:flex;gap:10px;align-items:center;background:var(--soft);border:1px solid var(--ac);border-radius:6px;padding:10px 12px}
+</style>
+</head>
+<body>
+<main class="win" id="app" aria-live="polite"></main>
+<script>
+"use strict";
+const TOKEN = "__TOKEN__";
+const IC = {
+  dice:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/>',
+  key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>',
+  down:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  pen:'<path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3"/>',
+  up:'<path d="M12 15V4M8 8l4-4 4 4M5 14v6h14v-6"/>',
+  usb:'<rect x="8" y="10" width="8" height="11" rx="1.5"/><path d="M10 10V5h4v5M10 14h4"/>',
+  folder:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>',
+  ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>'
+};
+const T = {
+vi:{title:"Ký số DhammaKey",s1:"Tạo khoá",s2:"Ký",s3:"Kết quả",
+ stepTip1:"Ba bước theo thứ tự. Làm xong bước nào, app tự chuyển sang bước kế tiếp. Đã có khoá thì app mở thẳng bước 2.",
+ stepTip2:"Bấm Ký xong và Terminal báo OK 6/6 thì app tự chuyển sang bước 3. Gặp lỗi thì ở lại bước này và hiện chữ DỪNG.",
+ stepTip3:"App tự chuyển tới đây sau khi ký xong. Bấm Đóng ở cuối thì app về bước 2, sẵn sàng ký bộ cài kế tiếp.",
+ h1:"1. Lần đầu: tạo khoá ký",h1p:"Máy này chưa có khoá ký. Khoá được tạo một lần và ở lại trên máy của Sư.",
+ name:"Tên hiện trên chữ ký",nameTip:"Tên nhà phát hành ghi trong chứng thư, ví dụ DhammaWare. Hiện khi người dùng xem thuộc tính tệp.",
+ years:"Hiệu lực (năm)",yearsTip:"Chứng thư hết hạn sau số năm này. Hết hạn thì tạo khoá mới; bản đã ký trước đó vẫn còn nguyên chữ ký.",
+ pw:"Mật khẩu khoá",pwTip1:"Từ 8 ký tự. Mật khẩu mã hoá tệp khoá bí mật. Mất mật khẩu là phải tạo khoá mới; không ai khôi phục được.",
+ pw2:"Gõ lại mật khẩu",gen:"Sinh mật khẩu ngẫu nhiên",genTip:"App sinh mật khẩu 5 nhóm ký tự ngẫu nhiên, hiện một lần để Sư chép vào Mật khẩu của macOS hoặc Microsoft Authenticator cất giữ. Điền sẵn hai ô trên.",
+ genNote:"Chép mật khẩu này đi cất ngay. Mất là phải tạo khoá mới.",copy:"Chép",copied:"Đã chép",
+ create:"Tạo khoá",createTip:"Mở Terminal để tạo cặp khoá RSA-3072 trên máy này. Khoá bí mật ghi vào thư mục ẩn trong tài khoản của Sư; không gửi đi đâu.",
+ imp:"Nhập khoá từ bản sao lưu",impTip:"Dùng khi đổi máy: chọn tệp khoá đã sao lưu từ máy cũ rồi gõ mật khẩu cũ. Khoá và dấu vân giữ nguyên, không phải tạo lại.",
+ impGo:"Nhập khoá",impPw:"Mật khẩu của bản sao lưu",impFile:"Tệp khoá: ",
+ keyNote:"Khoá bí mật không rời máy. Chỉ chứng thư công khai (.cer) được ghi ra tệp để Sư gửi đi khi cần.",
+ mismatch:"Hai ô mật khẩu chưa giống nhau.",short:"Mật khẩu cần từ 8 ký tự.",
+ h2:"2. Ký bộ cài",drop:"Thả bộ cài Windows vào đây",dropSub:"hoặc bấm để chọn tệp .exe, .msi",fileTip:"Chỉ một bản sao được ký. Tệp gốc ở dau-vao giữ nguyên, bản đã ký ra thư mục tra-ve.",
+ keyUsed:"Khoá đang dùng",keyTip:"Dấu vân của chứng thư. Đối chiếu với dấu vân trong biên nhận để chắc ký đúng khoá của Sư.",
+ pwSign:"Mật khẩu khoá",pwSignTip:"Chỉ dùng để mở khoá trong lần ký này. App không lưu mật khẩu.",
+ sign:"Ký",signTip:"Mở Terminal chạy ký. App chuyển mật khẩu cho Terminal qua một tệp tạm rồi xoá ngay. Ký xong ghi kết quả vào tra-ve.",
+ expCer:"Xuất chứng thư công khai",expTip:"Ghi tệp .cer (phần công khai) ra Màn hình để gửi cho người cần đối chiếu. Không chứa khoá bí mật.",
+ backup:"Sao lưu khoá ra USB",backupTip:"Ghi một bản khoá đã mã hoá bằng mật khẩu vào USB. Chưa cắm USB thì app nhắc Sư cắm vào rồi bấm lại. Xoá dữ liệu máy mà không có bản này thì mất khoá.",
+ usbWhere:"USB",noUsb:"Chưa thấy USB. Cắm USB vào máy rồi bấm lại.",
+ bnNo:"Khoá chưa được sao lưu. Cắm USB vào máy rồi bấm “Sao lưu khoá ra USB”. Mất máy mà chưa sao lưu là mất khoá.",
+ bnNoTip:"Dải này không tự mất. Sau khi sao lưu, nó đổi thành thông báo kết quả và chỉ mất khi Sư đọc xong và bấm Đóng. Chưa sao lưu mà bấm Đóng thì lần mở app sau dải hiện lại.",
+ bnDone:"Đã sao lưu khoá lúc %s, vào: %s",close:"Đóng",lastBackup:"Sao lưu gần nhất: %s",
+ tool:"Máy chưa có osslsigncode. Mở Terminal, gõ: brew install osslsigncode, rồi mở lại app.",toolTip:"Trên Mac, tệp Windows được ký bằng osslsigncode. Windows thì dùng sẵn công cụ của hệ thống.",
+ note2:"Bấm Ký sẽ mở Terminal. Sư không cần gõ lệnh.",
+ needFile:"Thả bộ cài vào ô trên trước.",
+ busy:"Đang chạy trong cửa sổ Terminal. Nhập mật khẩu ở đó nếu được hỏi.",
+ h3:"3. Đã ký xong",hashT:"Mã băm đã ký (đăng lên web)",hashTip:"Ký làm mã băm đổi. Mã băm đăng trên web và trong latest.json phải là mã băm của bản đã ký này.",
+ openOut:"Mở thư mục tra-ve",openOutTip:"Mở thư mục có bản đã ký, ma-bam-sau-ky.txt, bien-nhan.txt và nhat-ky.txt.",
+ copyHash:"Chép mã băm",copyHashTip:"Chép mã băm vào bộ nhớ tạm để dán vào lệnh đăng bản.",
+ gh:"Mở trang duyệt trên GitHub",ghTip:"Mở trong trình duyệt danh sách PR chờ duyệt của kho website. App không đăng nhập hay gửi gì lên GitHub; Sư duyệt và gộp ngay trên trang đó.",
+ note3:"Sau khi ký: đưa bản đã ký trong tra-ve cho Claude, Claude mở PR, Sư bấm nút trên để duyệt.",
+ closeTip:"Về bước 2, sẵn sàng ký bộ cài kế tiếp.",
+ stopT:"Gặp lỗi",flash:"Việc đã xong: ",upErr:"Không nhận được tệp: "},
+en:{title:"DhammaKey signing",s1:"Create key",s2:"Sign",s3:"Result",
+ stepTip1:"Three steps in order. When one is done, the app moves to the next by itself. If a key already exists, the app opens step 2.",
+ stepTip2:"When Sign finishes and Terminal reports OK 6/6, the app moves to step 3. On an error it stays here and shows STOP.",
+ stepTip3:"The app comes here after signing. Press Close at the bottom to return to step 2, ready for the next installer.",
+ h1:"1. First time: create the signing key",h1p:"This computer has no signing key. It is created once and stays on this computer.",
+ name:"Name shown on the signature",nameTip:"The publisher name written in the certificate, for example DhammaWare. Shown when someone looks at the file properties.",
+ years:"Valid for (years)",yearsTip:"The certificate expires after this many years. After that make a new key; files signed earlier keep their signature.",
+ pw:"Key password",pwTip1:"At least 8 characters. It encrypts the secret key file. If the password is lost a new key must be made; nobody can recover it.",
+ pw2:"Type the password again",gen:"Generate a random password",genTip:"The app makes a random password of five groups of characters and shows it once, so you can copy it into the macOS Passwords app or Microsoft Authenticator. It fills both fields above.",
+ genNote:"Copy this password somewhere safe now. If it is lost, a new key is needed.",copy:"Copy",copied:"Copied",
+ create:"Create key",createTip:"Opens Terminal to make an RSA-3072 key pair on this computer. The secret key is written to a hidden folder in your account and is sent nowhere.",
+ imp:"Import key from a backup",impTip:"For a new computer: choose the key file you backed up from the old one and type its password. The key and its fingerprint stay the same.",
+ impGo:"Import key",impPw:"Backup password",impFile:"Key file: ",
+ keyNote:"The secret key never leaves this computer. Only the public certificate (.cer) is written out when you need to send it.",
+ mismatch:"The two passwords differ.",short:"The password needs at least 8 characters.",
+ h2:"2. Sign the installer",drop:"Drop the Windows installer here",dropSub:"or click to choose a .exe or .msi file",fileTip:"Only a copy is signed. The original in dau-vao is untouched; the signed file goes to tra-ve.",
+ keyUsed:"Key in use",keyTip:"The certificate fingerprint. Compare it with the fingerprint in the receipt to be sure the right key signed.",
+ pwSign:"Key password",pwSignTip:"Used only to unlock the key for this signing. The app does not store the password.",
+ sign:"Sign",signTip:"Opens Terminal to sign. The app passes the password to Terminal through a temporary file that is deleted at once. The result is written to tra-ve.",
+ expCer:"Export public certificate",expTip:"Writes the .cer file (the public part) to the Desktop to send to anyone who needs to compare. It contains no secret key.",
+ backup:"Back up the key to USB",backupTip:"Writes a copy of the key, encrypted with its password, to a USB drive. If no USB is plugged in the app asks you to plug it in and press again. Without this copy, wiping the computer loses the key.",
+ usbWhere:"USB",noUsb:"No USB drive found. Plug one in and press again.",
+ bnNo:"The key is not backed up. Plug in a USB drive and press “Back up the key to USB”. Losing the computer without a backup loses the key.",
+ bnNoTip:"This notice does not disappear on its own. After a backup it becomes a result message and goes away only when you have read it and press Close. If you press Close before backing up, it shows again next time.",
+ bnDone:"Key backed up at %s, to: %s",close:"Close",lastBackup:"Last backup: %s",
+ tool:"osslsigncode is missing. Open Terminal, type: brew install osslsigncode, then open the app again.",toolTip:"On a Mac, Windows files are signed with osslsigncode. On Windows the system tools are used.",
+ note2:"Pressing Sign opens Terminal. You do not need to type commands.",
+ needFile:"Drop the installer in the box above first.",
+ busy:"Running in the Terminal window. Type the password there if asked.",
+ h3:"3. Signed",hashT:"Signed hash (the one to publish)",hashTip:"Signing changes the hash. The hash published on the web and in latest.json must be the hash of this signed file.",
+ openOut:"Open the tra-ve folder",openOutTip:"Opens the folder with the signed file, ma-bam-sau-ky.txt, bien-nhan.txt and nhat-ky.txt.",
+ copyHash:"Copy hash",copyHashTip:"Copies the hash to the clipboard to paste into the publish command.",
+ gh:"Open the review page on GitHub",ghTip:"Opens the website repository's pending pull requests in the browser. The app does not sign in to or send anything to GitHub; you review and merge on that page.",
+ note3:"After signing: give the signed file in tra-ve to Claude, Claude opens the pull request, and you press the button above to review.",
+ closeTip:"Back to step 2, ready for the next installer.",
+ stopT:"Error",flash:"Done: ",upErr:"File not accepted: "}
+};
+let S = null, step = null, lang = localStorage.getItem("dkLang") || "vi", gen = "", genCopied = false, impPath = "", impName = "", impOpen = false, dismissed = false, flash = "", warn = "", msg1 = "", fields = {ten:"DhammaWare", nam:"10", pw:"", pw2:"", pws:""}, fileBusy = false;
+const t = k => (T[lang][k] !== undefined ? T[lang][k] : T.vi[k]);
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (v !== false && v !== null) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+}
+function svg(n, s = 16) { const e = document.createElementNS("http://www.w3.org/2000/svg", "svg"); e.setAttribute("width", s); e.setAttribute("height", s); e.setAttribute("viewBox", "0 0 24 24"); e.setAttribute("fill", "none"); e.setAttribute("stroke", "currentColor"); e.setAttribute("stroke-width", "1.8"); e.setAttribute("stroke-linecap", "round"); e.setAttribute("stroke-linejoin", "round"); e.setAttribute("aria-hidden", "true"); e.innerHTML = IC[n]; return e; }
+function tip(key, left) { const b = h("button", {class: "i" + (left ? " left" : ""), type: "button", "aria-label": "i", "data-i": t(key)}, "i"); b.addEventListener("click", ev => { ev.stopPropagation(); const on = b.classList.contains("pin"); document.querySelectorAll(".i.pin").forEach(x => x.classList.remove("pin")); if (!on) b.classList.add("pin"); }); return b; }
+document.addEventListener("click", () => document.querySelectorAll(".i.pin").forEach(x => x.classList.remove("pin")));
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".i.pin").forEach(x => x.classList.remove("pin")); });
+function btn(icon, label, cls, fn, dis) { return h("button", {class: "bt " + (cls || ""), type: "button", onclick: fn, disabled: !!dis}, svg(icon, cls && cls.includes("sm") ? 14 : 16), label); }
+async function api(path, body, raw) {
+  const o = {headers: {"X-Token": TOKEN}};
+  if (body !== undefined) { o.method = "POST"; if (raw) { o.body = body; } else { o.body = JSON.stringify(body); o.headers["Content-Type"] = "application/json"; } }
+  const r = await fetch(path, o); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || "lỗi"), {code: j.error}); return j;
+}
+const running = () => S && S.job && S.status === "running";
+function stepsBar() {
+  const names = [t("s1"), t("s2"), t("s3")];
+  const kids = [];
+  names.forEach((n, i) => { const k = i + 1; kids.push(h("span", {class: "pill " + (k === step ? "on" : (k < step ? "done" : ""))}, (k < step ? "✓ " : (k === step ? k + " " : k + " ")) + n)); if (i < 2) kids.push(h("span", {class: "nt"}, "›")); });
+  kids.push(tip("stepTip" + step));
+  return h("div", {class: "steps"}, kids);
+}
+function busyBox() { return h("div", {class: "busy", role: "status"}, h("span", {}, "⏳"), h("span", {}, t("busy"))); }
+function errBox() {
+  if (!S || S.status !== "error") return null;
+  const lines = (S.lines || []).filter(l => l.startsWith("DỪNG") || !/^OK |^Ký |^XONG/.test(l)).slice(-4);
+  return h("div", {class: "bn e", role: "alert"}, h("span", {}, h("b", {}, t("stopT") + ": "), lines.join(" ")), btn("x", t("close"), "sm", async () => { await api("/api/reset", {}); await refresh(); }));
+}
+function view1() {
+  const busy = running();
+  const wrap = h("div", {class: "f"});
+  const ten = h("input", {type: "text", value: fields.ten, oninput: e => fields.ten = e.target.value});
+  const nam = h("input", {type: "number", min: "1", max: "30", value: fields.nam, oninput: e => fields.nam = e.target.value});
+  const pw = h("input", {type: "password", autocomplete: "new-password", value: fields.pw, oninput: e => fields.pw = e.target.value});
+  const pw2 = h("input", {type: "password", autocomplete: "new-password", value: fields.pw2, oninput: e => fields.pw2 = e.target.value});
+  const out = [h("h2", {}, t("h1")), h("p", {}, t("h1p"))];
+  if (impOpen) {
+    const ip = h("input", {type: "password", autocomplete: "off", oninput: e => fields.pws = e.target.value});
+    const pick = h("input", {type: "file", accept: ".pfx,.p12", style: "display:none", onchange: async e => {
+      const f = e.target.files[0]; if (!f) return; try { const j = await api("/api/upload-key?name=" + encodeURIComponent(f.name), f, true); impPath = j.path; impName = j.name; } catch (x) { warn = t("upErr") + x.message; } render(); } });
+    out.push(h("div", {class: "f"}, h("div", {class: "l"}, t("impFile") + (impName || "—")), h("div", {class: "row"}, btn("down", t("imp"), "", () => pick.click()), tip("impTip"), pick)));
+    out.push(h("div", {class: "f"}, h("div", {class: "l"}, t("impPw")), ip));
+    out.push(h("div", {class: "row"}, btn("key", t("impGo"), "pr", async () => { try { await api("/api/job", {kind: "nhap", path: impPath, password: fields.pws}); fields.pws = ""; await refresh(); } catch (x) { warn = x.message; render(); } }, busy || !impPath), btn("x", t("close"), "sm", () => { impOpen = false; render(); })));
+  } else {
+    out.push(h("div", {class: "f"}, h("div", {class: "l"}, t("name"), tip("nameTip")), ten));
+    out.push(h("div", {class: "f"}, h("div", {class: "l"}, t("years"), tip("yearsTip")), nam));
+    out.push(h("div", {class: "f"}, h("div", {class: "l"}, t("pw"), tip("pwTip1")), pw));
+    out.push(h("div", {class: "f"}, h("div", {class: "l"}, t("pw2")), pw2));
+    out.push(h("div", {class: "row"}, btn("dice", t("gen"), "", async () => { const j = await api("/api/genpw", {}); gen = j.password; fields.pw = gen; fields.pw2 = gen; genCopied = false; render(); }), tip("genTip")));
+    if (gen) out.push(h("div", {class: "f"}, h("div", {class: "pw"}, gen), h("div", {class: "row"}, btn("copy", genCopied ? t("copied") : t("copy"), "sm", async () => { try { await navigator.clipboard.writeText(gen); genCopied = true; render(); } catch (e) {} }), h("span", {class: "nt"}, t("genNote")))));
+    out.push(h("div", {class: "row"}, btn("key", t("create"), "pr", async () => {
+      if (fields.pw.length < 8) { warn = t("short"); return render(); }
+      if (fields.pw !== fields.pw2) { warn = t("mismatch"); return render(); }
+      warn = ""; try { await api("/api/job", {kind: "tao", password: fields.pw, ten: fields.ten, nam: fields.nam}); fields.pw = ""; fields.pw2 = ""; await refresh(); } catch (x) { warn = x.message; render(); } }, busy), tip("createTip")));
+    out.push(h("div", {class: "row"}, btn("down", t("imp"), "", () => { impOpen = true; warn = ""; render(); }), tip("impTip")));
+    out.push(h("p", {class: "nt"}, t("keyNote")));
+  }
+  if (warn) out.push(h("div", {class: "bn w", role: "alert"}, h("span", {}, warn)));
+  return out;
+}
+function fmtSize(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+function banner() {
+  const b = S.backup;
+  if (!b) { if (dismissed) return null; return h("div", {class: "bn w", role: "status"}, h("span", {}, t("bnNo")), btn("x", t("close"), "sm", () => { dismissed = true; render(); }), tip("bnNoTip", true)); }
+  if (!b.da_doc) return h("div", {class: "bn g", role: "status"}, h("span", {}, t("bnDone").replace("%s", b.ngay.replace("T", " ")).replace("%s", b.noi)), btn("x", t("close"), "sm", async () => { await api("/api/ack", {}); await refresh(); }), tip("bnNoTip", true));
+  return null;
+}
+function view2() {
+  const busy = running();
+  const out = [stepsBar(), h("h2", {}, t("h2"))];
+  const bn = banner(); if (bn) out.push(bn);
+  const inp = h("input", {type: "file", accept: ".exe,.msi", style: "display:none", onchange: e => upload(e.target.files[0])});
+  const dz = h("div", {class: "dz", tabindex: "0", role: "button", onclick: () => inp.click(), onkeydown: e => { if (e.key === "Enter" || e.key === " ") inp.click(); }, ondragover: e => { e.preventDefault(); dz.classList.add("hot"); }, ondragleave: () => dz.classList.remove("hot"), ondrop: e => { e.preventDefault(); dz.classList.remove("hot"); upload(e.dataTransfer.files[0]); }},
+    h("b", {}, t("drop")), h("span", {class: "nt"}, t("dropSub")), inp);
+  if (S.files.length) dz.append(h("div", {class: "fc"}, h("span", {style: "flex:1;word-break:break-all"}, S.files[0].name), h("span", {class: "nt"}, fmtSize(S.files[0].size)), tip("fileTip", true)));
+  out.push(dz);
+  out.push(h("div", {class: "f"}, h("div", {class: "l"}, t("keyUsed"), tip("keyTip")), h("div", {class: "hs"}, "DhammaWare · " + (S.thumb ? S.thumb.match(/.{2}/g).join(":") : "—"))));
+  const pw = h("input", {type: "password", autocomplete: "off", value: fields.pws, oninput: e => fields.pws = e.target.value});
+  out.push(h("div", {class: "f"}, h("div", {class: "l"}, t("pwSign"), tip("pwSignTip")), pw));
+  if (S.needTool) out.push(h("div", {class: "bn w"}, h("span", {}, t("tool")), tip("toolTip", true)));
+  out.push(h("div", {class: "row"}, btn("pen", t("sign"), "pr", async () => {
+    if (!S.files.length) { warn = t("needFile"); return render(); }
+    warn = ""; try { await api("/api/job", {kind: "ky", password: fields.pws}); fields.pws = ""; await refresh(); } catch (x) { warn = x.message; render(); } }, busy || !!S.needTool), tip("signTip"),
+    btn("up", t("expCer"), "", async () => { try { await api("/api/job", {kind: "xuat-cer"}); await refresh(); } catch (x) { warn = x.message; render(); } }, busy), tip("expTip")));
+  const vol = S.volumes.length > 1 ? h("select", {id: "vol", "aria-label": t("usbWhere")}, S.volumes.map(v => h("option", {value: v.path}, v.name))) : null;
+  out.push(h("div", {class: "row"}, btn("usb", t("backup"), "pr", async () => {
+    const dest = vol ? vol.value : (S.volumes[0] && S.volumes[0].path);
+    if (!dest) { warn = t("noUsb"); return render(); }
+    warn = ""; try { await api("/api/job", {kind: "sao-luu", dest}); await refresh(); } catch (x) { warn = x.code === "usb" ? t("noUsb") : x.message; render(); } }, busy), vol, tip("backupTip")));
+  if (S.backup && S.backup.da_doc) out.push(h("p", {class: "nt"}, t("lastBackup").replace("%s", S.backup.ngay.replace("T", " "))));
+  if (warn) out.push(h("div", {class: "bn w", role: "alert"}, h("span", {}, warn)));
+  if (flash) out.push(h("div", {class: "bn g", role: "status"}, h("span", {}, flash), btn("x", t("close"), "sm", () => { flash = ""; render(); })));
+  const eb = errBox(); if (eb) out.push(eb);
+  out.push(h("p", {class: "nt"}, t("note2")));
+  return out;
+}
+function view3() {
+  const out = [stepsBar(), h("h2", {}, t("h3"))];
+  const ok = (S.lines || []).filter(l => /^OK \d\/6/.test(l));
+  out.push(h("div", {}, ok.map(l => h("div", {class: "st"}, h("span", {class: "ok"}, "✓"), l.replace(/^OK (\d\/6): ?/, (m, a) => ""), " · OK " + l.match(/^OK (\d\/6)/)[1]))));
+  const first = (S.signed || "").split("\n")[0] || "";
+  const hash = first.split(/\s+/)[0] || "";
+  out.push(h("div", {class: "f"}, h("div", {class: "l"}, t("hashT"), tip("hashTip")), h("div", {class: "hs"}, first || "—")));
+  out.push(h("div", {class: "row"}, btn("folder", t("openOut"), "pr", () => api("/api/open", {what: "tra-ve"})), tip("openOutTip"), btn("copy", t("copyHash"), "", async () => { try { await navigator.clipboard.writeText(hash); } catch (e) {} }, !hash), tip("copyHashTip")));
+  out.push(h("div", {class: "row"}, btn("ext", t("gh"), "", () => api("/api/open", {what: "github"})), tip("ghTip")));
+  out.push(h("p", {class: "nt"}, t("note3")));
+  out.push(h("div", {class: "row"}, btn("x", t("close"), "sm", async () => { await api("/api/reset", {}); step = 2; await refresh(); }), tip("closeTip")));
+  return out;
+}
+function render() {
+  if (!S) return;
+  const app = document.getElementById("app");
+  const lb = h("button", {class: "lang", type: "button", onclick: () => { lang = lang === "vi" ? "en" : "vi"; localStorage.setItem("dkLang", lang); document.documentElement.lang = lang; render(); }}, lang === "vi" ? "English" : "Tiếng Việt");
+  const body = step === 1 ? [stepsBar(), ...view1()] : step === 3 ? view3() : view2();
+  if (running()) body.splice(1, 0, busyBox());
+  if (step === 1) { const eb = errBox(); if (eb) body.push(eb); }
+  app.replaceChildren(h("div", {class: "top"}, h("h1", {}, t("title")), lb), ...body);
+}
+async function upload(f) {
+  if (!f) return; if (fileBusy) return; fileBusy = true;
+  try { await api("/api/upload?name=" + encodeURIComponent(f.name), f, true); warn = ""; } catch (x) { warn = t("upErr") + x.message; }
+  fileBusy = false; await refresh();
+}
+async function refresh(forced) {
+  const prev = JSON.stringify(S); S = await api("/api/state");
+  const same = prev === JSON.stringify(S) && step !== null;
+  if (step === null) step = (S.job === "ky" && S.status === "done") ? 3 : (S.haveKey ? 2 : 1);
+  if (S.job && S.status === "done") {
+    if (S.job === "tao" || S.job === "nhap") { await api("/api/reset", {}); step = 2; gen = ""; S = await api("/api/state"); }
+    else if (S.job === "ky") { step = 3; }
+    else { const last = (S.lines || []).filter(l => l.startsWith("XONG")).pop() || ""; flash = last.replace(/^XONG: ?/, ""); await api("/api/reset", {}); S = await api("/api/state"); }
+  }
+  if (step === 1 && S.haveKey && !S.job) step = 2;
+  if (!same || forced) render();
+}
+refresh().catch(() => { document.getElementById("app").textContent = "Không nối được với chương trình ký. Mở lại bằng tệp khởi động."; });
+setInterval(() => { if (!document.hidden || true) refresh().catch(() => {}); }, 2000);
+</script>
+</body>
+</html>
