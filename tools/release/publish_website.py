@@ -23,6 +23,9 @@ Không commit, không đẩy: người duyệt xem bản xem trước rồi mớ
 
 Cách dùng:
   python3 tools/release/publish_website.py <thư-mục-bộ-cài> <kho-website> [--notes "ghi chú"] [--date YYYY-MM-DD]
+  python3 tools/release/publish_website.py <thư-mục-bộ-cài> <kho-website> --signed <thư-mục-tra-ve>
+      Bộ cài Windows lấy từ tra-ve đã ký (ky_dhammakey.py); mã băm đăng là mã sau ký trong ma-bam-sau-ky.txt.
+      Chưa ký hoặc khác mã băm thì dừng, không đăng. Nền tảng khác vẫn lấy từ thư mục bộ cài.
 Chỉ đưa những nền tảng có tệp trong thư mục; nền tảng khác giữ nguyên.
 """
 import argparse, datetime, hashlib, json, os, re, shutil, sys
@@ -48,7 +51,19 @@ def size_vi(n):
     return f"{n / 1e6:.1f} MB".replace(".", ",")
 
 
-def find_builds(src):
+def read_signed_digests(path):
+    """Đọc ma-bam-sau-ky.txt (dạng "mã  tên-tệp", do ky_dhammakey.py ghi trong thư mục tra-ve)."""
+    out = {}
+    for line in open(path, encoding="utf-8"):
+        parts = line.split()
+        if len(parts) == 2:
+            out[parts[1]] = parts[0].lower()
+    return out
+
+
+def find_builds(src, signed_digests=None):
+    """signed_digests: mã băm sau khi ký của các bộ cài Windows (từ ma-bam-sau-ky.txt).
+    Khi có, bộ cài Windows PHẢI nằm trong danh sách và trùng mã băm; mã CI không dùng nữa vì ký làm mã đổi."""
     out = {}
     for name in sorted(os.listdir(src)):
         m = PATTERN.match(name)
@@ -59,11 +74,15 @@ def find_builds(src):
             sys.exit(f"Sai đuôi tệp: {name}")
         path = os.path.join(src, name)
         digest = sha256(path)
-        side = path + ".sha256"
-        if os.path.exists(side):
-            want = open(side).read().split()[0].lower()
-            if want != digest:
-                sys.exit(f"Mã băm của {name} không khớp tệp .sha256 đi kèm (tệp hỏng hoặc dựng lại sau khi tính mã)")
+        if plat == "win" and signed_digests is not None:
+            if signed_digests.get(name) != digest:
+                sys.exit(f"{name} chưa ký hoặc không khớp ma-bam-sau-ky.txt. Ký bằng Ky-DhammaKey.bat trước khi đăng.")
+        else:
+            side = path + ".sha256"
+            if os.path.exists(side):
+                want = open(side).read().split()[0].lower()
+                if want != digest:
+                    sys.exit(f"Mã băm của {name} không khớp tệp .sha256 đi kèm (tệp hỏng hoặc dựng lại sau khi tính mã)")
         size = os.path.getsize(path)
         if size > MAX_BYTES:
             sys.exit(f"{name} lớn hơn 25 MiB, Cloudflare Pages không nhận")
@@ -201,8 +220,23 @@ def main():
     ap.add_argument("--date", default=datetime.date.today().isoformat())
     ap.add_argument("--stable", nargs="*", default=[], metavar="KHOÁ", help="các khoá bản hết Beta, ví dụ dhammakey-mac-arm64")
     ap.add_argument("--beta", nargs="*", default=[], metavar="KHOÁ", help="các khoá bản đặt lại là Beta")
+    ap.add_argument("--signed", default=None, metavar="THƯ_MỤC_TRA_VỀ",
+                    help="thư mục tra-ve của ky_dhammakey.py: bộ cài Windows lấy từ đây, phải đã ký và khớp ma-bam-sau-ky.txt")
     a = ap.parse_args()
-    builds = find_builds(a.src)
+    signed = None
+    if a.signed:
+        signed_dir = os.path.abspath(a.signed)
+        digests_path = os.path.join(signed_dir, "ma-bam-sau-ky.txt")
+        if not os.path.exists(digests_path):
+            sys.exit(f"Thiếu {digests_path}: chạy Ky-DhammaKey.bat trước")
+        signed = read_signed_digests(digests_path)
+        # Bộ cài Windows đã ký nằm ở thư mục tra-ve; các nền tảng khác lấy từ thư mục src như cũ.
+        builds = {k: v for k, v in find_builds(a.src).items() if "-win-" not in v["file"]}
+        builds.update({k: v for k, v in find_builds(signed_dir, signed).items() if "-win-" in v["file"]})
+        if not any("-win-" in v["file"] for v in builds.values()):
+            sys.exit("Thư mục tra-ve không có bộ cài Windows đã ký")
+    else:
+        builds = find_builds(a.src)
     if not builds:
         sys.exit("Không thấy bộ cài nào đúng mẫu DhammaKey-x.y.z[.B]-(win|mac|linux)-(x64|arm64).(msi|dmg|tar.gz)")
     copy_files(builds, a.site)
