@@ -9,6 +9,8 @@
   <file alias="logo.png">../platform/windows/res/dhammakey.png</file>
   <!-- Logo DhammaKey 2.0 (chữ có chân, lằn chỉ, khẩu hiệu dưới chữ Dhamma; bộ nhận diện 2.0, 23/11/2026), cao 240 px -->
   <file alias="logo2-light.png">res/logo2-light.png</file>
+  <!-- Bánh xe DhammaWare có vòng chữ (cắt từ logo trong installer), dùng ở Bảng điều khiển và Về -->
+  <file alias="wheel-dhammaware.png">res/wheel-dhammaware.png</file>
   <file alias="logo2-dark.png">res/logo2-dark.png</file>
   <!-- Nhật ký "Có gì mới" ở trang Cập nhật. Mỗi bản mới: thêm mục lên ĐẦU tệp này (lời dễ hiểu cho người dùng)
        và ghi chi tiết kỹ thuật vào CHANGELOG.md. -->

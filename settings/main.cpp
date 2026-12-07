@@ -943,94 +943,30 @@ static QPixmap tinted(const QPixmap& src, const QColor& c) {
     return out;
 }
 
-// Bánh xe DhammaWare nổi (emboss) ở cửa sổ "Về chúng tôi".
-// Bản 0.3.15 (người dùng yêu cầu): xoay chậm liên tục (một vòng 24 giây) và thỉnh thoảng loé sáng
-// (khoảng 8–12 giây một lần, mỗi lần ~0,7 giây: bánh xe sáng lên, quầng cam mờ toả ra).
-// Bản 0.3.16: luôn quay (người dùng muốn quay; bản 0.3.15 đứng yên trên máy tắt "Animation effects"),
-// đồng hồ và bộ đếm chạy ngay từ lúc tạo, không chờ showEvent.
-// Bản 0.3.18 (làm lại thay đổi của 0.3.17): bánh xe ở chân cột trái Bảng điều khiển cũng xoay và loé sáng —
-// EmbossWheel(44, false, 6): không nổi (chỉ quay + loé), lề 6 px cho quầng sáng.
+// Bánh xe DhammaWare có vòng chữ (Sư chọn 07/12/2026), dùng ở chân cột trái Bảng điều khiển
+// và cửa sổ Về. Đứng yên: không timer, không hoạt ảnh (Sư quyết 07/12/2026).
+// Ảnh cắt từ logo DhammaWare trong installer/macos/pkg/resources (res/wheel-dhammaware.png).
 class EmbossWheel : public QWidget {
 public:
     explicit EmbossWheel(int size, bool emboss = true, int pad = 10, QWidget* parent = nullptr)
-        : QWidget(parent), size_(size), emboss_(emboss), pad_(pad) {
+        : QWidget(parent), size_(size), pad_(pad) {
+        Q_UNUSED(emboss);
         setFixedSize(size + 2 * pad_, size + 2 * pad_);
-        // Bánh xe đứng yên (Sư quyết 07/12/2026): không còn timer, không vẽ lại khi nhàn rỗi.
-        // Quay và loé đã bỏ; tiến trình không đánh thức định kỳ nữa.
-        animate_ = false;
+        img_.load(QStringLiteral(":/wheel-dhammaware.png"));
     }
-    // Đổi skin: vẽ lại hình (màu bóng nổi theo skin)
-    void refresh() { base_ = QPixmap(); update(); }
+    // Đổi skin: không cần vẽ lại theo màu nền, ảnh có sẵn màu cam DhammaWare
+    void refresh() { update(); }
 protected:
     void paintEvent(QPaintEvent*) override {
+        if (img_.isNull()) return;
         QPainter p(this);
-        p.setRenderHint(QPainter::Antialiasing);
         p.setRenderHint(QPainter::SmoothPixmapTransform);
-        ensurePixmaps();
-        const qint64 ms = clock_.isValid() ? clock_.elapsed() : 0;
-        const qreal angle = animate_ ? std::fmod(ms * 360.0 / kTurnMs, 360.0) : 0.0;
-
-        // Độ loé 0..1: lên rồi xuống theo nửa hình sin
-        qreal f = 0;
-        if (animate_) {
-            if (ms >= nextFlash_ + kFlashMs) {             // hết lần loé này → hẹn lần sau, lệch ngẫu nhiên cho tự nhiên
-                nextFlash_ = ms + 8000 + QRandomGenerator::global()->bounded(4000);
-            } else if (ms >= nextFlash_) {
-                f = qSin(M_PI * (ms - nextFlash_) / kFlashMs);
-            }
-        }
-        const QPointF c(width() / 2.0, height() / 2.0);
-        if (f > 0) {                                       // quầng cam phía sau bánh xe
-            QRadialGradient g(c, size_ / 2.0 + pad_);
-            g.setColorAt(0.0, QColor(217, 119, 87, int(150 * f)));
-            g.setColorAt(0.55, QColor(217, 119, 87, int(90 * f)));
-            g.setColorAt(1.0, QColor(217, 119, 87, 0));
-            p.setPen(Qt::NoPen);
-            p.setBrush(g);
-            p.drawEllipse(c, size_ / 2.0 + pad_, size_ / 2.0 + pad_);
-        }
-        // Bóng và chỗ sáng đứng yên (ánh sáng từ trên-trái), chỉ bánh xe quay
-        if (emboss_) {
-            const qreal d = qMax<qreal>(1.5, size_ / 40.0);    // độ nổi
-            drawTurned(p, lo_, c + QPointF(d, d), angle);
-            drawTurned(p, hi_, c - QPointF(d, d), angle);
-        }
-        drawTurned(p, base_, c, angle);
-        if (f > 0) {                                       // ánh sáng phủ lên bánh xe
-            p.setOpacity(0.55 * f);
-            drawTurned(p, glow_, c, angle);
-            p.setOpacity(1.0);
-        }
+        p.drawImage(QRectF(pad_, pad_, size_, size_), img_);
     }
 private:
-    static const int kTurnMs = 24000;    // một vòng 24 giây
-    static const int kFlashMs = 700;     // một lần loé
-
-    void ensurePixmaps() {
-        const qreal dpr = devicePixelRatioF();
-        if (!base_.isNull() && qFuzzyCompare(dpr, dpr_)) return;
-        dpr_ = dpr;
-        base_ = wheelPixmap(size_, dpr, g_theme);
-        EmbossColors ec = embossColors(g_theme);
-        hi_ = tinted(base_, ec.hi);
-        lo_ = tinted(base_, ec.lo);
-        glow_ = tinted(base_, QColor(255, 236, 224));
-    }
-    void drawTurned(QPainter& p, const QPixmap& pm, const QPointF& center, qreal angle) {
-        p.save();
-        p.translate(center);
-        p.rotate(angle);
-        p.drawPixmap(QPointF(-size_ / 2.0, -size_ / 2.0), pm);
-        p.restore();
-    }
     int size_;
-    bool emboss_ = true;
-    int pad_ = 10;                       // chỗ cho bóng và quầng sáng
-    bool animate_ = false;
-    QElapsedTimer clock_;
-    qint64 nextFlash_ = 0;
-    qreal dpr_ = 0;
-    QPixmap base_, hi_, lo_, glow_;
+    int pad_ = 10;
+    QImage img_;
 };
 
 // Logo DhammaKey 2.0 ở đầu cột trái (rộng ≈ 182 px): dùng chung mọi nền tảng,
