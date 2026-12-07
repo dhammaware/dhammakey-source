@@ -250,7 +250,7 @@ static Theme g_theme = makeTheme(0);
     "Sanskrit, Burmese (Myanmar), Thai, Chinese, Korean, Japanese, and Han-Nom, along with the traditional input methods of each country. " \
     "DhammaKey is designed to respect local standards, helping users work in line with the habits and input conventions of each language.</p>"
 #define DK_ABOUT_EN_VERSION "DhammaKey™ · Version %1 · dāna"
-#define DK_ABOUT_EN_LEGAL "DhammaKey™, DhammaPāṭha™, DhammaSadda™ and DhammaWare™ belong to DhammaWare.<br>Copyright © %1 %2"
+#define DK_ABOUT_EN_LEGAL "Copyright © %1 %2"
 
 // Màu slogan theo bộ nhận diện 1.5 (mẫu A): cùng màu chữ "Key" — tím nhạt #8C5A7C trên nền sáng,
 // tím sương #D9C3D2 trên nền tối
@@ -881,10 +881,11 @@ static QPixmap logoPixmap(int size, qreal dpr) {
     return pm;
 }
 
-// Logo DhammaKey 2.0 (bộ nhận diện 2.0, 23/11/2026): chữ có chân, lằn chỉ và khẩu hiệu dưới chữ "Dhamma".
-// Ảnh cao 240 px, bản sáng và bản tối; chỉ đặt chiều cao, thu nhỏ mịn theo tỉ lệ màn hình.
+// Logo DhammaWare có bánh xe Pháp và chữ DhammaWare.ORG (Sư chọn 07/12/2026: thay logo DhammaKey ở mọi
+// nơi xuất hiện trong Bảng điều khiển và cửa sổ Về). Ảnh ngang, bản sáng và bản tối; chỉ đặt chiều cao,
+// thu nhỏ mịn theo tỉ lệ màn hình.
 static QPixmap logo2Pixmap(int height, qreal dpr, bool dark) {
-    QPixmap src(dark ? QStringLiteral(":/logo2-dark.png") : QStringLiteral(":/logo2-light.png"));
+    QPixmap src(dark ? QStringLiteral(":/dhammaware-lockup-dark.png") : QStringLiteral(":/dhammaware-lockup.png"));
     if (src.isNull()) return QPixmap();
     QPixmap pm = src.scaledToHeight(qRound(height * dpr), Qt::SmoothTransformation);
     pm.setDevicePixelRatio(dpr);
@@ -943,108 +944,30 @@ static QPixmap tinted(const QPixmap& src, const QColor& c) {
     return out;
 }
 
-// Bánh xe DhammaWare nổi (emboss) ở cửa sổ "Về chúng tôi".
-// Bản 0.3.15 (người dùng yêu cầu): xoay chậm liên tục (một vòng 24 giây) và thỉnh thoảng loé sáng
-// (khoảng 8–12 giây một lần, mỗi lần ~0,7 giây: bánh xe sáng lên, quầng cam mờ toả ra).
-// Bản 0.3.16: luôn quay (người dùng muốn quay; bản 0.3.15 đứng yên trên máy tắt "Animation effects"),
-// đồng hồ và bộ đếm chạy ngay từ lúc tạo, không chờ showEvent.
-// Bản 0.3.18 (làm lại thay đổi của 0.3.17): bánh xe ở chân cột trái Bảng điều khiển cũng xoay và loé sáng —
-// EmbossWheel(44, false, 6): không nổi (chỉ quay + loé), lề 6 px cho quầng sáng.
+// Bánh xe DhammaWare có vòng chữ (Sư chọn 07/12/2026), dùng ở chân cột trái Bảng điều khiển
+// và cửa sổ Về. Đứng yên: không timer, không hoạt ảnh (Sư quyết 07/12/2026).
+// Ảnh cắt từ logo DhammaWare trong installer/macos/pkg/resources (res/wheel-dhammaware.png).
 class EmbossWheel : public QWidget {
 public:
     explicit EmbossWheel(int size, bool emboss = true, int pad = 10, QWidget* parent = nullptr)
-        : QWidget(parent), size_(size), emboss_(emboss), pad_(pad) {
+        : QWidget(parent), size_(size), pad_(pad) {
+        Q_UNUSED(emboss);
         setFixedSize(size + 2 * pad_, size + 2 * pad_);
-        animate_ = true;
-        timer_ = new QTimer(this);
-        timer_->setTimerType(Qt::PreciseTimer);
-        timer_->setInterval(33);                           // ~30 hình/giây là đủ mượt cho vòng quay chậm
-        connect(timer_, &QTimer::timeout, this, [this] { update(); });
-        nextFlash_ = 2500;                                 // lần loé đầu: sau khi mở ~2,5 giây
-        clock_.start();
-        timer_->start();
+        img_.load(QStringLiteral(":/wheel-dhammaware.png"));
     }
-    // Đổi skin: vẽ lại hình (màu bóng nổi theo skin)
-    void refresh() { base_ = QPixmap(); update(); }
+    // Đổi skin: không cần vẽ lại theo màu nền, ảnh có sẵn màu cam DhammaWare
+    void refresh() { update(); }
 protected:
-    void showEvent(QShowEvent* e) override {
-        if (timer_ && !timer_->isActive()) timer_->start();
-        QWidget::showEvent(e);
-    }
-    void hideEvent(QHideEvent* e) override {
-        if (timer_) timer_->stop();
-        QWidget::hideEvent(e);
-    }
     void paintEvent(QPaintEvent*) override {
+        if (img_.isNull()) return;
         QPainter p(this);
-        p.setRenderHint(QPainter::Antialiasing);
         p.setRenderHint(QPainter::SmoothPixmapTransform);
-        ensurePixmaps();
-        const qint64 ms = clock_.isValid() ? clock_.elapsed() : 0;
-        const qreal angle = animate_ ? std::fmod(ms * 360.0 / kTurnMs, 360.0) : 0.0;
-
-        // Độ loé 0..1: lên rồi xuống theo nửa hình sin
-        qreal f = 0;
-        if (animate_) {
-            if (ms >= nextFlash_ + kFlashMs) {             // hết lần loé này → hẹn lần sau, lệch ngẫu nhiên cho tự nhiên
-                nextFlash_ = ms + 8000 + QRandomGenerator::global()->bounded(4000);
-            } else if (ms >= nextFlash_) {
-                f = qSin(M_PI * (ms - nextFlash_) / kFlashMs);
-            }
-        }
-        const QPointF c(width() / 2.0, height() / 2.0);
-        if (f > 0) {                                       // quầng cam phía sau bánh xe
-            QRadialGradient g(c, size_ / 2.0 + pad_);
-            g.setColorAt(0.0, QColor(217, 119, 87, int(150 * f)));
-            g.setColorAt(0.55, QColor(217, 119, 87, int(90 * f)));
-            g.setColorAt(1.0, QColor(217, 119, 87, 0));
-            p.setPen(Qt::NoPen);
-            p.setBrush(g);
-            p.drawEllipse(c, size_ / 2.0 + pad_, size_ / 2.0 + pad_);
-        }
-        // Bóng và chỗ sáng đứng yên (ánh sáng từ trên-trái), chỉ bánh xe quay
-        if (emboss_) {
-            const qreal d = qMax<qreal>(1.5, size_ / 40.0);    // độ nổi
-            drawTurned(p, lo_, c + QPointF(d, d), angle);
-            drawTurned(p, hi_, c - QPointF(d, d), angle);
-        }
-        drawTurned(p, base_, c, angle);
-        if (f > 0) {                                       // ánh sáng phủ lên bánh xe
-            p.setOpacity(0.55 * f);
-            drawTurned(p, glow_, c, angle);
-            p.setOpacity(1.0);
-        }
+        p.drawImage(QRectF(pad_, pad_, size_, size_), img_);
     }
 private:
-    static const int kTurnMs = 24000;    // một vòng 24 giây
-    static const int kFlashMs = 700;     // một lần loé
-
-    void ensurePixmaps() {
-        const qreal dpr = devicePixelRatioF();
-        if (!base_.isNull() && qFuzzyCompare(dpr, dpr_)) return;
-        dpr_ = dpr;
-        base_ = wheelPixmap(size_, dpr, g_theme);
-        EmbossColors ec = embossColors(g_theme);
-        hi_ = tinted(base_, ec.hi);
-        lo_ = tinted(base_, ec.lo);
-        glow_ = tinted(base_, QColor(255, 236, 224));
-    }
-    void drawTurned(QPainter& p, const QPixmap& pm, const QPointF& center, qreal angle) {
-        p.save();
-        p.translate(center);
-        p.rotate(angle);
-        p.drawPixmap(QPointF(-size_ / 2.0, -size_ / 2.0), pm);
-        p.restore();
-    }
     int size_;
-    bool emboss_ = true;
-    int pad_ = 10;                       // chỗ cho bóng và quầng sáng
-    bool animate_ = false;
-    QTimer* timer_ = nullptr;
-    QElapsedTimer clock_;
-    qint64 nextFlash_ = 0;
-    qreal dpr_ = 0;
-    QPixmap base_, hi_, lo_, glow_;
+    int pad_ = 10;
+    QImage img_;
 };
 
 // Logo DhammaKey 2.0 ở đầu cột trái (rộng ≈ 182 px): dùng chung mọi nền tảng,
@@ -1672,10 +1595,35 @@ private:
         about->setWordWrap(true);
         v->addWidget(about);
         v->addStretch(1);
+        // Dò bộ gõ khác mỗi 3 giây (Windows: liệt kê tiến trình; macOS: nguồn nhập + ứng dụng chạy).
+        // Chỉ dò khi cửa sổ đang hiện và đang mở đúng trang này (syncConflictTimer); đóng hoặc chuyển trang thì dừng.
         refreshConflict();
-        QTimer* timer = new QTimer(this);
-        connect(timer, &QTimer::timeout, this, &SettingsWindow::refreshConflict);
-        timer->start(3000);
+        conflictTimer_ = new QTimer(this);
+        conflictTimer_->setInterval(3000);
+        connect(conflictTimer_, &QTimer::timeout, this, &SettingsWindow::refreshConflict);
+        connect(stack_, &QStackedWidget::currentChanged, this, [this](int) { syncConflictTimer(); });
+    }
+
+    void showEvent(QShowEvent* e) override {
+        QWidget::showEvent(e);
+        syncConflictTimer();
+    }
+    void hideEvent(QHideEvent* e) override {
+        QWidget::hideEvent(e);
+        syncConflictTimer();
+    }
+    // Bật/tắt timer dò xung đột theo việc cửa sổ có hiện và trang Xung đột có đang mở không
+    void syncConflictTimer() {
+        if (!conflictTimer_ || !conflictLabel_ || !stack_) return;
+        QWidget* page = conflictLabel_;
+        while (page && page->parentWidget() != stack_) page = page->parentWidget();
+        const bool on = isVisible() && page && stack_->currentWidget() == page;
+        if (on && !conflictTimer_->isActive()) {
+            refreshConflict();
+            conflictTimer_->start();
+        } else if (!on) {
+            conflictTimer_->stop();
+        }
     }
 
     // --- Trang 5: Giao diện ---
@@ -2170,6 +2118,7 @@ private:
     QStackedWidget* stack_ = nullptr;
     QLabel* conflictLabel_ = nullptr;
     QPushButton* conflictBtn_ = nullptr;
+    QTimer* conflictTimer_ = nullptr;
     QLabel* restoreLabel_ = nullptr;
     QPushButton* restoreBtn_ = nullptr;
     QWidget* restoreCard_ = nullptr;
@@ -2279,7 +2228,7 @@ public:
         v->setContentsMargins(32, 28, 32, 26);
         v->setSpacing(0);
 
-        // Đầu cửa sổ: logo DhammaKey 2.0 kèm khẩu hiệu.
+        // Đầu cửa sổ: logo DhammaWare (bánh xe có chữ và DhammaWare.ORG), Sư chọn 07/12/2026.
         // Chữ "Về DhammaKey™" nằm ở thanh tên cửa sổ.
         QLabel* headLogo = new QLabel;
         headLogo->setPixmap(logo2Pixmap(52, devicePixelRatioF(), t.dark));
@@ -2323,7 +2272,7 @@ public:
         v->addWidget(ver, 0, Qt::AlignHCenter);
         v->addSpacing(10);
         // Bản quyền và nhãn hiệu (chốt 14/11/2026): © cho mã và hình; ™ cho hai tên (chưa đăng ký nên không dùng ®)
-        QLabel* legal = new QLabel((uiEnglish() ? QStringLiteral(DK_ABOUT_EN_LEGAL) : QStringLiteral("DhammaKey™, DhammaPāṭha™, DhammaSadda™ và DhammaWare™ thuộc về DhammaWare.<br>Copyright © %1 %2"))
+        QLabel* legal = new QLabel((uiEnglish() ? QStringLiteral(DK_ABOUT_EN_LEGAL) : QStringLiteral("Copyright © %1 %2"))
                                        .arg(QStringLiteral(DK_COPYRIGHT_YEAR), QStringLiteral(DK_COPYRIGHT_HOLDER)));
         legal->setObjectName("aboutLegal");
         legal->setAlignment(Qt::AlignHCenter);
@@ -2429,8 +2378,30 @@ static int runAbout(int argc, char* argv[]) {
     QApplication app(argc, argv);
     app.setStyle("Fusion");
     g_theme = makeTheme(store::get(L"Skin", 0));
+#ifndef _WIN32
+    // macOS/Linux: chỉ một cửa sổ Về. Lần mở thứ hai nhắn cho bản đang chạy hiện lên rồi thoát
+    // (như Bảng điều khiển; Windows đã làm bằng mutex ở trên).
+    const QString aboutSock = QStringLiteral("dhammakey-about-%1").arg(QString::fromLocal8Bit(qgetenv("USER")));
+    {
+        QLocalSocket probe;
+        probe.connectToServer(aboutSock);
+        if (probe.waitForConnected(400)) {
+            probe.write("show"); probe.waitForBytesWritten(400);
+            return 0;
+        }
+    }
+    QLocalServer::removeServer(aboutSock);   // ổ cắm mồ côi của lần chạy trước
+    QLocalServer aboutServer;
+    aboutServer.listen(aboutSock);
+#endif
     AboutWindow w;
     w.show();
+#ifndef _WIN32
+    QObject::connect(&aboutServer, &QLocalServer::newConnection, &w, [&aboutServer, &w] {
+        while (QLocalSocket* c = aboutServer.nextPendingConnection()) c->deleteLater();
+        w.show(); w.raise(); w.activateWindow();
+    });
+#endif
     return app.exec();
 }
 
