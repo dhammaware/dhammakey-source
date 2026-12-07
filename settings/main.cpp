@@ -250,7 +250,7 @@ static Theme g_theme = makeTheme(0);
     "Sanskrit, Burmese (Myanmar), Thai, Chinese, Korean, Japanese, and Han-Nom, along with the traditional input methods of each country. " \
     "DhammaKey is designed to respect local standards, helping users work in line with the habits and input conventions of each language.</p>"
 #define DK_ABOUT_EN_VERSION "DhammaKey™ · Version %1 · dāna"
-#define DK_ABOUT_EN_LEGAL "DhammaKey™, DhammaPāṭha™, DhammaSadda™ and DhammaWare™ belong to DhammaWare.<br>Copyright © %1 %2"
+#define DK_ABOUT_EN_LEGAL "Copyright © %1 %2"
 
 // Màu slogan theo bộ nhận diện 1.5 (mẫu A): cùng màu chữ "Key" — tím nhạt #8C5A7C trên nền sáng,
 // tím sương #D9C3D2 trên nền tối
@@ -2335,7 +2335,7 @@ public:
         v->addWidget(ver, 0, Qt::AlignHCenter);
         v->addSpacing(10);
         // Bản quyền và nhãn hiệu (chốt 14/11/2026): © cho mã và hình; ™ cho hai tên (chưa đăng ký nên không dùng ®)
-        QLabel* legal = new QLabel((uiEnglish() ? QStringLiteral(DK_ABOUT_EN_LEGAL) : QStringLiteral("DhammaKey™, DhammaPāṭha™, DhammaSadda™ và DhammaWare™ thuộc về DhammaWare.<br>Copyright © %1 %2"))
+        QLabel* legal = new QLabel((uiEnglish() ? QStringLiteral(DK_ABOUT_EN_LEGAL) : QStringLiteral("Copyright © %1 %2"))
                                        .arg(QStringLiteral(DK_COPYRIGHT_YEAR), QStringLiteral(DK_COPYRIGHT_HOLDER)));
         legal->setObjectName("aboutLegal");
         legal->setAlignment(Qt::AlignHCenter);
