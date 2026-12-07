@@ -10,7 +10,7 @@ Dành cho người giữ khoá phát hành (Tổng Biên tập). Khoá do chính
 Lần đầu chưa có khoá: công cụ hỏi đặt mật khẩu rồi tự tạo khoá và chứng thư (RSA 3072, SHA-256, 10 năm). **Ghi mật khẩu giấy và sao lưu thư mục `.dhammaware-ky` ra USB cất riêng**: mất khoá thì phải tạo khoá mới, dấu vân tay đổi.
 
 ## Cần biết
-- Ký làm **mã băm đổi**. Mã công bố là mã trong `ma-bam-sau-ky.txt`, không phải mã của CI. Công cụ đăng bản (`publish_website.py`) phải lấy tệp đã ký trong `tra-ve`.
+- Ký làm **mã băm đổi**. Mã công bố là mã trong `ma-bam-sau-ky.txt`, không phải mã của CI. Đăng bản: `python3 publish_website.py <thư-mục-bộ-cài> <kho-website> --signed <thư-mục-tra-ve>`. Công cụ từ chối bộ cài Windows chưa ký hoặc không khớp mã băm.
 - Chứng thư tự tạo **không được Windows tin**: Smart App Control vẫn chặn, SmartScreen vẫn cảnh báo. Chữ ký dùng để phát hiện tệp bị sửa và để ứng dụng ghim dấu vân tay khi kiểm bản cập nhật (chưa làm).
 - Không bảo ai nhập chứng thư vào máy.
 - Thấy chữ `DỪNG`: không chạy lại nhiều lần, gửi `tra-ve\nhat-ky.txt` cho Claude.
