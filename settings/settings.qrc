@@ -7,11 +7,11 @@
 <qresource prefix="/">
   <!-- Logo phím ṃ (256 px) cho đầu cột trái của Bảng điều khiển -->
   <file alias="logo.png">../platform/windows/res/dhammakey.png</file>
-  <!-- Logo DhammaKey 2.0 (chữ có chân, lằn chỉ, khẩu hiệu dưới chữ Dhamma; bộ nhận diện 2.0, 23/11/2026), cao 240 px -->
-  <file alias="logo2-light.png">res/logo2-light.png</file>
+  <!-- Logo DhammaWare (bánh xe Pháp có chữ và DhammaWare.ORG), ảnh ngang 651×120; bản sáng và bản tối -->
+  <file alias="dhammaware-lockup.png">res/dhammaware-lockup.png</file>
+  <file alias="dhammaware-lockup-dark.png">res/dhammaware-lockup-dark.png</file>
   <!-- Bánh xe DhammaWare có vòng chữ (cắt từ logo trong installer), dùng ở Bảng điều khiển và Về -->
   <file alias="wheel-dhammaware.png">res/wheel-dhammaware.png</file>
-  <file alias="logo2-dark.png">res/logo2-dark.png</file>
   <!-- Nhật ký "Có gì mới" ở trang Cập nhật. Mỗi bản mới: thêm mục lên ĐẦU tệp này (lời dễ hiểu cho người dùng)
        và ghi chi tiết kỹ thuật vào CHANGELOG.md. -->
   <file alias="whatsnew.md">whatsnew.md</file>

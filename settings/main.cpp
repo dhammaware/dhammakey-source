@@ -881,10 +881,11 @@ static QPixmap logoPixmap(int size, qreal dpr) {
     return pm;
 }
 
-// Logo DhammaKey 2.0 (bộ nhận diện 2.0, 23/11/2026): chữ có chân, lằn chỉ và khẩu hiệu dưới chữ "Dhamma".
-// Ảnh cao 240 px, bản sáng và bản tối; chỉ đặt chiều cao, thu nhỏ mịn theo tỉ lệ màn hình.
+// Logo DhammaWare có bánh xe Pháp và chữ DhammaWare.ORG (Sư chọn 07/12/2026: thay logo DhammaKey ở mọi
+// nơi xuất hiện trong Bảng điều khiển và cửa sổ Về). Ảnh ngang, bản sáng và bản tối; chỉ đặt chiều cao,
+// thu nhỏ mịn theo tỉ lệ màn hình.
 static QPixmap logo2Pixmap(int height, qreal dpr, bool dark) {
-    QPixmap src(dark ? QStringLiteral(":/logo2-dark.png") : QStringLiteral(":/logo2-light.png"));
+    QPixmap src(dark ? QStringLiteral(":/dhammaware-lockup-dark.png") : QStringLiteral(":/dhammaware-lockup.png"));
     if (src.isNull()) return QPixmap();
     QPixmap pm = src.scaledToHeight(qRound(height * dpr), Qt::SmoothTransformation);
     pm.setDevicePixelRatio(dpr);
@@ -2227,7 +2228,7 @@ public:
         v->setContentsMargins(32, 28, 32, 26);
         v->setSpacing(0);
 
-        // Đầu cửa sổ: logo DhammaKey 2.0 kèm khẩu hiệu.
+        // Đầu cửa sổ: logo DhammaWare (bánh xe có chữ và DhammaWare.ORG), Sư chọn 07/12/2026.
         // Chữ "Về DhammaKey™" nằm ở thanh tên cửa sổ.
         QLabel* headLogo = new QLabel;
         headLogo->setPixmap(logo2Pixmap(52, devicePixelRatioF(), t.dark));
