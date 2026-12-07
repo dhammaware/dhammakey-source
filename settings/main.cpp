@@ -955,35 +955,13 @@ public:
     explicit EmbossWheel(int size, bool emboss = true, int pad = 10, QWidget* parent = nullptr)
         : QWidget(parent), size_(size), emboss_(emboss), pad_(pad) {
         setFixedSize(size + 2 * pad_, size + 2 * pad_);
-        animate_ = true;
-        timer_ = new QTimer(this);
-        timer_->setTimerType(Qt::PreciseTimer);
-        // 100 ms (10 hình/giây): vòng 24 giây chỉ quay 15°/giây, 10 hình/giây vẫn mượt.
-        // Bản trước 33 ms (30 lần đánh thức/giây) làm tiến trình Settings tốn CPU khi nhàn rỗi.
-        timer_->setInterval(100);
-        connect(timer_, &QTimer::timeout, this, [this] { update(); });
-        nextFlash_ = 2500;                                 // lần loé đầu: sau khi mở ~2,5 giây
-        clock_.start();
-        // Chỉ quay khi ứng dụng đang active (đang thao tác); chuyển sang app khác thì dừng để CPU gần 0.
-        // Góc quay tính theo đồng hồ nên khi chạy lại không bị lệch.
-        connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState s) {
-            if (!timer_) return;
-            if (s == Qt::ApplicationActive && isVisible()) timer_->start();
-            else timer_->stop();
-        });
-        if (qApp->applicationState() == Qt::ApplicationActive) timer_->start();
+        // Bánh xe đứng yên (Sư quyết 07/12/2026): không còn timer, không vẽ lại khi nhàn rỗi.
+        // Quay và loé đã bỏ; tiến trình không đánh thức định kỳ nữa.
+        animate_ = false;
     }
     // Đổi skin: vẽ lại hình (màu bóng nổi theo skin)
     void refresh() { base_ = QPixmap(); update(); }
 protected:
-    void showEvent(QShowEvent* e) override {
-        if (timer_ && !timer_->isActive() && qApp->applicationState() == Qt::ApplicationActive) timer_->start();
-        QWidget::showEvent(e);
-    }
-    void hideEvent(QHideEvent* e) override {
-        if (timer_) timer_->stop();
-        QWidget::hideEvent(e);
-    }
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
@@ -1049,7 +1027,6 @@ private:
     bool emboss_ = true;
     int pad_ = 10;                       // chỗ cho bóng và quầng sáng
     bool animate_ = false;
-    QTimer* timer_ = nullptr;
     QElapsedTimer clock_;
     qint64 nextFlash_ = 0;
     qreal dpr_ = 0;
