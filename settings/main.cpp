@@ -2464,8 +2464,30 @@ static int runAbout(int argc, char* argv[]) {
     QApplication app(argc, argv);
     app.setStyle("Fusion");
     g_theme = makeTheme(store::get(L"Skin", 0));
+#ifndef _WIN32
+    // macOS/Linux: chỉ một cửa sổ Về. Lần mở thứ hai nhắn cho bản đang chạy hiện lên rồi thoát
+    // (như Bảng điều khiển; Windows đã làm bằng mutex ở trên).
+    const QString aboutSock = QStringLiteral("dhammakey-about-%1").arg(QString::fromLocal8Bit(qgetenv("USER")));
+    {
+        QLocalSocket probe;
+        probe.connectToServer(aboutSock);
+        if (probe.waitForConnected(400)) {
+            probe.write("show"); probe.waitForBytesWritten(400);
+            return 0;
+        }
+    }
+    QLocalServer::removeServer(aboutSock);   // ổ cắm mồ côi của lần chạy trước
+    QLocalServer aboutServer;
+    aboutServer.listen(aboutSock);
+#endif
     AboutWindow w;
     w.show();
+#ifndef _WIN32
+    QObject::connect(&aboutServer, &QLocalServer::newConnection, &w, [&aboutServer, &w] {
+        while (QLocalSocket* c = aboutServer.nextPendingConnection()) c->deleteLater();
+        w.show(); w.raise(); w.activateWindow();
+    });
+#endif
     return app.exec();
 }
 
