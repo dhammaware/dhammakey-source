@@ -958,17 +958,26 @@ public:
         animate_ = true;
         timer_ = new QTimer(this);
         timer_->setTimerType(Qt::PreciseTimer);
-        timer_->setInterval(33);                           // ~30 hình/giây là đủ mượt cho vòng quay chậm
+        // 100 ms (10 hình/giây): vòng 24 giây chỉ quay 15°/giây, 10 hình/giây vẫn mượt.
+        // Bản trước 33 ms (30 lần đánh thức/giây) làm tiến trình Settings tốn CPU khi nhàn rỗi.
+        timer_->setInterval(100);
         connect(timer_, &QTimer::timeout, this, [this] { update(); });
         nextFlash_ = 2500;                                 // lần loé đầu: sau khi mở ~2,5 giây
         clock_.start();
-        timer_->start();
+        // Chỉ quay khi ứng dụng đang active (đang thao tác); chuyển sang app khác thì dừng để CPU gần 0.
+        // Góc quay tính theo đồng hồ nên khi chạy lại không bị lệch.
+        connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState s) {
+            if (!timer_) return;
+            if (s == Qt::ApplicationActive && isVisible()) timer_->start();
+            else timer_->stop();
+        });
+        if (qApp->applicationState() == Qt::ApplicationActive) timer_->start();
     }
     // Đổi skin: vẽ lại hình (màu bóng nổi theo skin)
     void refresh() { base_ = QPixmap(); update(); }
 protected:
     void showEvent(QShowEvent* e) override {
-        if (timer_ && !timer_->isActive()) timer_->start();
+        if (timer_ && !timer_->isActive() && qApp->applicationState() == Qt::ApplicationActive) timer_->start();
         QWidget::showEvent(e);
     }
     void hideEvent(QHideEvent* e) override {
@@ -1672,10 +1681,35 @@ private:
         about->setWordWrap(true);
         v->addWidget(about);
         v->addStretch(1);
+        // Dò bộ gõ khác mỗi 3 giây (Windows: liệt kê tiến trình; macOS: nguồn nhập + ứng dụng chạy).
+        // Chỉ dò khi cửa sổ đang hiện và đang mở đúng trang này (syncConflictTimer); đóng hoặc chuyển trang thì dừng.
         refreshConflict();
-        QTimer* timer = new QTimer(this);
-        connect(timer, &QTimer::timeout, this, &SettingsWindow::refreshConflict);
-        timer->start(3000);
+        conflictTimer_ = new QTimer(this);
+        conflictTimer_->setInterval(3000);
+        connect(conflictTimer_, &QTimer::timeout, this, &SettingsWindow::refreshConflict);
+        connect(stack_, &QStackedWidget::currentChanged, this, [this](int) { syncConflictTimer(); });
+    }
+
+    void showEvent(QShowEvent* e) override {
+        QWidget::showEvent(e);
+        syncConflictTimer();
+    }
+    void hideEvent(QHideEvent* e) override {
+        QWidget::hideEvent(e);
+        syncConflictTimer();
+    }
+    // Bật/tắt timer dò xung đột theo việc cửa sổ có hiện và trang Xung đột có đang mở không
+    void syncConflictTimer() {
+        if (!conflictTimer_ || !conflictLabel_ || !stack_) return;
+        QWidget* page = conflictLabel_;
+        while (page && page->parentWidget() != stack_) page = page->parentWidget();
+        const bool on = isVisible() && page && stack_->currentWidget() == page;
+        if (on && !conflictTimer_->isActive()) {
+            refreshConflict();
+            conflictTimer_->start();
+        } else if (!on) {
+            conflictTimer_->stop();
+        }
     }
 
     // --- Trang 5: Giao diện ---
@@ -2170,6 +2204,7 @@ private:
     QStackedWidget* stack_ = nullptr;
     QLabel* conflictLabel_ = nullptr;
     QPushButton* conflictBtn_ = nullptr;
+    QTimer* conflictTimer_ = nullptr;
     QLabel* restoreLabel_ = nullptr;
     QPushButton* restoreBtn_ = nullptr;
     QWidget* restoreCard_ = nullptr;
