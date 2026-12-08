@@ -241,14 +241,13 @@ static Theme makeTheme(int i) {
 #define DK_SLOGAN "Breaking barriers \u2013 typing beyond"
 #endif
 static Theme g_theme = makeTheme(0);
-// Bản tiếng Anh của lời giới thiệu, bản quyền và dòng phiên bản (đã duyệt 17/11/2026).
-// CHƯA DÙNG: sẽ nối vào khi giao diện Anh–Việt có ở 0.4.0. Giữ đồng bộ với bản tiếng Việt trong AboutWindow.
+// Bản tiếng Anh của lời giới thiệu, bản quyền và dòng phiên bản. Dùng khi giao diện là tiếng Anh. Giữ đồng bộ với bản tiếng Việt trong AboutWindow (duyệt 08/12/2026).
 #define DK_ABOUT_EN_TEXT \
-    "<p><b>DhammaKey™</b> is a free multilingual input method developed by <b>DhammaWare™</b>, aimed at the input needs of " \
-    "scholarship, research, translation, education, Buddhist studies, and the use of international languages across many platforms.</p>" \
-    "<p>The application gradually adds convenient typing for important scripts and languages such as Vietnamese, Pāli, " \
-    "Sanskrit, Burmese (Myanmar), Thai, Chinese, Korean, Japanese, and Han-Nom, along with the traditional input methods of each country. " \
-    "DhammaKey is designed to respect local standards, helping users work in line with the habits and input conventions of each language.</p>"
+    "<p><b>DhammaKey™</b> is an input method for Vietnamese, Pāli and Sanskrit, made for study, research and practice. " \
+    "It types Telex, VNI and VIQR; it types Pāli and Sanskrit with the Velthuis table and academic Unicode letters; " \
+    "and it switches between Vietnamese, English and Pāli.</p>" \
+    "<p>DhammaKey does not replace other Vietnamese input methods. The software is free to use. " \
+    "<b>DhammaWare™</b> develops DhammaKey.</p>"
 #define DK_ABOUT_EN_VERSION "DhammaKey™ · Version %1 · dāna"
 #define DK_ABOUT_EN_LEGAL "Copyright © %1 %2"
 
@@ -2241,14 +2240,12 @@ public:
         QVBoxLayout* pv = new QVBoxLayout(panel);
         pv->setContentsMargins(20, 16, 20, 16);
         QLabel* text = new QLabel(uiEnglish() ? QString::fromUtf8(DK_ABOUT_EN_TEXT) : QStringLiteral(
-            // Lời giới thiệu (người dùng đưa nguyên văn và duyệt ảnh xem trước 14/11/2026, bản 0.3.15; bỏ kệ Pháp Cú)
-            "<p><b>DhammaKey™</b> là bộ gõ đa ngôn ngữ miễn phí được phát triển bởi <b>DhammaWare™</b>, hướng đến "
-            "nhu cầu nhập liệu học thuật, nghiên cứu, dịch thuật, giáo dục, Phật học và sử dụng ngôn ngữ quốc tế "
-            "trên nhiều nền tảng.</p>"
-            "<p>Ứng dụng từng bước hỗ trợ gõ thuận tiện các hệ chữ và ngôn ngữ quan trọng như Tiếng Việt, Pāli, "
-            "Sanskrit, Miến Điện (Myanmar), Thái Lan, Trung Hoa, Hàn Quốc, Nhật Bản, Hán Nôm cùng nhiều kiểu nhập "
-            "liệu truyền thống của từng quốc gia. DhammaKey được thiết kế để tôn trọng chuẩn bản địa, giúp người dùng "
-            "làm việc theo đúng thói quen và quy tắc nhập liệu vốn có của từng ngôn ngữ.</p>"));
+            // Lời giới thiệu ngắn (duyệt 08/12/2026, bản nháp "de-xuat/dhammakey-hien-chuong-gioi-thieu.md" mục 2a)
+            "<p><b>DhammaKey™</b> là bộ gõ tiếng Việt, Pāli và Sanskrit, làm cho việc học, nghiên cứu và thực hành. "
+            "Gõ được Telex, VNI và VIQR; gõ Pāli và Sanskrit bằng bảng Velthuis và ký tự học thuật Unicode; "
+            "chuyển linh hoạt giữa tiếng Việt, tiếng Anh và Pāli.</p>"
+            "<p>DhammaKey không thay thế các bộ gõ tiếng Việt khác. Phần mềm dùng miễn phí. "
+            "<b>DhammaWare™</b> phát triển DhammaKey.</p>"));
         text->setObjectName("aboutText");
         text->setWordWrap(true);
         text->setTextFormat(Qt::RichText);
