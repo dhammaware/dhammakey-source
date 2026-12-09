@@ -204,7 +204,10 @@ def backup(store, password, dest_dir, store_password_check=None):
         raise SignError("kho trống, không có gì để sao lưu")
     plain = json.dumps(bundle, sort_keys=True).encode()
     box = _seal(password, plain, MAGIC)
-    path = os.path.join(dest_dir, "DhammaWare-khoa-%s.dwkey" % time.strftime("%Y-%m-%d"))
+    # tên tệp tự nói rõ: loại việc, ứng dụng, máy, ngày giờ
+    may = {"darwin": "Mac", "win32": "Windows"}.get(sys.platform, "Linux")
+    ten = {"dhammakey": "DhammaKey", "sampajanna": "Sampajanna"}
+    path = os.path.join(dest_dir, "SaoLuu-KhoaKy_%s_%s_%s.dwkey" % ("+".join(ten.get(a, a) for a in bundle), may, time.strftime("%Y-%m-%d-%H%M")))
     _write_private(path, MAGIC + json.dumps(box).encode())
     return path
 

@@ -19,5 +19,17 @@ Thanh trên cùng luôn ghi rõ: Việc · Ứng dụng · Máy. App tự biết
 
 **Việc khác** (chân trang): kiểm chữ ký, xem khoá, khôi phục từ sao lưu khi đổi máy.
 
+## Tên tệp (nhìn tên là biết loại gì)
+| Tệp | Tên | Ví dụ |
+|---|---|---|
+| Thư mục bản vá (từ CI) | `<ứng-dụng>-<hệ>-<chip>` | `dhammakey-mac-arm64` |
+| Bản kê vá (trong thư mục) | `patch-<hệ>-<chip>.json` | `patch-mac-arm64.json` |
+| Chữ ký bản vá | tên bản kê + `.sig`, nằm cạnh | `patch-mac-arm64.json.sig` |
+| Sao lưu khoá | `SaoLuu-KhoaKy_<ứng dụng>_<máy>_<ngày-giờ>.dwkey` | `SaoLuu-KhoaKy_DhammaKey+Sampajanna_Mac_2026-12-09-1430.dwkey` |
+| Khoá trong kho (app tự quản) | `<ứng-dụng>.dwk` | `dhammakey.dwk` |
+| Khoá cũ chưa khoá mật khẩu | `khoa-bi-mat.txt`, `*.secret` | — |
+
+App nhận diện theo **nội dung**, không theo tên; tên chỉ để mắt người đọc hiểu.
+
 ## Thử mã
 `python3 -I tools/release/ky/test_dw_sign.py` và `python3 -I tools/release/ky/test_dw_app.py`.
