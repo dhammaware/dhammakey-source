@@ -144,11 +144,10 @@ function stepSign(){const a=job.app;ensurePw;return[h("h2",{},t("s1")),h("div",{
 function stepDone(){const bad=result.filter(x=>x.error);return[h("h2",{},t("d1")),h("div",{class:"bn g"},"✓ "+t("dOk")),h("div",{class:"hs"},dirPath),big("folder",t("openOut"),()=>act(()=>api("/api/open",{path:dirPath}))),h("p",{},t("dHand")),h("button",{class:"link",type:"button",onclick:()=>{job=null;result=null;dirPath="";items=null;F={};refresh()}},t("another"))]}
 const lk=(k,fn)=>h("div",{class:"row"},h("button",{class:"link",type:"button",onclick:fn},t(k)));
 function patchFlow(){const[names,cur]=patchSteps();const body=[stepKey,stepBackup,stepPick,stepSign,stepDone][cur]();const nav=[];
-  if(cur===2)nav.push(lk("goBack",()=>{job.back=1;refresh()}));
-  if(cur===3)nav.push(lk("goBack",()=>{dirPath="";items=null;F.spw="";refresh()}));
-  if(cur===4)nav.push(lk("goBack",()=>{result=null;F.spw="";refresh()}));
+  const home=()=>{job=null;more=null;result=null;dirPath="";items=null;keypw="";F={};msg=null;refresh()};
+  const back=[home,home,()=>{job.back=1;refresh()},()=>{dirPath="";items=null;F.spw="";refresh()},()=>{result=null;F.spw="";refresh()}][cur];
   if(cur===1||cur===3)nav.push(lk("forgot",()=>act(async()=>{await api("/api/discard-key",{app:job.app});keypw="";F={};job.back=null;job.bakDone=false})));
-  return[ctx(),rail(names,cur),...body,...nav]}
+  return[ctx(),rail(names,cur),h("div",{class:"row"},h("button",{class:"link",type:"button",style:"font-weight:600",onclick:back},t("goBack"))),...body,...nav]}
 // ---- luồng Windows ----
 function winFlow(){const w=S.win;const names=[t("sCert"),t("sWSign"),t("sDone")];if(!w)return[ctx(),h("div",{class:"bn w"},"ky-windows không tải được.")];
   const signed=w.status==="done"&&w.signed;const cur=!w.haveKey?0:signed?2:1;const out=[ctx(),rail(names,cur)];
