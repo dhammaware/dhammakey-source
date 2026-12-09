@@ -19,6 +19,8 @@ h1{margin:0;font:600 20px "Source Serif 4",Georgia,serif;flex:1}p{margin:0;color
 .hs{font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--bg2);border:1px solid var(--bd);border-radius:6px;padding:6px 9px;word-break:break-all}
 button.bt{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);background:var(--bg2);color:var(--tx);border-radius:6px;padding:7px 12px;font:500 13.5px inherit;cursor:pointer}button.bt:hover{border-color:var(--ac)}
 button.pr{background:var(--gr);border-color:var(--grbd);color:#fff}button.sm{padding:4px 9px;font-size:12.5px}button:disabled{opacity:.5;cursor:not-allowed}
+/* Ô mật khẩu: type=text che chấm bằng CSS, để macOS không bật chế độ nhập an toàn làm bộ gõ tiếng Việt ngừng hoạt động */
+.pwf{-webkit-text-security:disc;text-security:disc}
 input,select{border:1px solid var(--bd);border-radius:6px;padding:8px 10px;background:var(--bg);color:var(--tx);font:inherit;width:100%}
 .l{display:flex;gap:6px;align-items:center;font-weight:500;font-size:13px;margin-bottom:4px}.f{display:flex;flex-direction:column}
 .dz{border:1.5px dashed var(--ac);background:var(--soft);border-radius:8px;padding:14px;text-align:center;cursor:pointer}.dz.hot{outline:2px solid var(--ac)}
@@ -99,7 +101,7 @@ async function act(fn){try{msg=null;await fn()}catch(x){msg={e:1,t:x.message}}aw
 const okMsg=s=>{msg={e:0,t:s}};
 function msgBox(){return msg?h("div",{class:"bn "+(msg.e?"e":"g"),role:msg.e?"alert":"status"},h("span",{},(msg.e?t("err")+": ":t("done")+": ")+msg.t),btn("plus",t("close"),"sm",()=>{msg=null;render()})):null}
 const APPS=[["dhammakey","DhammaKey"],["sampajanna","Sampajañña"]];
-function pwField(id,labelKey,tipKey){return h("div",{class:"f"},h("div",{class:"l"},t(labelKey),tip(tipKey)),h("input",{type:"password",autocomplete:"off",value:fields[id]||"",oninput:e=>fields[id]=e.target.value}))}
+function pwField(id,labelKey,tipKey){return h("div",{class:"f"},h("div",{class:"l"},t(labelKey),tip(tipKey)),h("input",{type:"text",class:"pwf",autocomplete:"off",autocapitalize:"off",autocorrect:"off",spellcheck:"false",value:fields[id]||"",oninput:e=>fields[id]=e.target.value}))}
 function genBtn(id){return h("div",{class:"row"},btn("dice",t("gen"),"sm",async()=>{const j=await api("/api/genpw",{});gen=j.password;fields[id]=gen;render()}),gen?h("span",{class:"pw"},gen):null,gen?h("span",{class:"nt"},t("genNote")):null)}
 function keysPane(){
   const out=[h("p",{class:"nt"},t("keysIntro")),h("p",{class:"nt"},t("rule"))];
@@ -150,7 +152,7 @@ function bakPane(){const out=[h("p",{class:"nt"},t("bakIntro"))];
   out.push(h("div",{class:"card"},pwField("tpw","testPw","pwKeyTip"),pwField("tbp","bakPw","pwTip"),h("div",{class:"row"},btn("restore",t("test"),"",()=>act(async()=>{const f=await api("/api/pick-file",{});if(!f.path)return;const r=await api("/api/test-restore",{path:f.path,password:fields.tbp,store_password:fields.tpw});okMsg((r.ok||[]).join(", "))})),tip("testTip"))));
   out.push(h("div",{class:"card"},pwField("rbp","bakPw","pwTip"),h("div",{class:"row"},btn("imp",t("restore"),"",()=>act(async()=>{const f=await api("/api/pick-file",{});if(!f.path)return;const r=await api("/api/restore",{path:f.path,password:fields.rbp});okMsg((r.done||[]).join(", ")||"—")})),tip("restoreTip"))));
   return out}
-function render(){const ae=document.activeElement;if(ae&&ae.tagName==="INPUT"&&ae.type==="password"&&!S)return;
+function render(){const ae=document.activeElement;if(ae&&ae.tagName==="INPUT"&&ae.classList.contains("pwf")&&!S)return;
   const tabs=[["keys","key","tkeys"],["sign","pen","tsign"],["ver","shield","tver"],["win","win","twin"],["bak","usb","tbak"]];
   const panes={keys:keysPane,sign:signPane,ver:verPane,win:winPane,bak:bakPane};
   const app=document.getElementById("app");app.replaceChildren(...[
