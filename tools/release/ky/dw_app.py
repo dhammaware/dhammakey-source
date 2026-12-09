@@ -29,31 +29,45 @@ def kinds_for(path):
     return {"path": path, "name": os.path.basename(path), "kind": k, "desc": d}
 
 
-def find_old(extra=None, depth=2):
-    out, seen = [], set()
-    bases = [os.path.join(HOME, sub) for sub in OLD_DIRS]
+SKIP_DIRS = {"node_modules", ".git", "Library", "AppData", ".Trash", "venv", ".venv", "__pycache__"}
+
+
+def find_old(extra=None, depth=4):
+    """Tìm khoá cũ theo NỘI DUNG: mọi tệp nhỏ (40-200 byte) trong thư mục của Sư, không cần đúng tên.
+    Chỉ nhận khoá bí mật khớp khoá đã công bố (xem dw_sign.detect)."""
+    out, seen, n = [], set(), 0
+    bases = [os.path.join(HOME, sub) for sub in OLD_DIRS] + [HOME]
     if extra:
-        bases.append(extra)
+        bases = [extra]
     for base in bases:
         if not os.path.isdir(base):
             continue
-        dp = 4 if base == extra else depth
+        dp = 6 if base == extra else (1 if base == HOME else depth)
         for d, dirs, names in os.walk(base):
             if d[len(base):].count(os.sep) >= dp:
                 dirs[:] = []
-            dirs[:] = [x for x in dirs if not x.startswith(".") or d == base]
-            for n in names:
-                if n.endswith((".secret", ".public", ".dwkey", ".pfx", ".p12")) or n.startswith(("khoa-bi-mat", "khoa-cong-khai")):
-                    p = os.path.join(d, n)
-                    if p in seen:
-                        continue
-                    seen.add(p)
-                    try:
-                        r = kinds_for(p)
-                    except Exception:
-                        continue
-                    if r["kind"] != "khong-ro":
-                        out.append(r); ALLOWED.add(p)
+            dirs[:] = [x for x in dirs if x not in SKIP_DIRS and (not x.startswith(".") or x == ".dhammaware-ky")]
+            for nm in names:
+                p = os.path.join(d, nm)
+                if p in seen:
+                    continue
+                seen.add(p)
+                try:
+                    sz = os.path.getsize(p)
+                except OSError:
+                    continue
+                named = nm.endswith((".secret", ".public", ".dwkey", ".pfx", ".p12")) or nm.startswith(("khoa-bi-mat", "khoa-cong-khai"))
+                if not named and not 40 <= sz <= 200:
+                    continue
+                n += 1
+                if n > 20000:
+                    return out
+                try:
+                    r = kinds_for(p)
+                except Exception:
+                    continue
+                if r["kind"] in ("khoa-bi-mat", "khoa-la", "khoa-cong-khai", "sao-luu", "chung-thu-windows") or (named and r["kind"] != "khong-ro"):
+                    out.append(r); ALLOWED.add(p)
     return out
 
 

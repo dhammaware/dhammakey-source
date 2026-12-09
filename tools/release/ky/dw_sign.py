@@ -280,11 +280,11 @@ def detect(path):
     if len(raw) == 64:
         return ("chu-ky", "chữ ký Ed25519 của một bản kê")
     if len(raw) == 32:
+        pub = _public_of(raw)
+        for app, k in KNOWN.items():
+            if pub == k:  # nhận theo nội dung, không cần đúng tên tệp
+                return ("khoa-bi-mat", "khoá bí mật của " + app)
         if path.lower().endswith((".secret",)) or os.path.basename(path).startswith("khoa-bi-mat"):
-            pub = _public_of(raw)
-            for app, k in KNOWN.items():
-                if pub == k:
-                    return ("khoa-bi-mat", "khoá bí mật của " + app)
             return ("khoa-la", "khoá bí mật lạ: không khớp khoá đã công bố")
         for app, k in KNOWN.items():
             if t == k:
