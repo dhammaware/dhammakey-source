@@ -216,10 +216,12 @@ def _read_backup(path, password):
     return json.loads(_open(password, json.loads(raw[len(MAGIC):]), MAGIC))
 
 
-def test_restore(path, password, store_password):
+def test_restore(path, password, store_password, apps=None):
     """Mở bản sao lưu, ký thử một dòng với từng khoá, kiểm bằng khoá công khai. Trả danh sách ứng dụng đạt."""
     ok = []
     for app, rec in _read_backup(path, password).items():
+        if apps and app not in apps:
+            continue
         seed = _open(store_password, rec, (app + rec["public"]).encode())
         msg = b"dw-test-restore"
         sig = _ed.Ed25519PrivateKey.from_private_bytes(seed).sign(msg)

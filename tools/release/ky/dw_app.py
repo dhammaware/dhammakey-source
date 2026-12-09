@@ -103,6 +103,23 @@ def folder_report(folder):
     return items
 
 
+BACKUP_MARK = os.path.join(os.path.dirname(STORE), "sao-luu.json")
+
+
+def backup_marks():
+    try:
+        return json.load(open(BACKUP_MARK, encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def status(app):
+    """Trạng thái của một ứng dụng cho wizard: khoá trong kho, khoá cũ tự tìm thấy, đã sao lưu chưa."""
+    keys = D.list_keys(STORE)
+    cands = [f for f in find_old() if f["kind"] == "khoa-bi-mat" and f["desc"].endswith(app)]
+    return {"key": keys.get(app), "candidates": cands, "backup": backup_marks().get(app)}
+
+
 def state():
     keys = D.list_keys(STORE)
     return {"store": STORE, "keys": keys, "platform": sys.platform, "known": D.KNOWN,
@@ -135,6 +152,24 @@ def do(path, b, self_):
         if not pw or len(pw) < 8:
             raise D.SignError("Mật khẩu cần từ 8 ký tự.")
         return {"public": D.generate(b["app"], pw, STORE)}
+    if path == "/api/status":
+        return status(b["app"])
+    if path == "/api/backup-test":
+        # sao lưu rồi thử mở lại ngay; chỉ khi đạt mới ghi dấu "đã sao lưu"
+        d, app = b.get("dest"), b.get("app")
+        if d not in ALLOWED or not os.path.isdir(d):
+            raise D.SignError("chọn nơi lưu bằng nút chọn")
+        if not pw or len(pw) < 8:
+            raise D.SignError("Mật khẩu sao lưu cần từ 8 ký tự.")
+        path_ = D.backup(STORE, pw, d)
+        ok = D.test_restore(path_, pw, b.get("store_password", ""), apps=[app])
+        if app not in ok:
+            os.remove(path_)
+            raise D.SignError("Thử mở lại bản sao lưu không đạt (sai mật khẩu khoá?). Chưa tính là đã sao lưu.")
+        marks = backup_marks(); marks[app] = {"date": time.strftime("%Y-%m-%d %H:%M"), "path": path_}
+        _w = open(BACKUP_MARK, "w", encoding="utf-8"); json.dump(marks, _w); _w.close()
+        ALLOWED.add(path_)
+        return {"path": path_}
     if path == "/api/discard-key":
         # Chỉ bỏ khoá KHÔNG khớp khoá đã công bố; chuyển sang da-bo/ (không xoá hẳn, lấy lại được)
         k = D.list_keys(STORE).get(b.get("app"))
