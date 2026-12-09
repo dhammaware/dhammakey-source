@@ -40,6 +40,7 @@ title:"DhammaWare Ký số",top:"Một app cho mọi khoá ký của DhammaWare.
 tkeys:"Kho khoá",tsign:"Ký bản vá",tver:"Kiểm chữ ký",twin:"Ký bộ cài Windows",tbak:"Sao lưu",
 keysIntro:"Mỗi khoá một việc. Khoá bí mật được mã hoá bằng mật khẩu của Sư, nằm trong thư mục khoá của máy này.",
 kPatch:"chữ ký bản vá",have:"đã có",none:"chưa có",match:"khớp khoá nhúng trong ứng dụng",nomatch:"KHÔNG khớp khoá đã công bố (khoá lạ)",
+createWarn:"Khoá của ứng dụng này đã công bố và nhúng trong mã. Nếu khoá cũ đang ở máy này, bấm Tìm khoá cũ trên máy bên dưới. Chỉ bấm Tạo khoá khi cố ý đổi khoá (phải phát lại bộ cài).",discard:"Bỏ khoá này",discardTip:"Chỉ hiện với khoá KHÔNG khớp khoá đã công bố (khoá lạ, ví dụ khoá vừa tạo nhầm). Chuyển tệp khoá sang thư mục da-bo, không xoá hẳn. Sau đó nhập được khoá cũ.",
 kTip:"Khoá Ed25519 ký bản kê vá. Khoá công khai nằm trong mã ứng dụng; đổi khoá phải phát lại bộ cài.",
 where:"Nơi lưu",open:"Mở thư mục",openTip:"Mở Finder hoặc Explorer đúng chỗ tệp khoá nằm, chọn sẵn tệp, để Sư khỏi đi tìm thư mục ẩn.",
 create:"Tạo khoá",createTip:"Sinh khoá mới ngay trên máy này và mã hoá bằng mật khẩu. Không ghi đè khoá đã có. Nguyên tắc: ký ở đâu thì sinh khoá ở đó.",
@@ -65,6 +66,7 @@ en:{title:"DhammaWare Signer",top:"One app for all DhammaWare signing keys. Runs
 tkeys:"Keys",tsign:"Sign patch",tver:"Verify",twin:"Sign Windows installer",tbak:"Backup",
 keysIntro:"One key, one job. Secret keys are encrypted with your password and stay in this machine's key folder.",
 kPatch:"patch signature",have:"present",none:"not yet",match:"matches the key embedded in the app",nomatch:"does NOT match the published key (unknown key)",
+createWarn:"This app key is already published and embedded in the code. If the old key is on this machine, press Find old keys on this machine below. Press Create key only to replace the key on purpose (needs a new installer).",discard:"Discard this key",discardTip:"Shown only for a key that does NOT match the published key (unknown key, e.g. one made by mistake). Moves the key file to the da-bo folder, not deleted. You can then import the old key.",
 kTip:"Ed25519 key signing patch manifests. Its public key is in the app code; changing it needs a new installer.",
 where:"Stored at",open:"Open folder",openTip:"Opens Finder or Explorer at the key file with it selected, so you need not hunt for the hidden folder.",
 create:"Create key",createTip:"Generates a new key on this machine, encrypted with a password. Never overwrites an existing key. Rule: generate the key where you sign.",
@@ -106,8 +108,9 @@ function keysPane(){
   for(const[id,name]of APPS){const k=S.keys[id];
     out.push(h("div",{class:"card"},h("div",{class:"kr"},svg("key"),h("b",{},name+" · "+t("kPatch")),h("span",{class:"badge"+(k?"":" no")},"Ed25519 · "+(k?t("have"):t("none"))),tip("kTip",true)),
       k?[h("div",{class:"hs"},k.public+" · "+(k.matches_embedded?t("match"):t("nomatch"))),
-         h("div",{class:"row"},h("span",{class:"hs",style:"flex:1"},k.path),btn("folder",t("open"),"sm",()=>act(()=>api("/api/open",{path:k.path}))),tip("openTip",true))]
-        :h("div",{class:"row"},pwField("gpw"+id,"newpw","pwTip"),genBtn("gpw"+id),btn("plus",t("create"),"pr sm",()=>act(async()=>{await api("/api/generate",{app:id,password:fields["gpw"+id]});fields["gpw"+id]="";gen="";okMsg(name)})),tip("createTip",true))))}
+         h("div",{class:"row"},h("span",{class:"hs",style:"flex:1"},k.path),btn("folder",t("open"),"sm",()=>act(()=>api("/api/open",{path:k.path}))),tip("openTip",true)),
+         k.matches_embedded?null:h("div",{class:"row"},btn("plus",t("discard"),"sm",()=>act(async()=>{await api("/api/discard-key",{app:id});okMsg(name)})),tip("discardTip",true))]
+        :h("div",{class:"f"},h("div",{class:"bn w"},h("span",{},t("createWarn"))),h("div",{class:"row"},pwField("gpw"+id,"newpw","pwTip"),genBtn("gpw"+id),btn("plus",t("create"),"pr sm",()=>act(async()=>{await api("/api/generate",{app:id,password:fields["gpw"+id]});fields["gpw"+id]="";gen="";okMsg(name)})),tip("createTip",true)))))}
   out.push(h("div",{class:"card"},h("div",{class:"kr"},svg("win"),h("b",{},"Windows · "+t("winKey")),h("span",{class:"badge"+(S.win&&S.win.haveKey?"":" no")},"RSA 3072 · "+(S.win&&S.win.haveKey?t("have"):t("none"))))));
   if(S.needMigrate.length)out.push(h("div",{class:"bn w"},h("span",{},t("migrateWarn"))));
   out.push(h("div",{class:"row"},btn("search",t("findOld"),"",()=>act(async()=>{found=(await api("/api/find-old",{})).found}),false),tip("findTip"),

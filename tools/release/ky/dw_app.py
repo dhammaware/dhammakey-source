@@ -135,6 +135,16 @@ def do(path, b, self_):
         if not pw or len(pw) < 8:
             raise D.SignError("Mật khẩu cần từ 8 ký tự.")
         return {"public": D.generate(b["app"], pw, STORE)}
+    if path == "/api/discard-key":
+        # Chỉ bỏ khoá KHÔNG khớp khoá đã công bố; chuyển sang da-bo/ (không xoá hẳn, lấy lại được)
+        k = D.list_keys(STORE).get(b.get("app"))
+        if not k:
+            raise D.SignError("không có khoá này")
+        if k["matches_embedded"]:
+            raise D.SignError("khoá này khớp khoá đã công bố, không bỏ")
+        dst = os.path.join(STORE, "da-bo"); os.makedirs(dst, exist_ok=True)
+        os.replace(k["path"], os.path.join(dst, "%s-%s.dwk" % (b["app"], time.strftime("%Y%m%d-%H%M%S"))))
+        return {"ok": True}
     if path == "/api/import":
         if b.get("path") not in ALLOWED:
             raise D.SignError("chọn tệp từ danh sách hoặc bằng nút chọn tệp")

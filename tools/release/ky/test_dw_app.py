@@ -57,6 +57,13 @@ class T_(unittest.TestCase):
         r2, c = call(self.b, "/api/test-restore", {"path": r["path"], "password": "sao-luu-1", "store_password": "mật-khẩu-1"})
         self.assertEqual(c, 400)  # hai khoá có hai mật khẩu khác nhau: thử khôi phục với một mật khẩu kho phải báo lỗi, không coi là đạt
 
+    def test_discard_unknown_key(self):
+        st, _ = call(self.b, "/api/state")
+        if "dhammakey" in st["keys"]:
+            r, c = call(self.b, "/api/discard-key", {"app": "dhammakey"}); self.assertEqual(c, 200)
+            st, _ = call(self.b, "/api/state"); self.assertNotIn("dhammakey", st["keys"])
+        r, c = call(self.b, "/api/discard-key", {"app": "dhammakey"}); self.assertEqual(c, 400)
+
     def test_security(self):
         r, c = call(self.b, "/api/state", tok="sai"); self.assertEqual(c, 403)
         r, c = call(self.b, "/api/state", host="evil.example"); self.assertEqual(c, 403)
