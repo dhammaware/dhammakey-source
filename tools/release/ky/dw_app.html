@@ -119,7 +119,7 @@ function keysPane(){
     found.forEach((f,i)=>{const row=h("div",{class:"card"},h("div",{class:"kr"},h("b",{},f.name),h("span",{class:"nt"},f.desc)),h("div",{class:"hs"},f.path),h("div",{class:"row"},btn("folder",t("open"),"sm",()=>act(()=>api("/api/open",{path:f.path})))));
       if(f.kind==="khoa-bi-mat"||f.kind==="khoa-la"){const app=f.desc.includes("sampajanna")?"sampajanna":f.desc.includes("dhammakey")?"dhammakey":"";
         const sel=h("select",{onchange:e=>mig[i]=e.target.value},APPS.map(([a,n])=>h("option",{value:a,selected:a===(mig[i]||app)},n)));
-        row.append(h("div",{class:"row"},h("span",{class:"nt"},t("forApp")),sel,pwField("mpw"+i,"newpw","pwTip"),btn("imp",t("migrate"),"pr sm",()=>act(async()=>{await api("/api/import",{app:mig[i]||app||"dhammakey",path:f.path,password:fields["mpw"+i]});fields["mpw"+i]="";okMsg(f.name)})),tip("migrateTip",true)))}
+        row.append(h("div",{class:"row"},h("span",{class:"nt"},t("forApp")),sel,pwField("mpw"+i,"newpw","pwTip"),genBtn("mpw"+i),btn("imp",t("migrate"),"pr sm",()=>act(async()=>{await api("/api/import",{app:mig[i]||app||"dhammakey",path:f.path,password:fields["mpw"+i]});fields["mpw"+i]="";okMsg(f.name)})),tip("migrateTip",true)))}
       out.push(row)})}
   return out}
 function signPane(){
