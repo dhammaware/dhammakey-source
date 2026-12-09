@@ -72,6 +72,13 @@ class T_(unittest.TestCase):
         r, c = call(self.b, "/api/backup-test", {"app": "sampajanna", "dest": tempfile.mkdtemp(), "password": "sao-luu-1", "store_password": "x"})
         self.assertIn(c, (400, 404))
 
+    def test_forgot_password_needs_plain_key(self):
+        st, _ = call(self.b, "/api/state")
+        if "sampajanna" in st["keys"] and st["keys"]["sampajanna"]["matches_embedded"]:
+            r, c = call(self.b, "/api/discard-key", {"app": "sampajanna"}); self.assertEqual(c, 400)  # không có forgot: giữ khoá
+            r, c = call(self.b, "/api/discard-key", {"app": "sampajanna", "forgot": True}); self.assertEqual(c, 200)  # còn tệp khoá cũ: cho cất lại
+            st, _ = call(self.b, "/api/state"); self.assertNotIn("sampajanna", st["keys"])
+
     def test_security(self):
         r, c = call(self.b, "/api/state", tok="sai"); self.assertEqual(c, 403)
         r, c = call(self.b, "/api/state", host="evil.example"); self.assertEqual(c, 403)

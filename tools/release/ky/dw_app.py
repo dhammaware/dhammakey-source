@@ -198,7 +198,11 @@ def do(path, b, self_):
         if not k:
             raise D.SignError("không có khoá này")
         if k["matches_embedded"]:
-            raise D.SignError("khoá này khớp khoá đã công bố, không bỏ")
+            # khoá đúng chỉ được bỏ khi quên mật khẩu VÀ còn tệp khoá cũ chưa khoá để cất lại; không thì mất khoá
+            if not b.get("forgot"):
+                raise D.SignError("khoá này khớp khoá đã công bố, không bỏ")
+            if not any(f["kind"] == "khoa-bi-mat" and f["desc"].endswith(b["app"]) for f in find_old()):
+                raise D.SignError("Không còn tệp khoá cũ (chưa khoá mật khẩu) để cất lại, nên không thể đặt mật khẩu mới. Hãy nhớ lại mật khẩu, hoặc khôi phục từ bản sao lưu.")
         dst = os.path.join(STORE, "da-bo"); os.makedirs(dst, exist_ok=True)
         os.replace(k["path"], os.path.join(dst, "%s-%s.dwk" % (b["app"], time.strftime("%Y%m%d-%H%M%S"))))
         return {"ok": True}

@@ -147,7 +147,7 @@ const lk=(k,fn)=>h("div",{class:"row"},h("button",{class:"link",type:"button",on
 function patchFlow(){const[names,cur]=patchSteps();const body=[stepKey,stepBackup,stepPick,stepSign,stepDone][cur]();const nav=[];
   const home=()=>{job=null;more=null;result=null;dirPath="";items=null;keypw="";F={};msg=null;refresh()};
   const back=[home,()=>{job.back=0;refresh()},()=>{job.back=1;refresh()},()=>{dirPath="";items=null;F.spw="";refresh()},()=>{result=null;F.spw="";refresh()}][cur];
-  if(cur===1||cur===3)nav.push(lk("forgot",()=>act(async()=>{await api("/api/discard-key",{app:job.app});keypw="";F={};job.back=null;job.bakDone=false})));
+  if(cur===1||cur===3)nav.push(lk("forgot",()=>act(async()=>{await api("/api/discard-key",{app:job.app,forgot:true});keypw="";F={};job.back=null;job.bakDone=false})));
   return[ctx(),rail(names,cur),h("div",{class:"row"},h("button",{class:"link",type:"button",style:"font-weight:600",onclick:back},t("goBack"))),...body,...nav]}
 // ---- luồng Windows ----
 function winFlow(){const w=S.win;const names=[t("sCert"),t("sWSign"),t("sDone")];if(!w)return[ctx(),h("div",{class:"bn w"},"ky-windows không tải được.")];
