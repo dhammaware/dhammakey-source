@@ -1,0 +1,18 @@
+{
+ "app": "dhammakey",
+ "build": 52,
+ "core": [
+  {
+   "path": "libDhammaKeyCore.dylib",
+   "sha256": "6fa5a7608b86a5e8adaec645e335c2a8829b2da4ac03d5d47f0afe233633975a",
+   "size": 78976
+  }
+ ],
+ "files": [],
+ "issued": "2026-12-09T02:01:02Z",
+ "min_shell": 1,
+ "notes": "",
+ "notes_en": "",
+ "platform": "mac-x64",
+ "version": "0.4.1"
+}
