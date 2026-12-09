@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import dk_patch as _ed  # Ed25519 + sha256_file dùng chung với công cụ dựng bản vá
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.scrypt import Scrypt  # Python của macOS (LibreSSL) không có hashlib.scrypt
 
 MAGIC = b"DWKEY1\n"
 # Khoá công khai đã công bố (nhúng trong ứng dụng). Dùng để chặn nhận nhầm khoá lạ.
@@ -33,7 +34,7 @@ def default_dir():
 def _kdf(password, salt):
     if not password:
         raise SignError("mật khẩu rỗng")
-    return hashlib.scrypt(password.encode("utf-8"), salt=salt, n=2 ** 15, r=8, p=1, dklen=32, maxmem=96 * 1024 * 1024)
+    return Scrypt(salt=salt, length=32, n=2 ** 15, r=8, p=1).derive(password.encode("utf-8"))
 
 
 def _seal(password, plain, aad):

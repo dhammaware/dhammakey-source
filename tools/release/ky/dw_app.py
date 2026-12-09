@@ -280,7 +280,7 @@ class H(http.server.BaseHTTPRequestHandler):
         except D.SignError as e:
             self._json({"error": str(e)}, 400)
         except Exception as e:  # lỗi cục bộ, không ghi mật khẩu hay khoá
-            self._json({"error": "lỗi: " + type(e).__name__}, 500)
+            self._json({"error": "%s: %s" % (type(e).__name__, str(e)[:160])}, 500)
 
 
 def main():
