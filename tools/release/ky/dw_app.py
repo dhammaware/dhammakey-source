@@ -260,6 +260,14 @@ def do(path, b, self_):
         return {"done": D.restore(b["path"], pw, STORE)}
     if path.startswith("/api/win/") and W:
         k = path[9:]
+        if k == "bo":
+            # quên mật khẩu chứng thư tự tạo: chuyển sang da-bo (không xoá) để tạo cái mới; chứng thư này chỉ để phát hiện tệp bị sửa
+            dst = os.path.join(STORE, "da-bo"); os.makedirs(dst, exist_ok=True)
+            st_ = time.strftime("%Y%m%d-%H%M%S")
+            for f_ in (W.PFX, W.CER):
+                if os.path.exists(f_):
+                    os.replace(f_, os.path.join(dst, "windows-%s-%s" % (st_, os.path.basename(f_))))
+            return {"ok": True}
         if k == "open-out":
             os.makedirs(W.OUT, exist_ok=True); ALLOWED.add(W.OUT); open_folder(W.OUT); return {"ok": True}
         if k in ("tao", "ky", "nhap", "sao-luu", "xuat-cer"):
