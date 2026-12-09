@@ -20,7 +20,7 @@ HOME = os.path.expanduser("~")
 STORE = os.environ.get("DW_KHOA_DIR") or D.default_dir()
 RECV = os.path.join(os.path.dirname(STORE), "nhan")
 MAX_UPLOAD = 64 * 1024 * 1024
-OLD_DIRS = ["DhammaWare-khoa", "Desktop", "Downloads", "Documents", ".dhammaware-ky"]
+OLD_DIRS = ["DhammaWare-khoa", "Desktop", "Downloads", "Documents", ".dhammaware-ky", "Library/Mobile Documents/com~apple~CloudDocs", "OneDrive"]
 ALLOWED = set()  # đường dẫn app đã tự đưa ra hoặc tự nhận; chỉ những đường này mới được đọc
 
 
@@ -29,14 +29,17 @@ def kinds_for(path):
     return {"path": path, "name": os.path.basename(path), "kind": k, "desc": d}
 
 
-def find_old():
+def find_old(extra=None, depth=2):
     out, seen = [], set()
-    for sub in OLD_DIRS:
-        base = os.path.join(HOME, sub)
+    bases = [os.path.join(HOME, sub) for sub in OLD_DIRS]
+    if extra:
+        bases.append(extra)
+    for base in bases:
         if not os.path.isdir(base):
             continue
+        dp = 4 if base == extra else depth
         for d, dirs, names in os.walk(base):
-            if d[len(base):].count(os.sep) >= 2:
+            if d[len(base):].count(os.sep) >= dp:
                 dirs[:] = []
             dirs[:] = [x for x in dirs if not x.startswith(".") or d == base]
             for n in names:
@@ -132,7 +135,12 @@ def do(path, b, self_):
         a = "23456789abcdefghjkmnpqrstuvwxyz"
         return {"password": "-".join("".join(secrets.choice(a) for _ in range(5)) for _ in range(5))}
     if path == "/api/find-old":
-        return {"found": find_old()}
+        extra = ""
+        if b.get("pick"):
+            extra = W.pick_folder() if W else ""
+            if extra:
+                ALLOWED.add(extra)
+        return {"found": find_old(extra or None), "folder": extra}
     if path == "/api/pick-folder":
         p = W.pick_folder() if W else ""
         if p:
