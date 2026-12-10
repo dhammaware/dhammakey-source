@@ -11,13 +11,13 @@ Bộ gõ tiếng Việt, Pali và Sanskrit. Chạy được từ Windows 7 SP1 �
 | **VIQR** | `vie^.t` → việt |
 | **Pali Velthuis** | `nibbaana` → nibbāna · `sa"ngha` → saṅgha · `~naa.na` → ñāṇa |
 
-### Pali trong lúc gõ tiếng Việt: AltGr (phím Alt bên phải)
+### Pali trong lúc gõ tiếng Việt: Alt (trái hoặc phải)
 
-| AltGr + | a | i | u | m | n | k | j | t | d | l |
+| Alt + | a | i | u | m | n | k | j | t | d | l |
 |---|---|---|---|---|---|---|---|---|---|---|
 | ra chữ | ā | ī | ū | ṃ | ṇ | ṅ | ñ | ṭ | ḍ | ḷ |
 
-Thêm cho Sanskrit: AltGr + s → ṣ, c → ś, r → ṛ, h → ḥ. Giữ Shift để ra chữ hoa (AltGr + Shift + a → Ā).
+Thêm cho Sanskrit: Alt + s → ṣ, c → ś, r → ṛ, h → ḥ. Giữ Shift để ra chữ hoa (Alt + Shift + a → Ā). Alt trái dùng được từ 10/12/2026 (Windows, Linux; macOS vốn nhận cả hai phím Option).
 
 Mỗi chữ có một phím riêng nên gõ được chữ kép như puṇṇa, puñña, satipaṭṭhāna.
 

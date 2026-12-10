@@ -1432,7 +1432,7 @@ private:
         mdot->setCurrentIndex(store::get(L"PaliMDotAbove", 0) ? 1 : 0);
         addRow(body, QStringLiteral("Chữ niggahīta"), QStringLiteral("Cách viết âm mũi niggahīta trong Pāli"), mdot,
                nullptr, QStringLiteral("Niggahīta viết <b>ṃ</b> (chấm dưới, bản VRI) hoặc <b>ṁ</b> (chấm trên, bản PTS). "
-                                       "Chọn một kiểu cho thống nhất; đổi ở đây là đổi cả phím ") + plat("Alt phải", "Option") + QStringLiteral(" + m."));
+                                       "Chọn một kiểu cho thống nhất; đổi ở đây là đổi cả phím ") + plat("Alt", "Option") + QStringLiteral(" + m."));
         addRow(body, QStringLiteral("Chế độ Pāli (Velthuis)"),
                QStringLiteral("aa → ā · .t → ṭ · \"n → ṅ · ~n → ñ"), keycap(plat("Ctrl + Shift + P", "⌃ ⇧ P")), nullptr,
                plat("Bấm <b>Ctrl + Shift + P</b>", "Bấm <b>Control + Shift + P</b>") + QStringLiteral(" để vào/ra chế độ Pāli. Trong chế độ này gõ chữ La-tinh "
@@ -1441,10 +1441,10 @@ private:
 
         // Bảng phím AltGr: 10 chữ Pali + 4 chữ Sanskrit
         body = makeCard(v);
-        addRow(body, plat("Gõ nhanh bằng AltGr (Alt phải) + phím", "Gõ nhanh bằng Option + phím"),
+        addRow(body, plat("Gõ nhanh bằng Alt (trái hoặc phải) + phím", "Gõ nhanh bằng Option + phím"),
                QStringLiteral("Dùng được ngay khi đang gõ tiếng Việt, không cần đổi chế độ"), nullptr, nullptr,
-               plat("Giữ phím <b>Alt bên phải</b> rồi bấm chữ trong bảng. Thêm <b>Shift</b> để ra chữ hoa "
-                    "(Alt phải + Shift + a → Ā). Dùng được cả giữa từ: <b>nibb</b> + Alt phải + <b>a</b> + <b>na</b> → nibbāna.",
+               plat("Giữ phím <b>Alt</b> (bên trái hoặc bên phải) rồi bấm chữ trong bảng. Thêm <b>Shift</b> để ra chữ hoa "
+                    "(Alt + Shift + a → Ā). Dùng được cả giữa từ: <b>nibb</b> + Alt + <b>a</b> + <b>na</b> → nibbāna.",
                     "Giữ phím <b>Option</b> (trái hoặc phải) rồi bấm chữ trong bảng. Thêm <b>Shift</b> để ra chữ hoa "
                     "(Option + Shift + a → Ā). Dùng được cả giữa từ: <b>nibb</b> + Option + <b>a</b> + <b>na</b> → nibbāna."));
         QWidget* gridHost = new QWidget;
