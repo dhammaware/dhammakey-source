@@ -36,6 +36,8 @@ def find_old(extra=None, depth=4):
     """Tìm khoá cũ theo NỘI DUNG: mọi tệp nhỏ (40-200 byte) trong thư mục của Sư, không cần đúng tên.
     Chỉ nhận khoá bí mật khớp khoá đã công bố (xem dw_sign.detect)."""
     out, seen, n = [], set(), 0
+    deadline = time.time() + 25  # thư mục đồng bộ đám mây (OneDrive) đọc từng tệp rất chậm: dừng đúng hạn, không treo
+    find_old.partial = False
     bases = [os.path.join(HOME, sub) for sub in OLD_DIRS] + [HOME]
     if extra:
         bases = [extra]
@@ -48,6 +50,9 @@ def find_old(extra=None, depth=4):
                 dirs[:] = []
             dirs[:] = [x for x in dirs if x not in SKIP_DIRS and (not x.startswith(".") or x == ".dhammaware-ky")]
             for nm in names:
+                if time.time() > deadline:
+                    find_old.partial = True
+                    return out
                 p = os.path.join(d, nm)
                 if p in seen:
                     continue
@@ -87,8 +92,9 @@ def pick_file():
         if sys.platform == "darwin":
             r = subprocess.run(["osascript", "-e", 'tell application "System Events"\nactivate\nset f to choose file\nend tell\nreturn POSIX path of f'], capture_output=True, text=True, timeout=600)
         elif os.name == "nt":
-            ps = "Add-Type -AssemblyName System.Windows.Forms; $d=New-Object System.Windows.Forms.OpenFileDialog; if($d.ShowDialog() -eq 'OK'){[Console]::OutputEncoding=[Text.Encoding]::UTF8; $d.FileName}"
-            r = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps], capture_output=True, text=True, timeout=600)
+            # Cửa sổ chủ TopMost: không có nó, hộp chọn tệp hay nằm SAU trình duyệt, người dùng không thấy mà máy chủ vẫn chờ
+            ps = "Add-Type -AssemblyName System.Windows.Forms; $f=New-Object System.Windows.Forms.Form; $f.TopMost=$true; $f.ShowInTaskbar=$false; $f.Opacity=0; $f.StartPosition='CenterScreen'; $f.Show(); $f.Activate(); $d=New-Object System.Windows.Forms.OpenFileDialog; if($d.ShowDialog($f) -eq 'OK'){[Console]::OutputEncoding=[Text.Encoding]::UTF8; $d.FileName}"
+            r = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
         elif shutil.which("zenity"):
             r = subprocess.run(["zenity", "--file-selection"], capture_output=True, text=True, timeout=600)
         else:
@@ -154,7 +160,8 @@ def do(path, b, self_):
             extra = W.pick_folder() if W else ""
             if extra:
                 ALLOWED.add(extra)
-        return {"found": find_old(extra or None), "folder": extra}
+        found = find_old(extra or None)
+        return {"found": found, "folder": extra, "partial": bool(find_old.partial)}
     if path == "/api/pick-folder":
         p = W.pick_folder() if W else ""
         if p:

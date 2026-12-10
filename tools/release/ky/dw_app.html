@@ -69,7 +69,7 @@ w1:"Chọn bộ cài rồi ký",w1p:"Thả bộ cài .msi hoặc .exe chưa ký 
 more:"Việc khác",moreList:"Kiểm chữ ký · Xem khoá · Khôi phục từ sao lưu",moreTip:"Các việc ít dùng nằm gọn ở đây, không chen vào đường chính.",
 mVer:"Kiểm chữ ký",mKeys:"Xem khoá",mRestore:"Khôi phục từ sao lưu",verP:"Chọn thư mục có bản kê và .sig; app kiểm bằng khoá công khai. Không cần mật khẩu.",verGo:"Chọn thư mục…",valid:"chữ ký ĐÚNG",invalid:"chữ ký SAI",nosig:"chưa có .sig",
 where:"Nơi lưu",open:"Mở thư mục",restoreP:"Dùng khi đổi máy. Chọn tệp .dwkey và gõ mật khẩu sao lưu. Không ghi đè khoá đang có.",restoreGo:"Chọn tệp .dwkey…",rpw:"Mật khẩu sao lưu",
-err:"Lỗi",done:"Xong",close:"Đóng",none:"chưa có",have:"đã có",lost:"Mất kết nối với chương trình. Đóng trang này và mở lại."},
+err:"Lỗi",done:"Xong",close:"Đóng",waiting:"Đang chờ. Nếu có hộp chọn tệp hoặc thư mục, nhìn thanh tác vụ: nó có thể nằm sau cửa sổ trình duyệt.",stopWait:"Bỏ chờ",partial:"Đã dò tới giới hạn thời gian, có thể còn sót. Chọn thư mục chứa khoá để dò kỹ hơn.",none:"chưa có",have:"đã có",lost:"Mất kết nối với chương trình. Đóng trang này và mở lại."},
 en:{title:"DhammaWare Signer",top:"One straight line, one task at a time. The app knows the next step; you just press the green button. Runs on this machine, no network; secret keys never leave it.",
 home:"What do you want to do?",homeP:"Pick one task. The app leads step by step, with no extra steps.",
 gPatch:"1 · Sign update patches",gInst:"2 · Sign installers",oDK:"Sign a DhammaKey patch",oDKd:"Sign the DhammaKey patch manifest (from CI) before Claude publishes it.",oSJ:"Sign a Sampajañña patch",oSJd:"Sign the Sampajañña patch manifest (from CI) before Claude publishes it.",
@@ -95,7 +95,7 @@ w1:"Pick the installer, then sign",w1p:"Drop the unsigned .msi or .exe below (or
 more:"Other tasks",moreList:"Verify signature · View keys · Restore from backup",moreTip:"The rarely used tasks are tucked here, out of the main line.",
 mVer:"Verify signature",mKeys:"View keys",mRestore:"Restore from backup",verP:"Choose a folder with the manifest and .sig; the app checks with the public key. No password needed.",verGo:"Choose folder…",valid:"signature VALID",invalid:"signature INVALID",nosig:"no .sig",
 where:"Stored at",open:"Open folder",restoreP:"For a new machine. Choose the .dwkey file and type the backup password. Never overwrites existing keys.",restoreGo:"Choose .dwkey file…",rpw:"Backup password",
-err:"Error",done:"Done",close:"Close",none:"not yet",have:"present",lost:"Lost connection to the program. Close this page and open it again."}};
+err:"Error",done:"Done",close:"Close",waiting:"Waiting. If a file or folder dialog was opened, check the taskbar: it may be behind the browser window.",stopWait:"Stop waiting",partial:"Search stopped at its time limit, some files may be missed. Pick the folder holding the key to search it fully.",none:"not yet",have:"present",lost:"Lost connection to the program. Close this page and open it again."}};
 let lang=localStorage.getItem("dwLang")||"vi",S=null,job=null,msg=null,more=null,ST=null,F={},items=null,dirPath="",result=null,keypw="",busy=false,vres=null;
 const t=k=>T[lang][k]!==undefined?T[lang][k]:T.vi[k];
 const fmt=(k,...a)=>{let i=0;return t(k).replace(/%s/g,()=>a[i++])};
@@ -107,7 +107,8 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelect
 const big=(ic,label,fn,dis)=>h("button",{class:"big",type:"button",onclick:fn,disabled:!!dis},svg(ic,18),label);
 const sm=(ic,label,fn)=>h("button",{class:"bt sm",type:"button",onclick:fn},svg(ic,14),label);
 async function api(p,body,raw){const o={headers:{"X-Token":TOKEN}};if(body!==undefined){o.method="POST";if(raw){o.body=body}else{o.body=JSON.stringify(body);o.headers["Content-Type"]="application/json"}}const r=await fetch(p,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"lỗi");return j}
-async function act(fn){if(busy)return;busy=true;try{msg=null;await fn()}catch(x){msg={e:1,t:x.message}}busy=false;await refresh()}
+let actId=0;
+async function act(fn){if(busy)return;busy=true;const my=++actId;render();try{msg=null;await fn()}catch(x){if(my===actId)msg={e:1,t:x.message}}if(my===actId){busy=false;await refresh()}}
 const okMsg=s=>{msg={e:0,t:s}};
 const pwBox=(id,labelK,tipK)=>h("div",{class:"f"},h("div",{class:"l"},t(labelK),tip(tipK)),h("input",{type:"text",class:"sec",autocomplete:"off",autocapitalize:"off",spellcheck:"false",value:F[id]||"",oninput:e=>F[id]=e.target.value}));
 let pwBusy={};const looksKey=v=>/^[A-Za-z0-9+\/=]{40,48}$/.test((v||"").trim());
@@ -116,7 +117,7 @@ async function ensurePw(id){if(!F[id]&&!pwBusy[id]){pwBusy[id]=1;F[id]=(await ap
 function genShow(id,labelK,tipK){return h("div",{class:"f"},h("div",{class:"l"},t(labelK),tip(tipK)),h("div",{class:"pw",style:"text-align:center;font-size:15px"},F[id]||"…"),h("div",{class:"row"},sm("copy",t("copy"),async e=>{try{await navigator.clipboard.writeText(F[id]);e.target.closest("button").lastChild.textContent=t("copied")}catch(x){}})))}
 function rail(names,cur){const r=h("div",{class:"rail"});names.forEach((n,i)=>{r.append(h("span",{class:"dot"+(i<cur?" ok":i===cur?" on":"")},i<cur?"✓":String(i+1)),h("span",{style:i===cur?"color:var(--tx);font-weight:600":""},n));if(i<names.length-1)r.append(h("span",{class:"ln"}))});return r}
 function ctx(){const kids=[h("span",{},t("job")+": ",h("b",{},job.kind==="win"?t("jobWin"):t("jobPatch")))];if(job.app)kids.push(h("span",{},"· "+t("appL")+": ",h("b",{},APPN[job.app])));kids.push(h("span",{},"· "+t("machine")+": ",h("b",{},t("thisMac"))));kids.push(h("button",{class:"back",type:"button",onclick:()=>{job=null;more=null;result=null;dirPath="";items=null;keypw="";F={};msg=null;refresh()}},"← "+t("change")));return h("div",{class:"ctx"},kids)}
-function msgBox(){return msg?h("div",{class:"bn "+(msg.e?"e":"g"),role:msg.e?"alert":"status"},h("span",{},(msg.e?t("err")+": ":t("done")+": ")+msg.t),h("button",{class:"bt sm",type:"button",onclick:()=>{msg=null;render()}},t("close"))):null}
+function msgBox(){if(busy)return h("div",{class:"bn w",role:"status"},h("span",{},t("waiting")),h("button",{class:"bt sm",type:"button",onclick:()=>{busy=false;actId++;render()}},t("stopWait")));return msg?h("div",{class:"bn "+(msg.e?"e":"g"),role:msg.e?"alert":"status"},h("span",{},(msg.e?t("err")+": ":t("done")+": ")+msg.t),h("button",{class:"bt sm",type:"button",onclick:()=>{msg=null;render()}},t("close"))):null}
 function homeScreen(){return[h("h2",{},t("home")),h("p",{},t("homeP")),
   h("div",{class:"f",style:"gap:10px"},[["_","gPatch"],["dhammakey","oDK","oDKd","pen"],["sampajanna","oSJ","oSJd","pen"],["_","gInst"],["win","oWin","oWind","win"]].map(([k,a,b,ic])=>k==="_"?h("h3",{style:"margin:10px 0 0;font-size:14px"},t(a)):h("button",{class:"opt",type:"button",onclick:()=>{job=k==="win"?{kind:"win"}:{kind:"patch",app:k};F={};result=null;dirPath="";items=null;keypw="";more=null;refresh()}},svg(ic,24),h("div",{},h("b",{},t(a)),h("span",{class:"d"},t(b)))))),
   h("p",{style:"font-size:13px"},t("firstNote"))]}
@@ -130,7 +131,7 @@ function stepKey(){const a=job.app,st=ST,out=[];
   if(cand.length){const c=cand[0];ensurePw("kpw");out.push(h("h2",{},t("k1")),h("p",{},t("k1p")),h("div",{class:"card"},h("div",{class:"hs"},c.path),h("div",{class:"nt"},"✓ "+t("matched"))),genShow("kpw","pwGen","pwGenTip"),h("div",{class:"bn w"},t("writeDown")),
     big("key",t("stash"),()=>act(async()=>{await api("/api/import",{app:a,path:c.path,password:F.kpw});keypw=F.kpw;F.kpw=""})));return out}
   const mine=f=>f.kind==="khoa-bi-mat"&&f.desc.endsWith(a);
-  const scan=pick=>act(async()=>{const r=await api("/api/find-old",{pick:!!pick});F.scanned=true;F.found=(r.found||[]).filter(mine)});
+  const scan=pick=>act(async()=>{const r=await api("/api/find-old",{pick:!!pick});F.scanned=true;if(r.partial)msg={e:1,t:t("partial")};F.found=(r.found||[]).filter(mine)});
   out.push(h("h2",{},t("noOld")),h("p",{},t("noOldP")),big("search",t("findOld"),()=>scan(false)));
   if(F.scanned){if(F.found.length)out.push(h("p",{},t("pickOne")),...F.found.map(f=>h("button",{class:"opt",type:"button",onclick:()=>{F.cands=[f];refresh()}},svg("key",24),h("div",{},h("b",{},f.name),h("span",{class:"d hs"},f.path)))));
     else out.push(h("div",{class:"bn w"},t("findNone")),h("div",{class:"row"},h("button",{class:"link",type:"button",onclick:()=>scan(true)},t("findIn"))))}

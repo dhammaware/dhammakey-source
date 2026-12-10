@@ -95,8 +95,8 @@ def pick_folder():
             scr = 'tell application "System Events"\nactivate\nset f to choose folder with prompt "Chọn nơi lưu bản sao lưu khoá"\nend tell\nreturn POSIX path of f'
             r = subprocess.run(["osascript", "-e", scr], capture_output=True, text=True, timeout=600)
         elif os.name == "nt":
-            ps = "Add-Type -AssemblyName System.Windows.Forms; $d=New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description='Chọn nơi lưu bản sao lưu khoá'; if($d.ShowDialog() -eq 'OK'){[Console]::OutputEncoding=[Text.Encoding]::UTF8; $d.SelectedPath}"
-            r = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps], capture_output=True, text=True, timeout=600)
+            ps = "Add-Type -AssemblyName System.Windows.Forms; $f=New-Object System.Windows.Forms.Form; $f.TopMost=$true; $f.ShowInTaskbar=$false; $f.Opacity=0; $f.StartPosition='CenterScreen'; $f.Show(); $f.Activate(); $d=New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description='Chọn thư mục'; if($d.ShowDialog($f) -eq 'OK'){[Console]::OutputEncoding=[Text.Encoding]::UTF8; $d.SelectedPath}"
+            r = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
         elif shutil.which("zenity"):
             r = subprocess.run(["zenity", "--file-selection", "--directory"], capture_output=True, text=True, timeout=600)
         else:
