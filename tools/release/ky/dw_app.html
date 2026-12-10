@@ -8,7 +8,7 @@
 @media(prefers-color-scheme:dark){:root:not([data-t=light]){--bg:#0D1117;--bg2:#151B23;--tx:#E6EDF3;--mu:#9198A1;--bd:#3D444D;--ac:#4493F8;--soft:#121D2F;--gr:#238636;--grbd:#2EA043;--warn:#272115;--warnbd:#9E6A03;--err:#2D1618;--errbd:#F85149;--tip:#E6EDF3;--tiptx:#0D1117}}
 :root[data-t=dark]{--bg:#0D1117;--bg2:#151B23;--tx:#E6EDF3;--mu:#9198A1;--bd:#3D444D;--ac:#4493F8;--soft:#121D2F;--gr:#238636;--grbd:#2EA043;--warn:#272115;--warnbd:#9E6A03;--err:#2D1618;--errbd:#F85149;--tip:#E6EDF3;--tiptx:#0D1117}
 *{box-sizing:border-box}body{margin:0;background:var(--bg2);color:var(--tx);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center;padding:20px 12px}
-.win{width:100%;max-width:640px;background:var(--bg);border:1px solid var(--bd);border-top:3px solid var(--bd);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.win{width:100%;max-width:560px;background:var(--bg);border:1px solid var(--bd);border-top:3px solid var(--bd);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px}
 h1{margin:0;font:600 20px "Source Serif 4",Georgia,serif;flex:1}p{margin:0;color:var(--mu)}
 .top,.row,.kr{display:flex;align-items:center;gap:8px}.row{flex-wrap:wrap}.kr b{flex:1}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
@@ -19,8 +19,6 @@ h1{margin:0;font:600 20px "Source Serif 4",Georgia,serif;flex:1}p{margin:0;color
 .hs{font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--bg2);border:1px solid var(--bd);border-radius:6px;padding:6px 9px;word-break:break-all}
 button.bt{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);background:var(--bg2);color:var(--tx);border-radius:6px;padding:7px 12px;font:500 13.5px inherit;cursor:pointer}button.bt:hover{border-color:var(--ac)}
 button.pr{background:var(--gr);border-color:var(--grbd);color:#fff}button.sm{padding:4px 9px;font-size:12.5px}button:disabled{opacity:.5;cursor:not-allowed}
-/* Ô mật khẩu: type=text che chấm bằng CSS, để macOS không bật chế độ nhập an toàn làm bộ gõ tiếng Việt ngừng hoạt động */
-.pwf{-webkit-text-security:disc;text-security:disc}
 input,select{border:1px solid var(--bd);border-radius:6px;padding:8px 10px;background:var(--bg);color:var(--tx);font:inherit;width:100%}
 .l{display:flex;gap:6px;align-items:center;font-weight:500;font-size:13px;margin-bottom:4px}.f{display:flex;flex-direction:column}
 .dz{border:1.5px dashed var(--ac);background:var(--soft);border-radius:8px;padding:14px;text-align:center;cursor:pointer}.dz.hot{outline:2px solid var(--ac)}
@@ -32,133 +30,148 @@ input,select{border:1px solid var(--bd);border-radius:6px;padding:8px 10px;backg
 .i.left:hover::after,.i.left.pin::after{left:auto;right:22px}
 .nt{font-size:12.5px;color:var(--mu)}.pw{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--warn);border:1px solid var(--warnbd);border-radius:6px;padding:8px 10px;word-break:break-all}
 .lang{border:1px solid var(--bd);background:var(--bg2);color:var(--tx);border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer}
+.big{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--gr);border:1px solid var(--grbd);color:#fff;border-radius:8px;padding:13px 16px;font:600 16px inherit;cursor:pointer;width:100%}.big:disabled{opacity:.5;cursor:not-allowed}
+.ctx{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--soft);border:1px solid var(--ac);border-radius:8px;padding:9px 12px;font-size:14px}.ctx .back{margin-left:auto;font-size:12.5px;color:var(--ac);cursor:pointer;background:none;border:0}
+.rail{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--mu);flex-wrap:wrap}.dot{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--bd);display:inline-flex;align-items:center;justify-content:center;font-size:11px}.dot.on{background:var(--ac);border-color:var(--ac);color:#fff}.dot.ok{background:var(--gr);border-color:var(--gr);color:#fff}.ln{width:14px;height:2px;background:var(--bd)}
+h2{margin:0;font:600 19px "Source Serif 4",Georgia,serif}.opt{display:flex;gap:12px;align-items:center;border:1px solid var(--bd);border-radius:8px;padding:14px;cursor:pointer;background:var(--bg);text-align:left;color:var(--tx);font:inherit;width:100%}.opt:hover{border-color:var(--ac)}.opt b{display:block;font-size:16px}.opt span.d{color:var(--mu);font-size:13px}
+.link{background:none;border:0;color:var(--ac);cursor:pointer;font:inherit;font-size:13px;padding:0;text-align:left}
+.foot{border-top:1px solid var(--bd);padding-top:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+input.sec{-webkit-text-security:disc;text-security:disc}
 </style></head><body><main class="win" id="app" aria-live="polite"></main>
 <script>
 "use strict";
 const TOKEN="__TOKEN__";
-const IC={key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>',pen:'<path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',win:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',usb:'<rect x="8" y="10" width="8" height="11" rx="1.5"/><path d="M10 10V5h4v5M10 14h4"/>',folder:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/>',imp:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',restore:'<path d="M4 12a8 8 0 108-8M4 4v5h5"/>',dice:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/>'};
+const IC={key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>',pen:'<path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',win:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',usb:'<rect x="8" y="10" width="8" height="11" rx="1.5"/><path d="M10 10V5h4v5M10 14h4"/>',folder:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/>',imp:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',back:'<path d="M15 6l-6 6 6 6"/>'};
+const APPN={dhammakey:"DhammaKey",sampajanna:"Sampajañña"};
 const T={vi:{
-title:"DhammaWare Ký số",top:"Một app cho mọi khoá ký của DhammaWare. Chạy trên máy Sư, không nối mạng. Khoá bí mật không rời máy này.",
-tkeys:"Kho khoá",tsign:"Ký bản vá",tver:"Kiểm chữ ký",twin:"Ký bộ cài Windows",tbak:"Sao lưu",
-keysIntro:"Mỗi khoá một việc. Khoá bí mật được mã hoá bằng mật khẩu của Sư, nằm trong thư mục khoá của máy này.",
-kPatch:"chữ ký bản vá",have:"đã có",none:"chưa có",match:"khớp khoá nhúng trong ứng dụng",nomatch:"KHÔNG khớp khoá đã công bố (khoá lạ)",
-kTip:"Khoá Ed25519 ký bản kê vá. Khoá công khai nằm trong mã ứng dụng; đổi khoá phải phát lại bộ cài.",
-where:"Nơi lưu",open:"Mở thư mục",openTip:"Mở Finder hoặc Explorer đúng chỗ tệp khoá nằm, chọn sẵn tệp, để Sư khỏi đi tìm thư mục ẩn.",
-create:"Tạo khoá",createTip:"Sinh khoá mới ngay trên máy này và mã hoá bằng mật khẩu. Không ghi đè khoá đã có. Nguyên tắc: ký ở đâu thì sinh khoá ở đó.",
-findOld:"Tìm khoá cũ trên máy",findTip:"Dò các thư mục thường dùng (DhammaWare-khoa, Desktop, Downloads, Documents) tìm tệp khoá, rồi hiện danh sách kèm nút Mở thư mục.",
-pickFile:"Chọn tệp khoá…",migrate:"Nhập khoá cũ vào kho",migrateTip:"Mã hoá khoá cũ bằng mật khẩu mới rồi cất vào kho. App chỉ nhận khi khoá công khai suy ra khớp khoá đã công bố. Khoá và chữ ký không đổi nên không phải phát lại bộ cài. App không tự xoá tệp cũ.",
-migrateWarn:"Khoá cũ là tệp chữ trơn, không mật khẩu. Nhập vào kho để mã hoá, rồi xoá tệp cũ.",
-newpw:"Mật khẩu của khoá",pwTip:"Từ 8 ký tự. Mã hoá khoá bí mật trong kho. Mất mật khẩu là mất khoá; không ai khôi phục được.",gen:"Sinh mật khẩu ngẫu nhiên",genNote:"Chép mật khẩu này đi cất ngay.",
-foundNone:"Không thấy tệp khoá nào ở các thư mục thường dùng.",forApp:"Dành cho",
-app:"Ký cho ứng dụng nào?",appTip:"Chọn đúng ứng dụng để dùng đúng khoá. App từ chối nếu bản kê ghi ứng dụng khác.",
-pickDir:"Chọn thư mục bản vá chưa ký…",dirTip:"Thư mục có patch-….json và obj/ (từ CI hoặc công cụ dựng). Chữ ký .sig sẽ ghi cạnh bản kê, để công cụ đăng dùng được ngay.",
-checks:"App kiểm trước khi ký",pwKey:"Mật khẩu khoá",pwKeyTip:"Chỉ để mở khoá trong lúc ký. App không lưu mật khẩu, không gửi đi đâu.",
-sign:"Ký và kiểm lại",signTip:"Ký đúng các byte của bản kê rồi kiểm lại chữ ký bằng khoá công khai.",
-signed:"Đã ký",unsigned:"chưa ký",objOk:"Tệp trong obj/ khớp mã băm và kích thước",objBad:"obj/ thiếu hoặc sai",
-verIntro:"Kiểm một bản kê đã ký, không cần mật khẩu. Để chắc bản đưa lên web đúng là bản Sư đã ký.",verGo:"Kiểm chữ ký",valid:"chữ ký ĐÚNG",invalid:"chữ ký SAI",nosig:"chưa có .sig",
-winIntro:"Dùng chứng thư Windows tự tạo (chỉ trên máy Surface). Chứng thư tự tạo KHÔNG giúp Smart App Control tin bộ cài; dùng để phát hiện tệp bị sửa.",
-winKey:"Chứng thư Windows",winNone:"Chưa có khoá Windows trên máy này.",winName:"Tên hiện trên chữ ký",winPw:"Mật khẩu khoá Windows",winCreate:"Tạo khoá Windows",winDrop:"Thả bộ cài .msi hoặc .exe chưa ký vào đây",winSign:"Ký bộ cài",winOut:"Mở thư mục tra-ve",winBusy:"Đang chạy trong cửa sổ Terminal. Nhập mật khẩu ở đó nếu được hỏi.",winRun:"Đã gửi sang Terminal.",
-bakIntro:"Một tệp .dwkey cho mọi khoá, mã hoá bằng mật khẩu riêng, dùng chung Windows và Mac. Chép ra hai nơi; giấy ghi mật khẩu cất riêng.",
-bakGo:"Sao lưu ra thư mục hoặc USB…",bakTip:"Gói mọi khoá của máy này (vẫn đang mã hoá) vào một tệp .dwkey, mã hoá thêm bằng mật khẩu sao lưu.",bakPw:"Mật khẩu sao lưu",
-test:"Thử khôi phục",testTip:"Mở tệp sao lưu, ký thử một dòng với từng khoá và kiểm bằng khoá công khai. Chỉ khi đạt mới coi là đã sao lưu.",testPw:"Mật khẩu kho khoá (để ký thử)",
-restore:"Nhập khoá từ bản sao lưu…",restoreTip:"Dùng khi đổi máy. Không ghi đè khoá đang có.",done:"Xong",err:"Lỗi",close:"Đóng",
-rule:"Nguyên tắc: ký ở đâu thì sinh khoá ở đó. Không chuyển khoá bí mật giữa hai máy; tệp sao lưu chỉ để cất."},
-en:{title:"DhammaWare Signer",top:"One app for all DhammaWare signing keys. Runs on your machine, no network. Secret keys never leave this machine.",
-tkeys:"Keys",tsign:"Sign patch",tver:"Verify",twin:"Sign Windows installer",tbak:"Backup",
-keysIntro:"One key, one job. Secret keys are encrypted with your password and stay in this machine's key folder.",
-kPatch:"patch signature",have:"present",none:"not yet",match:"matches the key embedded in the app",nomatch:"does NOT match the published key (unknown key)",
-kTip:"Ed25519 key signing patch manifests. Its public key is in the app code; changing it needs a new installer.",
-where:"Stored at",open:"Open folder",openTip:"Opens Finder or Explorer at the key file with it selected, so you need not hunt for the hidden folder.",
-create:"Create key",createTip:"Generates a new key on this machine, encrypted with a password. Never overwrites an existing key. Rule: generate the key where you sign.",
-findOld:"Find old keys on this machine",findTip:"Looks in the usual folders (DhammaWare-khoa, Desktop, Downloads, Documents) for key files and lists them with an Open folder button.",
-pickFile:"Choose key file…",migrate:"Import old key into the store",migrateTip:"Encrypts the old key with a new password and stores it. Accepted only when the derived public key matches the published one. The key and signatures do not change, so no new installer. The app does not delete the old file.",
-migrateWarn:"The old key is a plain text file with no password. Import it into the store to encrypt it, then delete the old file.",
-newpw:"Key password",pwTip:"At least 8 characters. Encrypts the secret key in the store. If lost, the key is lost; nobody can recover it.",gen:"Generate a random password",genNote:"Copy this password somewhere safe now.",
-foundNone:"No key files found in the usual folders.",forApp:"For",
-app:"Which app?",appTip:"Pick the right app to use the right key. The app refuses if the manifest names another app.",
-pickDir:"Choose the unsigned patch folder…",dirTip:"A folder with patch-….json and obj/ (from CI or the build tool). The .sig goes next to the manifest so the publish tool can use it.",
-checks:"Checks before signing",pwKey:"Key password",pwKeyTip:"Only to unlock the key while signing. The app never stores or sends it.",
-sign:"Sign and re-verify",signTip:"Signs the exact bytes of the manifest, then re-checks the signature with the public key.",
-signed:"Signed",unsigned:"unsigned",objOk:"Files in obj/ match hash and size",objBad:"obj/ missing or wrong",
-verIntro:"Verify a signed manifest, no password. To confirm what goes on the web is what you signed.",verGo:"Verify",valid:"signature VALID",invalid:"signature INVALID",nosig:"no .sig",
-winIntro:"Uses the self-made Windows certificate (on the Surface only). A self-made certificate does NOT make Smart App Control trust the installer; it detects tampering.",
-winKey:"Windows certificate",winNone:"No Windows key on this machine.",winName:"Name on the signature",winPw:"Windows key password",winCreate:"Create Windows key",winDrop:"Drop the unsigned .msi or .exe here",winSign:"Sign installer",winOut:"Open tra-ve folder",winBusy:"Running in the Terminal window. Type the password there if asked.",winRun:"Sent to Terminal.",
-bakIntro:"One .dwkey file for all keys, encrypted with its own password, shared by Windows and Mac. Copy it to two places; keep the password on paper, apart.",
-bakGo:"Back up to a folder or USB…",bakTip:"Bundles all keys on this machine (still encrypted) into one .dwkey file, encrypted again with the backup password.",bakPw:"Backup password",
-test:"Test restore",testTip:"Opens the backup, signs a test line with each key and checks it with the public key. Only then does it count as backed up.",testPw:"Key store password (for the test)",
-restore:"Import keys from backup…",restoreTip:"For a new machine. Never overwrites existing keys.",done:"Done",err:"Error",close:"Close",
-rule:"Rule: generate the key where you sign. Do not move secret keys between machines; the backup file is only for safekeeping."}};
-let lang=localStorage.getItem("dwLang")||"vi",S=null,tab="keys",msg=null,found=null,mig={},fields={},dirPath="",dirItems=null,vres=null,gen="";
+title:"DhammaWare Ký số",top:"Một đường thẳng, mỗi lúc một việc. App tự biết bước kế tiếp; Sư chỉ bấm nút xanh. Chạy trên máy này, không nối mạng; khoá bí mật không rời máy.",
+home:"Sư muốn làm gì?",homeP:"Chọn một việc. App dẫn từng bước, không có bước thừa.",
+gPatch:"1 · Ký bản vá cập nhật",gInst:"2 · Ký bộ cài",oDK:"Ký bản vá DhammaKey",oDKd:"Ký bản kê vá DhammaKey (từ CI) trước khi Claude đăng lên web.",oSJ:"Ký bản vá Sampajañña",oSJd:"Ký bản kê vá Sampajañña (từ CI) trước khi Claude đăng lên web.",
+oWin:"Ký bộ cài Windows (.msi)",oWind:"Ký bộ cài .msi của DhammaKey hoặc Sampajañña (Mac hoặc Surface; trên Mac cần osslsigncode).",
+firstNote:"Lần đầu với mỗi ứng dụng, app sẽ cất khoá và sao lưu trước, rồi mới ký.",
+job:"Việc",jobPatch:"Ký bản vá",jobWin:"Ký bộ cài Windows",appL:"Ứng dụng",machine:"Máy",thisMac:"máy này",change:"Đổi việc",
+sKey:"Cất khoá",sBak:"Sao lưu",sPick:"Chọn bản vá",sSign:"Kiểm và ký",sDone:"Xong",sCert:"Chứng thư",sFile:"Chọn bộ cài",sWSign:"Ký",
+k1:"Cất khoá vào kho",k1p:"App đã tự tìm thấy khoá cũ trên máy này. Khoá cũ chưa có mật khẩu; Sư đặt một mật khẩu để khoá lại (app đã sinh sẵn).",
+matched:"Khớp khoá đã công bố",pwGen:"Mật khẩu (app đã sinh sẵn)",pwGenTip:"Mật khẩu này khoá khoá ký trong kho. Chép ra giấy. Mỗi lần ký sẽ gõ lại chính mật khẩu này.",
+writeDown:"Chép mật khẩu ra giấy trước khi bấm nút.",copy:"Chép",copied:"Đã chép",stash:"Cất khoá vào kho",
+noOld:"Chưa thấy khoá cũ của ứng dụng này trên máy.",noOldP:"Nếu Sư còn tệp khoá cũ, chọn nó. Nếu chưa từng có khoá thì tạo mới.",pickKey:"Hoặc tự chọn tệp khoá cũ…",findOld:"Tìm khoá cũ trên máy",pickOne:"Bấm vào tệp khoá để chọn:",findNone:"Không thấy khoá của ứng dụng này. App tìm theo nội dung (không cần đúng tên) trong thư mục của Sư, sâu 4 tầng. Khoá cũ là tệp chữ rất nhỏ (44 ký tự), thường tên khoa-bi-mat.txt hoặc có đuôi .secret. Thử Command + Space gõ khoa-bi-mat; thấy thì chuột phải, Hiện trong Finder, rồi bấm Tìm trong thư mục khác và chọn thư mục đó. Nếu khoá được sinh trên máy Surface thì phải tìm bên đó.",findIn:"Tìm trong thư mục khác…",
+newKey:"Tạo khoá mới (đổi khoá)",newKeyWarn:"Khoá của ứng dụng này đã công bố và nhúng trong mã. Tạo khoá mới nghĩa là phải phát lại bộ cài. Chỉ làm khi cố ý.",
+badKey:"Khoá trong kho không khớp khoá đã công bố (khoá lạ).",discard:"Bỏ khoá này",discardTip:"Chuyển tệp khoá sang thư mục da-bo, không xoá hẳn. Sau đó app hỏi lại khoá cũ.",
+b1:"Sao lưu khoá",b1p:"Làm một lần. Chép khoá ra USB hoặc thư mục khác để không mất khi hỏng máy.",bpw:"Mật khẩu sao lưu (app đã sinh sẵn)",bpwTip:"Mật khẩu riêng của tệp sao lưu, khác mật khẩu khoá. Chép ra giấy, cất riêng.",
+bgo:"Chọn nơi lưu và sao lưu",bnote:"Xong app tự thử mở lại bản sao lưu; chỉ khi đạt mới sang bước kế.",goBack:"← Quay lại bước trước",looksKey:"Ô này đang chứa nội dung của tệp khoá bí mật (khoa-bi-mat.txt), không phải mật khẩu. Mật khẩu là dòng dạng xxxxx-xxxxx-xxxxx-xxxxx-xxxxx đã hiện màu vàng ở bước Cất khoá. Quên thì bấm \"Không nhớ mật khẩu khoá?\" ở cuối trang.",keyDone:"Khoá đã cất trong kho, khớp khoá đã công bố.",keyDone2:"Bước này đã xong, không cần làm lại. Muốn đặt mật khẩu khoá khác (hoặc quên mật khẩu cũ), bấm liên kết ở cuối trang để cất lại khoá từ tệp khoá cũ.",goOn:"Tiếp tục",forgot:"Không nhớ mật khẩu khoá? Cất lại khoá với mật khẩu mới",keypwAsk:"Mật khẩu khoá (mật khẩu đã chép ra giấy ở bước Cất khoá)",keypwAskTip:"Mật khẩu Sư đã đặt ở bước cất khoá.",
+p1:"Chọn bản vá",p1p:"Chọn thư mục bản vá chưa ký (từ CI). App tự kiểm đó có đúng của ứng dụng này không.",pgo:"Chọn thư mục bản vá…",
+wrongApp:"Thư mục này là bản vá của %s, không phải %s. Chọn lại, hoặc bấm Đổi việc.",noManifest:"Không thấy bản kê (patch-….json) trong thư mục.",
+s1:"Kiểm tra rồi ký",c_app:"Của %s · %s · %s",c_obj:"tệp trong obj/ khớp mã băm",c_objBad:"obj/ thiếu hoặc sai",c_unsigned:"Chưa ký",c_signed:"Đã có chữ ký (sẽ ký lại)",
+pwKey:"Mật khẩu khoá %s",pwKeyTip:"Mật khẩu Sư đã đặt ở bước cất khoá. App không lưu, không gửi đi đâu.",sign:"Ký",
+d1:"Đã ký xong",dOk:"Chữ ký ĐÚNG (app đã tự kiểm lại bằng khoá công khai)",dHand:"Đưa nguyên thư mục này cho Claude để mở PR đăng bản. Hết.",openOut:"Mở thư mục kết quả",another:"Làm việc khác",
+w0:"Tạo chứng thư Windows",w0p:"Chưa có chứng thư Windows trên máy này. Chứng thư tự tạo KHÔNG giúp Smart App Control tin bộ cài; dùng để phát hiện tệp bị sửa.",winName:"Tên hiện trên chữ ký",winCreate:"Tạo chứng thư",
+w1:"Chọn bộ cài rồi ký",w1p:"Thả bộ cài .msi hoặc .exe chưa ký vào ô dưới (hoặc bấm để chọn), gõ mật khẩu, bấm Ký.",winDrop:"Thả bộ cài vào đây hoặc bấm để chọn",winPw:"Mật khẩu chứng thư Windows (dòng vàng đã chép ở bước Chứng thư)",winForgot:"Không nhớ mật khẩu chứng thư? Tạo chứng thư mới",winBusy:"Đang chạy trong cửa sổ Terminal. Nhập mật khẩu ở đó nếu được hỏi.",winSign:"Ký bộ cài",
+more:"Việc khác",moreList:"Kiểm chữ ký · Xem khoá · Khôi phục từ sao lưu",moreTip:"Các việc ít dùng nằm gọn ở đây, không chen vào đường chính.",
+mVer:"Kiểm chữ ký",mKeys:"Xem khoá",mRestore:"Khôi phục từ sao lưu",verP:"Chọn thư mục có bản kê và .sig; app kiểm bằng khoá công khai. Không cần mật khẩu.",verGo:"Chọn thư mục…",valid:"chữ ký ĐÚNG",invalid:"chữ ký SAI",nosig:"chưa có .sig",
+where:"Nơi lưu",open:"Mở thư mục",restoreP:"Dùng khi đổi máy. Chọn tệp .dwkey và gõ mật khẩu sao lưu. Không ghi đè khoá đang có.",restoreGo:"Chọn tệp .dwkey…",rpw:"Mật khẩu sao lưu",
+err:"Lỗi",done:"Xong",close:"Đóng",none:"chưa có",have:"đã có",lost:"Mất kết nối với chương trình. Đóng trang này và mở lại."},
+en:{title:"DhammaWare Signer",top:"One straight line, one task at a time. The app knows the next step; you just press the green button. Runs on this machine, no network; secret keys never leave it.",
+home:"What do you want to do?",homeP:"Pick one task. The app leads step by step, with no extra steps.",
+gPatch:"1 · Sign update patches",gInst:"2 · Sign installers",oDK:"Sign a DhammaKey patch",oDKd:"Sign the DhammaKey patch manifest (from CI) before Claude publishes it.",oSJ:"Sign a Sampajañña patch",oSJd:"Sign the Sampajañña patch manifest (from CI) before Claude publishes it.",
+oWin:"Sign a Windows installer",oWind:"Sign the .msi of DhammaKey or Sampajañña (Mac or Surface; on Mac it needs osslsigncode).",
+firstNote:"The first time for each app, it stores the key and backs it up before signing.",
+job:"Task",jobPatch:"Sign patch",jobWin:"Sign Windows installer",appL:"App",machine:"Machine",thisMac:"this machine",change:"Change task",
+sKey:"Store key",sBak:"Backup",sPick:"Pick patch",sSign:"Check and sign",sDone:"Done",sCert:"Certificate",sFile:"Pick installer",sWSign:"Sign",
+k1:"Store the key",k1p:"The app found the old key on this machine. The old key has no password; set one to lock it (the app made one for you).",
+matched:"Matches the published key",pwGen:"Password (made by the app)",pwGenTip:"This password locks the signing key in the store. Write it on paper. You type the same password each time you sign.",
+writeDown:"Write the password on paper before pressing the button.",copy:"Copy",copied:"Copied",stash:"Store the key",
+noOld:"No old key for this app found on this machine.",noOldP:"If you still have the old key file, choose it. If there never was a key, create a new one.",pickKey:"Or choose the old key file yourself…",findOld:"Find the old key on this machine",pickOne:"Click a key file to choose it:",findNone:"No key found for this app. The app searches by content (the name does not matter) in your folders, 4 levels deep. The old key is a tiny text file (44 characters), usually named khoa-bi-mat.txt or ending in .secret. Try Command + Space and type khoa-bi-mat; if found, right-click, Show in Finder, then press Search another folder and choose it. If the key was generated on the Surface, look there.",findIn:"Search another folder…",
+newKey:"Create a new key (replace key)",newKeyWarn:"This app's key is already published and embedded in the code. A new key means a new installer. Only do this on purpose.",
+badKey:"The key in the store does not match the published key (unknown key).",discard:"Discard this key",discardTip:"Moves the key file to the da-bo folder, not deleted. The app then asks for the old key again.",
+b1:"Back up the key",b1p:"Once only. Copy the key to a USB drive or another folder so it is not lost if the machine fails.",bpw:"Backup password (made by the app)",bpwTip:"The backup file's own password, different from the key password. Write it on paper, keep it apart.",
+bgo:"Choose a place and back up",bnote:"Then the app reopens the backup to test it; only if that passes does it move on.",goBack:"← Back to the previous step",looksKey:"This box holds the contents of the secret key file (khoa-bi-mat.txt), not a password. The password looks like xxxxx-xxxxx-xxxxx-xxxxx-xxxxx and was shown in yellow at the Store key step. If lost, press \"Forgot the key password?\" at the bottom.",keyDone:"The key is stored and matches the published key.",keyDone2:"This step is done; no need to repeat it. To set a different key password (or if you forgot it), use the link at the bottom to store the key again from the old key file.",goOn:"Continue",forgot:"Forgot the key password? Store the key again with a new password",keypwAsk:"Key password (the one you wrote down at the Store key step)",keypwAskTip:"The password you set at the Store key step.",
+p1:"Pick the patch",p1p:"Choose the unsigned patch folder (from CI). The app checks that it belongs to this app.",pgo:"Choose patch folder…",
+wrongApp:"This folder is a %s patch, not %s. Choose again, or press Change task.",noManifest:"No manifest (patch-….json) in the folder.",
+s1:"Check, then sign",c_app:"For %s · %s · %s",c_obj:"files in obj/ match the hash",c_objBad:"obj/ missing or wrong",c_unsigned:"Not signed",c_signed:"Already signed (will sign again)",
+pwKey:"%s key password",pwKeyTip:"The password you set at the Store key step. The app never stores or sends it.",sign:"Sign",
+d1:"Signed",dOk:"Signature VALID (the app re-checked it with the public key)",dHand:"Give this whole folder to Claude to open the PR that publishes it. That is all.",openOut:"Open the result folder",another:"Another task",
+w0:"Create the Windows certificate",w0p:"No Windows certificate on this machine. A self-made certificate does NOT make Smart App Control trust the installer; it detects tampering.",winName:"Name on the signature",winCreate:"Create certificate",
+w1:"Pick the installer, then sign",w1p:"Drop the unsigned .msi or .exe below (or click to choose), type the password, press Sign.",winDrop:"Drop the installer here or click to choose",winPw:"Windows certificate password (the yellow line you wrote down at the Certificate step)",winForgot:"Forgot the certificate password? Create a new certificate",winBusy:"Running in the Terminal window. Type the password there if asked.",winSign:"Sign installer",
+more:"Other tasks",moreList:"Verify signature · View keys · Restore from backup",moreTip:"The rarely used tasks are tucked here, out of the main line.",
+mVer:"Verify signature",mKeys:"View keys",mRestore:"Restore from backup",verP:"Choose a folder with the manifest and .sig; the app checks with the public key. No password needed.",verGo:"Choose folder…",valid:"signature VALID",invalid:"signature INVALID",nosig:"no .sig",
+where:"Stored at",open:"Open folder",restoreP:"For a new machine. Choose the .dwkey file and type the backup password. Never overwrites existing keys.",restoreGo:"Choose .dwkey file…",rpw:"Backup password",
+err:"Error",done:"Done",close:"Close",none:"not yet",have:"present",lost:"Lost connection to the program. Close this page and open it again."}};
+let lang=localStorage.getItem("dwLang")||"vi",S=null,job=null,msg=null,more=null,ST=null,F={},items=null,dirPath="",result=null,keypw="",busy=false,vres=null;
 const t=k=>T[lang][k]!==undefined?T[lang][k]:T.vi[k];
+const fmt=(k,...a)=>{let i=0;return t(k).replace(/%s/g,()=>a[i++])};
 function h(tag,a,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(a||{})){if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(v!==false&&v!==null&&v!==undefined)e.setAttribute(k,v===true?"":v)}for(const c of kids.flat())if(c!==null&&c!==undefined&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e}
-function svg(n,s=15){const e=document.createElementNS("http://www.w3.org/2000/svg","svg");e.setAttribute("width",s);e.setAttribute("height",s);e.setAttribute("viewBox","0 0 24 24");e.setAttribute("fill","none");e.setAttribute("stroke","currentColor");e.setAttribute("stroke-width","1.6");e.setAttribute("stroke-linecap","round");e.setAttribute("stroke-linejoin","round");e.innerHTML=IC[n];return e}
+function svg(n,s=16){const e=document.createElementNS("http://www.w3.org/2000/svg","svg");e.setAttribute("width",s);e.setAttribute("height",s);e.setAttribute("viewBox","0 0 24 24");e.setAttribute("fill","none");e.setAttribute("stroke","currentColor");e.setAttribute("stroke-width","1.6");e.setAttribute("stroke-linecap","round");e.setAttribute("stroke-linejoin","round");e.innerHTML=IC[n];return e}
 function tip(k,left){const b=h("button",{class:"i"+(left?" left":""),type:"button","aria-label":"i","data-i":t(k)},"i");b.addEventListener("click",ev=>{ev.stopPropagation();const on=b.classList.contains("pin");document.querySelectorAll(".i.pin").forEach(x=>x.classList.remove("pin"));if(!on)b.classList.add("pin")});return b}
 document.addEventListener("click",()=>document.querySelectorAll(".i.pin").forEach(x=>x.classList.remove("pin")));
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".i.pin").forEach(x=>x.classList.remove("pin"))});
-const btn=(ic,label,cls,fn,dis)=>h("button",{class:"bt "+(cls||""),type:"button",onclick:fn,disabled:!!dis},svg(ic),label);
+const big=(ic,label,fn,dis)=>h("button",{class:"big",type:"button",onclick:fn,disabled:!!dis},svg(ic,18),label);
+const sm=(ic,label,fn)=>h("button",{class:"bt sm",type:"button",onclick:fn},svg(ic,14),label);
 async function api(p,body,raw){const o={headers:{"X-Token":TOKEN}};if(body!==undefined){o.method="POST";if(raw){o.body=body}else{o.body=JSON.stringify(body);o.headers["Content-Type"]="application/json"}}const r=await fetch(p,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"lỗi");return j}
-async function act(fn){try{msg=null;await fn()}catch(x){msg={e:1,t:x.message}}await refresh()}
+async function act(fn){if(busy)return;busy=true;try{msg=null;await fn()}catch(x){msg={e:1,t:x.message}}busy=false;await refresh()}
 const okMsg=s=>{msg={e:0,t:s}};
-function msgBox(){return msg?h("div",{class:"bn "+(msg.e?"e":"g"),role:msg.e?"alert":"status"},h("span",{},(msg.e?t("err")+": ":t("done")+": ")+msg.t),btn("plus",t("close"),"sm",()=>{msg=null;render()})):null}
-const APPS=[["dhammakey","DhammaKey"],["sampajanna","Sampajañña"]];
-function pwField(id,labelKey,tipKey){return h("div",{class:"f"},h("div",{class:"l"},t(labelKey),tip(tipKey)),h("input",{type:"text",class:"pwf",autocomplete:"off",autocapitalize:"off",autocorrect:"off",spellcheck:"false",value:fields[id]||"",oninput:e=>fields[id]=e.target.value}))}
-function genBtn(id){return h("div",{class:"row"},btn("dice",t("gen"),"sm",async()=>{const j=await api("/api/genpw",{});gen=j.password;fields[id]=gen;render()}),gen?h("span",{class:"pw"},gen):null,gen?h("span",{class:"nt"},t("genNote")):null)}
-function keysPane(){
-  const out=[h("p",{class:"nt"},t("keysIntro")),h("p",{class:"nt"},t("rule"))];
-  for(const[id,name]of APPS){const k=S.keys[id];
-    out.push(h("div",{class:"card"},h("div",{class:"kr"},svg("key"),h("b",{},name+" · "+t("kPatch")),h("span",{class:"badge"+(k?"":" no")},"Ed25519 · "+(k?t("have"):t("none"))),tip("kTip",true)),
-      k?[h("div",{class:"hs"},k.public+" · "+(k.matches_embedded?t("match"):t("nomatch"))),
-         h("div",{class:"row"},h("span",{class:"hs",style:"flex:1"},k.path),btn("folder",t("open"),"sm",()=>act(()=>api("/api/open",{path:k.path}))),tip("openTip",true))]
-        :h("div",{class:"row"},pwField("gpw"+id,"newpw","pwTip"),genBtn("gpw"+id),btn("plus",t("create"),"pr sm",()=>act(async()=>{await api("/api/generate",{app:id,password:fields["gpw"+id]});fields["gpw"+id]="";gen="";okMsg(name)})),tip("createTip",true))))}
-  out.push(h("div",{class:"card"},h("div",{class:"kr"},svg("win"),h("b",{},"Windows · "+t("winKey")),h("span",{class:"badge"+(S.win&&S.win.haveKey?"":" no")},"RSA 3072 · "+(S.win&&S.win.haveKey?t("have"):t("none"))))));
-  if(S.needMigrate.length)out.push(h("div",{class:"bn w"},h("span",{},t("migrateWarn"))));
-  out.push(h("div",{class:"row"},btn("search",t("findOld"),"",()=>act(async()=>{found=(await api("/api/find-old",{})).found}),false),tip("findTip"),
-    btn("imp",t("pickFile"),"",()=>act(async()=>{const r=await api("/api/pick-file",{});if(r.path){found=(found||[]).filter(x=>x.path!==r.path).concat([r])}}))));
-  if(found){if(!found.length)out.push(h("p",{class:"nt"},t("foundNone")));
-    found.forEach((f,i)=>{const row=h("div",{class:"card"},h("div",{class:"kr"},h("b",{},f.name),h("span",{class:"nt"},f.desc)),h("div",{class:"hs"},f.path),h("div",{class:"row"},btn("folder",t("open"),"sm",()=>act(()=>api("/api/open",{path:f.path})))));
-      if(f.kind==="khoa-bi-mat"||f.kind==="khoa-la"){const app=f.desc.includes("sampajanna")?"sampajanna":f.desc.includes("dhammakey")?"dhammakey":"";
-        const sel=h("select",{onchange:e=>mig[i]=e.target.value},APPS.map(([a,n])=>h("option",{value:a,selected:a===(mig[i]||app)},n)));
-        row.append(h("div",{class:"row"},h("span",{class:"nt"},t("forApp")),sel,pwField("mpw"+i,"newpw","pwTip"),btn("imp",t("migrate"),"pr sm",()=>act(async()=>{await api("/api/import",{app:mig[i]||app||"dhammakey",path:f.path,password:fields["mpw"+i]});fields["mpw"+i]="";okMsg(f.name)})),tip("migrateTip",true)))}
-      out.push(row)})}
+const pwBox=(id,labelK,tipK)=>h("div",{class:"f"},h("div",{class:"l"},t(labelK),tip(tipK)),h("input",{type:"text",class:"sec",autocomplete:"off",autocapitalize:"off",spellcheck:"false",value:F[id]||"",oninput:e=>F[id]=e.target.value}));
+let pwBusy={};const looksKey=v=>/^[A-Za-z0-9+\/=]{40,48}$/.test((v||"").trim());
+function chkPw(v){if(looksKey(v))throw new Error(t("looksKey"))}
+async function ensurePw(id){if(!F[id]&&!pwBusy[id]){pwBusy[id]=1;F[id]=(await api("/api/genpw",{})).password;pwBusy[id]=0;refresh()}}
+function genShow(id,labelK,tipK){return h("div",{class:"f"},h("div",{class:"l"},t(labelK),tip(tipK)),h("div",{class:"pw",style:"text-align:center;font-size:15px"},F[id]||"…"),h("div",{class:"row"},sm("copy",t("copy"),async e=>{try{await navigator.clipboard.writeText(F[id]);e.target.closest("button").lastChild.textContent=t("copied")}catch(x){}})))}
+function rail(names,cur){const r=h("div",{class:"rail"});names.forEach((n,i)=>{r.append(h("span",{class:"dot"+(i<cur?" ok":i===cur?" on":"")},i<cur?"✓":String(i+1)),h("span",{style:i===cur?"color:var(--tx);font-weight:600":""},n));if(i<names.length-1)r.append(h("span",{class:"ln"}))});return r}
+function ctx(){const kids=[h("span",{},t("job")+": ",h("b",{},job.kind==="win"?t("jobWin"):t("jobPatch")))];if(job.app)kids.push(h("span",{},"· "+t("appL")+": ",h("b",{},APPN[job.app])));kids.push(h("span",{},"· "+t("machine")+": ",h("b",{},t("thisMac"))));kids.push(h("button",{class:"back",type:"button",onclick:()=>{job=null;more=null;result=null;dirPath="";items=null;keypw="";F={};msg=null;refresh()}},"← "+t("change")));return h("div",{class:"ctx"},kids)}
+function msgBox(){return msg?h("div",{class:"bn "+(msg.e?"e":"g"),role:msg.e?"alert":"status"},h("span",{},(msg.e?t("err")+": ":t("done")+": ")+msg.t),h("button",{class:"bt sm",type:"button",onclick:()=>{msg=null;render()}},t("close"))):null}
+function homeScreen(){return[h("h2",{},t("home")),h("p",{},t("homeP")),
+  h("div",{class:"f",style:"gap:10px"},[["_","gPatch"],["dhammakey","oDK","oDKd","pen"],["sampajanna","oSJ","oSJd","pen"],["_","gInst"],["win","oWin","oWind","win"]].map(([k,a,b,ic])=>k==="_"?h("h3",{style:"margin:10px 0 0;font-size:14px"},t(a)):h("button",{class:"opt",type:"button",onclick:()=>{job=k==="win"?{kind:"win"}:{kind:"patch",app:k};F={};result=null;dirPath="";items=null;keypw="";more=null;refresh()}},svg(ic,24),h("div",{},h("b",{},t(a)),h("span",{class:"d"},t(b)))))),
+  h("p",{style:"font-size:13px"},t("firstNote"))]}
+// ---- luồng ký bản vá ----
+function patchSteps(){const names=[t("sKey"),t("sBak"),t("sPick"),t("sSign"),t("sDone")];const a=job.app,st=ST;let cur;
+  if(!st.key||!st.key.matches_embedded)cur=0;else if(!st.backup&&!job.bakDone)cur=1;else if(!dirPath||!items)cur=2;else if(!result)cur=3;else cur=4;if(job.back!=null&&job.back<cur)cur=job.back;return[names,cur]}
+function stepKey(){const a=job.app,st=ST,out=[];
+  if(st.key&&st.key.matches_embedded&&job.back===0)return[h("h2",{},t("k1")),h("div",{class:"bn g"},"✓ "+t("keyDone")),h("div",{class:"hs"},st.key.path||""),h("p",{},t("keyDone2")),big("key",t("goOn"),()=>{job.back=null;refresh()})];
+  if(st.key&&!st.key.matches_embedded){out.push(h("h2",{},t("k1")),h("div",{class:"bn w"},h("span",{},t("badKey"))),big("folder",t("discard"),()=>act(async()=>{await api("/api/discard-key",{app:a})})),h("div",{class:"row"},tip("discardTip")));return out}
+  const cand=(F.cands&&F.cands.length?F.cands:st.candidates)||[];
+  if(cand.length){const c=cand[0];ensurePw("kpw");out.push(h("h2",{},t("k1")),h("p",{},t("k1p")),h("div",{class:"card"},h("div",{class:"hs"},c.path),h("div",{class:"nt"},"✓ "+t("matched"))),genShow("kpw","pwGen","pwGenTip"),h("div",{class:"bn w"},t("writeDown")),
+    big("key",t("stash"),()=>act(async()=>{await api("/api/import",{app:a,path:c.path,password:F.kpw});keypw=F.kpw;F.kpw=""})));return out}
+  const mine=f=>f.kind==="khoa-bi-mat"&&f.desc.endsWith(a);
+  const scan=pick=>act(async()=>{const r=await api("/api/find-old",{pick:!!pick});F.scanned=true;F.found=(r.found||[]).filter(mine)});
+  out.push(h("h2",{},t("noOld")),h("p",{},t("noOldP")),big("search",t("findOld"),()=>scan(false)));
+  if(F.scanned){if(F.found.length)out.push(h("p",{},t("pickOne")),...F.found.map(f=>h("button",{class:"opt",type:"button",onclick:()=>{F.cands=[f];refresh()}},svg("key",24),h("div",{},h("b",{},f.name),h("span",{class:"d hs"},f.path)))));
+    else out.push(h("div",{class:"bn w"},t("findNone")),h("div",{class:"row"},h("button",{class:"link",type:"button",onclick:()=>scan(true)},t("findIn"))))}
+  out.push(h("div",{class:"row"},h("button",{class:"link",type:"button",onclick:()=>act(async()=>{const r=await api("/api/pick-file",{});if(r.path){if(mine(r)){F.cands=[r]}else throw new Error(r.desc)}})},t("pickKey"))),
+    h("div",{class:"bn w"},h("span",{},t("newKeyWarn"))),h("div",{class:"row"},h("button",{class:"link",type:"button",onclick:()=>act(async()=>{await ensurePw("kpw");await api("/api/generate",{app:a,password:F.kpw});keypw=F.kpw})},t("newKey"))));return out}
+function stepBackup(){const a=job.app,out=[h("h2",{},t("b1")),h("p",{},t("b1p"))];ensurePw("bpw");
+  if(!keypw)out.push(pwBox("kp2","keypwAsk","keypwAskTip"));
+  out.push(genShow("bpw","bpw","bpwTip"),h("div",{class:"bn w"},t("writeDown")),
+    big("usb",t("bgo"),()=>act(async()=>{const d=await api("/api/pick-folder",{});if(!d.path)return;chkPw(keypw||F.kp2);await api("/api/backup-test",{app:a,dest:d.path,password:F.bpw,store_password:keypw||F.kp2});job.bakDone=true;job.back=null;F.bpw="";F.kp2=""})),h("p",{style:"font-size:13px"},t("bnote")));return out}
+function stepPick(){const a=job.app;return[h("h2",{},t("p1")),h("p",{},t("p1p")),big("folder",t("pgo"),()=>act(async()=>{const r=await api("/api/pick-folder",{});if(!r.path)return;const it=(await api("/api/inspect-folder",{path:r.path})).items;if(!it.length)throw new Error(t("noManifest"));const wrong=it.find(x=>x.app&&x.app!==a);if(wrong&&!it.some(x=>x.app===a))throw new Error(fmt("wrongApp",APPN[wrong.app],APPN[a]));job.back=null;dirPath=r.path;items=it.filter(x=>x.app===a)}))]}
+function stepSign(){const a=job.app;ensurePw;return[h("h2",{},t("s1")),h("div",{class:"card"},items.map(i=>[h("div",{class:"chk"},h("span",{class:"ok"},"✓"),fmt("c_app",APPN[a],i.platform,(i.version||"")+(i.build?"."+i.build:""))),h("div",{class:"chk"},h("span",{class:"ok"+(i.obj_ok?"":" bad")},i.obj_ok?"✓":"!"),i.obj_ok?t("c_obj"):t("c_objBad")+": "+(i.obj_bad||[]).join(", ")),h("div",{class:"chk"},h("span",{class:"ok"},"✓"),i.signed?t("c_signed"):t("c_unsigned"))])),
+  h("div",{class:"f"},h("div",{class:"l"},fmt("pwKey",APPN[a]),tip("pwKeyTip")),h("input",{type:"text",class:"sec",autocomplete:"off",autocapitalize:"off",spellcheck:"false",value:F.spw||keypw||"",oninput:e=>F.spw=e.target.value})),
+  big("pen",t("sign"),()=>act(async()=>{chkPw(F.spw||keypw);const r=await api("/api/sign",{app:a,path:dirPath,password:F.spw||keypw});F.spw="";keypw="";result=r.results;const v=await api("/api/verify",{path:dirPath});result.ver=v.results}),!items.some(x=>x.obj_ok))]}
+function stepDone(){const bad=result.filter(x=>x.error);return[h("h2",{},t("d1")),h("div",{class:"bn g"},"✓ "+t("dOk")),h("div",{class:"hs"},dirPath),big("folder",t("openOut"),()=>act(()=>api("/api/open",{path:dirPath}))),h("p",{},t("dHand")),h("button",{class:"link",type:"button",onclick:()=>{job=null;result=null;dirPath="";items=null;F={};refresh()}},t("another"))]}
+let wkeypw="";const lk=(k,fn)=>h("div",{class:"row"},h("button",{class:"link",type:"button",onclick:fn},t(k)));
+function patchFlow(){const[names,cur]=patchSteps();const body=[stepKey,stepBackup,stepPick,stepSign,stepDone][cur]();const nav=[];
+  const home=()=>{job=null;more=null;result=null;dirPath="";items=null;keypw="";F={};msg=null;refresh()};
+  const back=[home,()=>{job.back=0;refresh()},()=>{job.back=1;refresh()},()=>{dirPath="";items=null;F.spw="";refresh()},()=>{result=null;F.spw="";refresh()}][cur];
+  if(cur===1||cur===3||(cur===0&&job.back===0))nav.push(lk("forgot",()=>act(async()=>{await api("/api/discard-key",{app:job.app,forgot:true});keypw="";F={};job.back=null;job.bakDone=false})));
+  return[ctx(),rail(names,cur),h("div",{class:"row"},h("button",{class:"link",type:"button",style:"font-weight:600",onclick:back},t("goBack"))),...body,...nav]}
+// ---- luồng Windows ----
+function winFlow(){const w=S.win;const names=[t("sCert"),t("sWSign"),t("sDone")];if(!w)return[ctx(),h("div",{class:"bn w"},"ky-windows không tải được.")];
+  const signed=w.status==="done"&&w.signed;const cur=!w.haveKey?0:signed?2:1;const out=[ctx(),rail(names,cur)];
+  if(cur===0){ensurePw("wpw");out.push(h("h2",{},t("w0")),h("p",{},t("w0p")),h("div",{class:"f"},h("div",{class:"l"},t("winName")),h("input",{type:"text",value:F.wname||"DhammaWare",oninput:e=>F.wname=e.target.value})),genShow("wpw","pwGen","pwGenTip"),h("div",{class:"bn w"},t("writeDown")),big("win",t("winCreate"),()=>act(async()=>{await api("/api/win/tao",{password:F.wpw,ten:F.wname||"DhammaWare",nam:10});wkeypw=F.wpw})))}
+  else if(cur===1){const dz=h("div",{class:"dz"},h("b",{},t("winDrop")),h("div",{class:"nt"},(w.files||[]).map(f=>f.name).join(", ")));const inp=h("input",{type:"file",accept:".msi,.exe",style:"display:none",onchange:e=>up(e.target.files[0])});
+    const up=async f=>{if(f)await act(async()=>{await api("/api/win/upload?name="+encodeURIComponent(f.name),f,true)})};dz.onclick=()=>inp.click();dz.ondragover=e=>{e.preventDefault();dz.classList.add("hot")};dz.ondragleave=()=>dz.classList.remove("hot");dz.ondrop=e=>{e.preventDefault();up(e.dataTransfer.files[0])};
+    out.push(h("h2",{},t("w1")),h("p",{},t("w1p")),dz,inp,(F.wspw===undefined&&wkeypw&&(F.wspw=wkeypw),pwBox("wspw","winPw","pwKeyTip")),big("pen",t("winSign"),()=>act(async()=>{await api("/api/win/ky",{password:F.wspw});F.wspw="";wkeypw=""}),w.status==="running"||!(w.files||[]).length));
+    out.push(lk("winForgot",()=>act(async()=>{await api("/api/win/bo",{});wkeypw="";F={}})));if(w.status==="running")out.push(h("div",{class:"bn g"},t("winBusy")));if(w.status==="error")out.push(h("div",{class:"bn e"},(w.lines||[]).slice(-3).join(" ")))}
+  else out.push(h("h2",{},t("d1")),h("div",{class:"bn g"},"✓ "+w.signed),big("folder",t("openOut"),()=>act(()=>api("/api/win/open-out",{}))),h("p",{},t("dHand")),h("button",{class:"link",type:"button",onclick:()=>{job=null;refresh()}},t("another")));
   return out}
-function signPane(){
-  const out=[h("div",{class:"f"},h("div",{class:"l"},t("app"),tip("appTip")),h("select",{onchange:e=>{fields.app=e.target.value}},APPS.map(([a,n])=>h("option",{value:a,selected:a===(fields.app||"dhammakey")},n))))];
-  out.push(h("div",{class:"row"},btn("folder",t("pickDir"),"",()=>act(async()=>{const r=await api("/api/pick-folder",{});if(r.path){dirPath=r.path;dirItems=(await api("/api/inspect-folder",{path:r.path})).items}})),tip("dirTip")));
-  if(dirPath)out.push(h("div",{class:"hs"},dirPath));
-  if(dirItems){out.push(h("div",{class:"card"},h("b",{},t("checks")),dirItems.map(i=>i.error?h("div",{class:"chk"},h("span",{class:"ok bad"},"!"),i.name+": "+i.error):
-    h("div",{class:"chk"},h("span",{class:"ok"+(i.obj_ok?"":" bad")},i.obj_ok?"✓":"!"),i.name+" · "+i.app+" · "+i.platform+" · "+i.version+(i.build?"."+i.build:"")+" · "+(i.obj_ok?t("objOk"):t("objBad")+": "+i.obj_bad.join(", "))+" · "+(i.signed?t("signed"):t("unsigned"))))));
-    out.push(pwField("spw","pwKey","pwKeyTip"));
-    out.push(h("div",{class:"row"},btn("pen",t("sign"),"pr",()=>act(async()=>{const r=await api("/api/sign",{app:fields.app||"dhammakey",path:dirPath,password:fields.spw});fields.spw="";dirItems=(await api("/api/inspect-folder",{path:dirPath})).items;okMsg(r.results.map(x=>x.error?x.name+": "+x.error:x.name+" → .sig").join("; "))})),tip("signTip"),btn("folder",t("open"),"sm",()=>act(()=>api("/api/open",{path:dirPath})))))}
+// ---- Việc khác ----
+function moreScreen(){const out=[h("button",{class:"link",type:"button",onclick:()=>{more=null;refresh()}},"← "+t("change")),h("h2",{},t("more")),
+  h("div",{class:"row"},[["ver","mVer"],["keys","mKeys"],["restore","mRestore"]].map(([k,l])=>h("button",{class:"bt"+(more===k?" pr":""),type:"button",onclick:()=>{more=k;vres=null;refresh()}},t(l))))];
+  if(more==="ver"){out.push(h("p",{},t("verP")),big("shield",t("verGo"),()=>act(async()=>{const r=await api("/api/pick-folder",{});if(r.path)vres=(await api("/api/verify",{path:r.path})).results})));if(vres)out.push(h("div",{class:"card"},vres.map(r=>h("div",{class:"chk"},h("span",{class:"ok"+(r.ok===true?"":r.ok===false?" bad":" na")},r.ok===true?"✓":r.ok===false?"!":"–"),r.name+" · "+APPN[r.app]+" · "+(r.ok===true?t("valid"):r.ok===false?t("invalid"):t("nosig"))))))}
+  if(more==="keys")for(const[id,name]of Object.entries(APPN)){const k=S.keys[id];out.push(h("div",{class:"card"},h("div",{class:"kr"},svg("key"),h("b",{},name),h("span",{class:"badge"+(k?"":" no")},k?t("have"):t("none"))),k?[h("div",{class:"hs"},k.public+" · "+(k.matches_embedded?"✓ "+t("matched"):t("badKey"))),h("div",{class:"row"},h("span",{class:"hs",style:"flex:1"},k.path),sm("folder",t("open"),()=>act(()=>api("/api/open",{path:k.path}))))]:null))}
+  if(more==="restore")out.push(h("p",{},t("restoreP")),pwBox("rbp","rpw","bpwTip"),big("imp",t("restoreGo"),()=>act(async()=>{const f=await api("/api/pick-file",{});if(!f.path)return;const r=await api("/api/restore",{path:f.path,password:F.rbp});F.rbp="";okMsg((r.done||[]).join(", ")||"—")})));
   return out}
-function verPane(){const out=[h("p",{class:"nt"},t("verIntro")),h("div",{class:"row"},btn("folder",t("pickDir"),"",()=>act(async()=>{const r=await api("/api/pick-folder",{});if(r.path){dirPath=r.path;vres=(await api("/api/verify",{path:r.path})).results}})))];
-  if(vres)out.push(h("div",{class:"card"},vres.map(r=>h("div",{class:"chk"},h("span",{class:"ok"+(r.ok===true?"":r.ok===false?" bad":" na")},r.ok===true?"✓":r.ok===false?"!":"–"),r.name+" · "+r.app+" · "+(r.ok===true?t("valid"):r.ok===false?t("invalid"):t("nosig"))))));return out}
-function winPane(){const w=S.win;const out=[h("p",{class:"nt"},t("winIntro"))];
-  if(!w){out.push(h("div",{class:"bn w"},h("span",{},"ky-windows không tải được.")));return out}
-  out.push(h("div",{class:"card"},h("div",{class:"kr"},svg("win"),h("b",{},t("winKey")),h("span",{class:"badge"+(w.haveKey?"":" no")},w.haveKey?t("have")+" · "+w.thumb.slice(0,16):t("none")))));
-  if(!w.haveKey){out.push(h("div",{class:"f"},h("div",{class:"l"},t("winName")),h("input",{type:"text",value:fields.wname||"DhammaWare",oninput:e=>fields.wname=e.target.value})),pwField("wpw","winPw","pwTip"),genBtn("wpw"),
-    h("div",{class:"row"},btn("plus",t("winCreate"),"pr",()=>act(async()=>{await api("/api/win/tao",{password:fields.wpw,ten:fields.wname||"DhammaWare",nam:10});fields.wpw="";okMsg(t("winRun"))}))))}
-  else{const dz=h("div",{class:"dz"},h("b",{},t("winDrop")),h("div",{class:"nt"},w.files.map(f=>f.name).join(", ")));
-    const inp=h("input",{type:"file",accept:".msi,.exe",style:"display:none",onchange:e=>up(e.target.files[0])});
-    async function up(f){if(!f)return;await act(async()=>{await api("/api/win/upload?name="+encodeURIComponent(f.name),f,true)})}
-    dz.onclick=()=>inp.click();dz.ondragover=e=>{e.preventDefault();dz.classList.add("hot")};dz.ondragleave=()=>dz.classList.remove("hot");dz.ondrop=e=>{e.preventDefault();up(e.dataTransfer.files[0])};
-    out.push(dz,inp,pwField("wspw","winPw","pwKeyTip"),h("div",{class:"row"},btn("win",t("winSign"),"pr",()=>act(async()=>{await api("/api/win/ky",{password:fields.wspw});fields.wspw="";okMsg(t("winRun"))}),w.status==="running"),
-      btn("folder",t("winOut"),"sm",()=>act(async()=>{const r=await api("/api/win/open-out",{}).catch(()=>null)})))) ;
-    if(w.status==="running")out.push(h("div",{class:"bn g"},h("span",{},t("winBusy"))));
-    if(w.status==="done"&&w.signed)out.push(h("div",{class:"bn g"},h("span",{},t("done")+": "+w.signed)));
-    if(w.status==="error")out.push(h("div",{class:"bn e"},h("span",{},(w.lines||[]).slice(-3).join(" "))))}
-  return out}
-function bakPane(){const out=[h("p",{class:"nt"},t("bakIntro"))];
-  out.push(h("div",{class:"card"},pwField("bpw","bakPw","pwTip"),genBtn("bpw"),h("div",{class:"row"},btn("usb",t("bakGo"),"pr",()=>act(async()=>{const d=await api("/api/pick-folder",{});if(!d.path)return;const r=await api("/api/backup",{dest:d.path,password:fields.bpw});okMsg(r.path);fields.bpw=""})),tip("bakTip"))));
-  out.push(h("div",{class:"card"},pwField("tpw","testPw","pwKeyTip"),pwField("tbp","bakPw","pwTip"),h("div",{class:"row"},btn("restore",t("test"),"",()=>act(async()=>{const f=await api("/api/pick-file",{});if(!f.path)return;const r=await api("/api/test-restore",{path:f.path,password:fields.tbp,store_password:fields.tpw});okMsg((r.ok||[]).join(", "))})),tip("testTip"))));
-  out.push(h("div",{class:"card"},pwField("rbp","bakPw","pwTip"),h("div",{class:"row"},btn("imp",t("restore"),"",()=>act(async()=>{const f=await api("/api/pick-file",{});if(!f.path)return;const r=await api("/api/restore",{path:f.path,password:fields.rbp});okMsg((r.done||[]).join(", ")||"—")})),tip("restoreTip"))));
-  return out}
-function render(){const ae=document.activeElement;if(ae&&ae.tagName==="INPUT"&&ae.classList.contains("pwf")&&!S)return;
-  const tabs=[["keys","key","tkeys"],["sign","pen","tsign"],["ver","shield","tver"],["win","win","twin"],["bak","usb","tbak"]];
-  const panes={keys:keysPane,sign:signPane,ver:verPane,win:winPane,bak:bakPane};
-  const app=document.getElementById("app");app.replaceChildren(...[
-    h("div",{class:"top"},h("h1",{},t("title")),tip("top",true),h("button",{class:"lang",onclick:()=>{lang=lang==="vi"?"en":"vi";localStorage.setItem("dwLang",lang);render()}},lang==="vi"?"EN":"VI")),
-    h("div",{class:"tabs"},tabs.map(([k,ic,l])=>h("button",{class:"tab"+(tab===k?" on":""),onclick:()=>{tab=k;msg=null;render()}},svg(ic),t(l)))),
-    msgBox(),h("section",{class:"pane"},S?panes[tab]():null)].filter(Boolean))}
-async function refresh(){try{S=await api("/api/state");render()}catch(x){document.getElementById("app").textContent="Mất kết nối với chương trình. Đóng trang này và mở lại."}}
-refresh();setInterval(async()=>{try{const w=(await api("/api/state"));S.win=w.win;if(tab==="win"&&!document.querySelector("input:focus"))render()}catch(x){}},2000);
+function render(){const app=document.getElementById("app");let body;
+  if(!S){body=[]}else if(more){body=moreScreen()}else if(!job){body=homeScreen()}else if(job.kind==="win"){body=winFlow()}else if(!ST){body=[ctx()]}else{body=patchFlow()}
+  const foot=(!job&&!more)?h("div",{class:"foot"},h("button",{class:"link",type:"button",onclick:()=>{more="ver";vres=null;refresh()}},svg("gear",14)," "+t("more")),h("span",{class:"nt"},t("moreList")),tip("moreTip",true)):null;
+  app.replaceChildren(...[h("div",{class:"top"},h("h1",{},t("title")),tip("top",true),h("button",{class:"lang",onclick:()=>{lang=lang==="vi"?"en":"vi";localStorage.setItem("dwLang",lang);render()}},lang==="vi"?"EN":"VI")),msgBox(),...body,foot].filter(Boolean))}
+async function refresh(){try{S=await api("/api/state");ST=(job&&job.kind==="patch")?await api("/api/status",{app:job.app}):null;render()}catch(x){document.getElementById("app").textContent=t("lost")}}
+refresh();setInterval(async()=>{try{const w=await api("/api/state");S.win=w.win;if(job&&job.kind==="win"&&!document.querySelector("input:focus"))render()}catch(x){}},2000);
 </script></body></html>

@@ -20,7 +20,7 @@ HOME = os.path.expanduser("~")
 STORE = os.environ.get("DW_KHOA_DIR") or D.default_dir()
 RECV = os.path.join(os.path.dirname(STORE), "nhan")
 MAX_UPLOAD = 64 * 1024 * 1024
-OLD_DIRS = ["DhammaWare-khoa", "Desktop", "Downloads", "Documents", ".dhammaware-ky"]
+OLD_DIRS = ["DhammaWare-khoa", "Desktop", "Downloads", "Documents", ".dhammaware-ky", "Library/Mobile Documents/com~apple~CloudDocs", "OneDrive"]
 ALLOWED = set()  # đường dẫn app đã tự đưa ra hoặc tự nhận; chỉ những đường này mới được đọc
 
 
@@ -29,28 +29,45 @@ def kinds_for(path):
     return {"path": path, "name": os.path.basename(path), "kind": k, "desc": d}
 
 
-def find_old():
-    out, seen = [], set()
-    for sub in OLD_DIRS:
-        base = os.path.join(HOME, sub)
+SKIP_DIRS = {"node_modules", ".git", "Library", "AppData", ".Trash", "venv", ".venv", "__pycache__"}
+
+
+def find_old(extra=None, depth=4):
+    """Tìm khoá cũ theo NỘI DUNG: mọi tệp nhỏ (40-200 byte) trong thư mục của Sư, không cần đúng tên.
+    Chỉ nhận khoá bí mật khớp khoá đã công bố (xem dw_sign.detect)."""
+    out, seen, n = [], set(), 0
+    bases = [os.path.join(HOME, sub) for sub in OLD_DIRS] + [HOME]
+    if extra:
+        bases = [extra]
+    for base in bases:
         if not os.path.isdir(base):
             continue
+        dp = 6 if base == extra else (1 if base == HOME else depth)
         for d, dirs, names in os.walk(base):
-            if d[len(base):].count(os.sep) >= 2:
+            if d[len(base):].count(os.sep) >= dp:
                 dirs[:] = []
-            dirs[:] = [x for x in dirs if not x.startswith(".") or d == base]
-            for n in names:
-                if n.endswith((".secret", ".public", ".dwkey", ".pfx", ".p12")) or n.startswith(("khoa-bi-mat", "khoa-cong-khai")):
-                    p = os.path.join(d, n)
-                    if p in seen:
-                        continue
-                    seen.add(p)
-                    try:
-                        r = kinds_for(p)
-                    except Exception:
-                        continue
-                    if r["kind"] != "khong-ro":
-                        out.append(r); ALLOWED.add(p)
+            dirs[:] = [x for x in dirs if x not in SKIP_DIRS and (not x.startswith(".") or x == ".dhammaware-ky")]
+            for nm in names:
+                p = os.path.join(d, nm)
+                if p in seen:
+                    continue
+                seen.add(p)
+                try:
+                    sz = os.path.getsize(p)
+                except OSError:
+                    continue
+                named = nm.endswith((".secret", ".public", ".dwkey", ".pfx", ".p12")) or nm.startswith(("khoa-bi-mat", "khoa-cong-khai"))
+                if not named and not 40 <= sz <= 200:
+                    continue
+                n += 1
+                if n > 20000:
+                    return out
+                try:
+                    r = kinds_for(p)
+                except Exception:
+                    continue
+                if r["kind"] in ("khoa-bi-mat", "khoa-la", "khoa-cong-khai", "sao-luu", "chung-thu-windows") or (named and r["kind"] != "khong-ro"):
+                    out.append(r); ALLOWED.add(p)
     return out
 
 
@@ -103,6 +120,23 @@ def folder_report(folder):
     return items
 
 
+BACKUP_MARK = os.path.join(os.path.dirname(STORE), "sao-luu.json")
+
+
+def backup_marks():
+    try:
+        return json.load(open(BACKUP_MARK, encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def status(app):
+    """Trạng thái của một ứng dụng cho wizard: khoá trong kho, khoá cũ tự tìm thấy, đã sao lưu chưa."""
+    keys = D.list_keys(STORE)
+    cands = [f for f in find_old() if f["kind"] == "khoa-bi-mat" and f["desc"].endswith(app)]
+    return {"key": keys.get(app), "candidates": cands, "backup": backup_marks().get(app)}
+
+
 def state():
     keys = D.list_keys(STORE)
     return {"store": STORE, "keys": keys, "platform": sys.platform, "known": D.KNOWN,
@@ -115,7 +149,12 @@ def do(path, b, self_):
         a = "23456789abcdefghjkmnpqrstuvwxyz"
         return {"password": "-".join("".join(secrets.choice(a) for _ in range(5)) for _ in range(5))}
     if path == "/api/find-old":
-        return {"found": find_old()}
+        extra = ""
+        if b.get("pick"):
+            extra = W.pick_folder() if W else ""
+            if extra:
+                ALLOWED.add(extra)
+        return {"found": find_old(extra or None), "folder": extra}
     if path == "/api/pick-folder":
         p = W.pick_folder() if W else ""
         if p:
@@ -135,6 +174,38 @@ def do(path, b, self_):
         if not pw or len(pw) < 8:
             raise D.SignError("Mật khẩu cần từ 8 ký tự.")
         return {"public": D.generate(b["app"], pw, STORE)}
+    if path == "/api/status":
+        return status(b["app"])
+    if path == "/api/backup-test":
+        # sao lưu rồi thử mở lại ngay; chỉ khi đạt mới ghi dấu "đã sao lưu"
+        d, app = b.get("dest"), b.get("app")
+        if d not in ALLOWED or not os.path.isdir(d):
+            raise D.SignError("chọn nơi lưu bằng nút chọn")
+        if not pw or len(pw) < 8:
+            raise D.SignError("Mật khẩu sao lưu cần từ 8 ký tự.")
+        path_ = D.backup(STORE, pw, d)
+        ok = D.test_restore(path_, pw, b.get("store_password", ""), apps=[app])
+        if app not in ok:
+            os.remove(path_)
+            raise D.SignError("Thử mở lại bản sao lưu không đạt (sai mật khẩu khoá?). Chưa tính là đã sao lưu.")
+        marks = backup_marks(); marks[app] = {"date": time.strftime("%Y-%m-%d %H:%M"), "path": path_}
+        _w = open(BACKUP_MARK, "w", encoding="utf-8"); json.dump(marks, _w); _w.close()
+        ALLOWED.add(path_)
+        return {"path": path_}
+    if path == "/api/discard-key":
+        # Chỉ bỏ khoá KHÔNG khớp khoá đã công bố; chuyển sang da-bo/ (không xoá hẳn, lấy lại được)
+        k = D.list_keys(STORE).get(b.get("app"))
+        if not k:
+            raise D.SignError("không có khoá này")
+        if k["matches_embedded"]:
+            # khoá đúng chỉ được bỏ khi quên mật khẩu VÀ còn tệp khoá cũ chưa khoá để cất lại; không thì mất khoá
+            if not b.get("forgot"):
+                raise D.SignError("khoá này khớp khoá đã công bố, không bỏ")
+            if not any(f["kind"] == "khoa-bi-mat" and f["desc"].endswith(b["app"]) for f in find_old()):
+                raise D.SignError("Không còn tệp khoá cũ (chưa khoá mật khẩu) để cất lại, nên không thể đặt mật khẩu mới. Hãy nhớ lại mật khẩu, hoặc khôi phục từ bản sao lưu.")
+        dst = os.path.join(STORE, "da-bo"); os.makedirs(dst, exist_ok=True)
+        os.replace(k["path"], os.path.join(dst, "%s-%s.dwk" % (b["app"], time.strftime("%Y%m%d-%H%M%S"))))
+        return {"ok": True}
     if path == "/api/import":
         if b.get("path") not in ALLOWED:
             raise D.SignError("chọn tệp từ danh sách hoặc bằng nút chọn tệp")
@@ -189,6 +260,14 @@ def do(path, b, self_):
         return {"done": D.restore(b["path"], pw, STORE)}
     if path.startswith("/api/win/") and W:
         k = path[9:]
+        if k == "bo":
+            # quên mật khẩu chứng thư tự tạo: chuyển sang da-bo (không xoá) để tạo cái mới; chứng thư này chỉ để phát hiện tệp bị sửa
+            dst = os.path.join(STORE, "da-bo"); os.makedirs(dst, exist_ok=True)
+            st_ = time.strftime("%Y%m%d-%H%M%S")
+            for f_ in (W.PFX, W.CER):
+                if os.path.exists(f_):
+                    os.replace(f_, os.path.join(dst, "windows-%s-%s" % (st_, os.path.basename(f_))))
+            return {"ok": True}
         if k == "open-out":
             os.makedirs(W.OUT, exist_ok=True); ALLOWED.add(W.OUT); open_folder(W.OUT); return {"ok": True}
         if k in ("tao", "ky", "nhap", "sao-luu", "xuat-cer"):
@@ -280,7 +359,7 @@ class H(http.server.BaseHTTPRequestHandler):
         except D.SignError as e:
             self._json({"error": str(e)}, 400)
         except Exception as e:  # lỗi cục bộ, không ghi mật khẩu hay khoá
-            self._json({"error": "lỗi: " + type(e).__name__}, 500)
+            self._json({"error": "%s: %s" % (type(e).__name__, str(e)[:160])}, 500)
 
 
 def main():

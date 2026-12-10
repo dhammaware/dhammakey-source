@@ -1,27 +1,35 @@
 # DhammaWare Ký số: hướng dẫn ngắn
 
-Một app cho khoá ký bản vá DhammaKey, Sampajañña và chứng thư Windows. Chạy trên máy của Sư, **không nối mạng**; khoá bí mật không rời máy, không vào kho, không vào CI, không qua chat hay web.
+Một app cho khoá ký bản vá DhammaKey, Sampajañña và ký bộ cài Windows. Chạy trên máy của Sư, **không nối mạng**; khoá bí mật không rời máy, không vào kho, không vào CI, không qua chat hay web.
 
 **Mở:** macOS nhấp đúp `Ky-so.command`; Windows nhấp đúp `Ky-so.bat`. App mở trong trình duyệt (chỉ nghe 127.0.0.1). Lần đầu cần mạng một lần để cài thư viện `cryptography`.
 
 **Nguyên tắc:** ký ở đâu thì sinh khoá ở đó. Không chuyển khoá bí mật giữa Mac và Surface; tệp sao lưu `.dwkey` chỉ để cất.
 
-## Tab Kho khoá
-- Mỗi khoá hiện đường dẫn đầy đủ và nút **Mở thư mục** (Finder/Explorer, chọn sẵn tệp).
-- **Khoá cũ** (tệp `sampajanna-patch.secret`, `khoa-bi-mat.txt`): bấm **Tìm khoá cũ trên máy**, chọn ứng dụng, đặt mật khẩu mới, **Nhập khoá cũ vào kho**. App chỉ nhận khi khoá công khai suy ra khớp khoá đã công bố trong ứng dụng; khoá và chữ ký không đổi nên không phải phát lại bộ cài. App không tự xoá tệp cũ: xoá tay sau khi đã **sao lưu** và **thử khôi phục** đạt.
-- Chưa có khoá: nhập mật khẩu (hoặc sinh ngẫu nhiên, chép đi cất), bấm **Tạo khoá**, rồi dán khoá công khai mới vào mã ứng dụng ở một PR riêng.
+## Đi theo một đường thẳng (wizard)
+Màn đầu hỏi "Sư muốn làm gì?":
+1. **Ký bản vá cập nhật**: DhammaKey hoặc Sampajañña.
+2. **Ký bộ cài**: bộ cài Windows (.msi), trên máy Surface.
 
-## Tab Ký bản vá
-Chọn ứng dụng, chọn thư mục bản vá chưa ký (có `patch-….json` hoặc `…-patch.json` và `obj/`), xem phần kiểm, gõ mật khẩu, **Ký và kiểm lại**. Tệp `.sig` ghi **cạnh bản kê**, trong thư mục đó; đưa nguyên thư mục cho Claude để chạy `publish_patch.py` / công cụ đăng. App chặn ký khi bản kê thuộc ứng dụng khác khoá, hoặc `obj/` thiếu/sai mã băm.
+Thanh trên cùng luôn ghi rõ: Việc · Ứng dụng · Máy. App tự biết bước kế và chỉ hiện đúng bước ấy.
 
-## Tab Kiểm chữ ký
-Chọn thư mục; app kiểm mọi `.sig` bằng khoá công khai. Không cần mật khẩu.
+**Ký bản vá:** Cất khoá (tự tìm khoá cũ, sinh sẵn mật khẩu, chép ra giấy; chỉ nhận khoá khớp khoá đã công bố nên không phải phát lại bộ cài) → Sao lưu (app tự thử khôi phục, đạt mới đi tiếp) → Chọn thư mục bản vá chưa ký (từ CI; app chặn nếu là của ứng dụng khác) → Kiểm và ký (tệp `.sig` ghi cạnh bản kê, app tự kiểm lại) → Xong (đưa nguyên thư mục cho Claude để đăng).
 
-## Tab Ký bộ cài Windows
-Dùng lại công cụ cũ (`../ky-windows`, mở Terminal). Chứng thư tự tạo **không** giúp Smart App Control tin bộ cài.
+**Ký bộ cài Windows:** Chứng thư → chọn bộ cài → ký → xong. Chứng thư tự tạo **không** giúp Smart App Control tin bộ cài.
 
-## Tab Sao lưu
-**Sao lưu** gói mọi khoá của máy này vào `DhammaWare-khoa-<ngày>.dwkey` (mã hoá bằng mật khẩu sao lưu). Chép ra hai nơi. **Thử khôi phục** phải đạt thì mới coi là đã sao lưu. Thử khôi phục cần các khoá cùng mật khẩu kho; khuyến nghị dùng một mật khẩu kho cho mọi khoá trên một máy.
+**Việc khác** (chân trang): kiểm chữ ký, xem khoá, khôi phục từ sao lưu khi đổi máy.
+
+## Tên tệp (nhìn tên là biết loại gì)
+| Tệp | Tên | Ví dụ |
+|---|---|---|
+| Thư mục bản vá (từ CI) | `<ứng-dụng>-<hệ>-<chip>` | `dhammakey-mac-arm64` |
+| Bản kê vá (trong thư mục) | `patch-<hệ>-<chip>.json` | `patch-mac-arm64.json` |
+| Chữ ký bản vá | tên bản kê + `.sig`, nằm cạnh | `patch-mac-arm64.json.sig` |
+| Sao lưu khoá | `SaoLuu-KhoaKy_<ứng dụng>_<máy>_<ngày-giờ>.dwkey` | `SaoLuu-KhoaKy_DhammaKey+Sampajanna_Mac_2026-12-09-1430.dwkey` |
+| Khoá trong kho (app tự quản) | `<ứng-dụng>.dwk` | `dhammakey.dwk` |
+| Khoá cũ chưa khoá mật khẩu | `khoa-bi-mat.txt`, `*.secret` | — |
+
+App nhận diện theo **nội dung**, không theo tên; tên chỉ để mắt người đọc hiểu.
 
 ## Thử mã
 `python3 -I tools/release/ky/test_dw_sign.py` và `python3 -I tools/release/ky/test_dw_app.py`.
