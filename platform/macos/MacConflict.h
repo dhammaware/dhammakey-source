@@ -44,6 +44,11 @@ Result DisableAppleBuiltIn();
 // Trả về true nếu bật được ít nhất một nguồn.
 bool EnableDhammaKey();
 
+// Đăng ký bộ gõ tại appPath rồi bật, THỬ LẠI tới `seconds` giây: ngay sau TISRegisterInputSource macOS thường
+// chưa đưa nguồn nhập vào danh sách, bật một lần là hụt và người dùng phải thêm tay bằng dấu +.
+// Trả về true khi đã có nguồn nhập DhammaKey được bật.
+bool RegisterAndEnableDhammaKey(const char* appPath, int seconds);
+
 // Những gì DhammaKey đã tắt (để hiện nút "Bật lại"); rỗng nếu chưa tắt gì
 std::vector<std::string> TurnedOff();
 // Bật lại đúng những nguồn nhập đã tắt và mở lại chương trình đã thoát; trả về mục chưa bật lại được

@@ -358,15 +358,11 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
     [d setInteger:(isEnglish_ ? 1 : 0) forKey:@"UiLang"];
     [d synchronize];
 
-    // Đăng ký bộ gõ với macOS để không phải đăng xuất/đăng nhập mới thấy (TISRegisterInputSource — cách
-    // nhiều bộ gõ tiếng Việt khác dùng). CHƯA THỬ: nếu không hiệu quả, vẫn còn hướng dẫn thủ công bên dưới.
-    NSURL* kbURL = [NSURL fileURLWithPath:
-        [[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Input Methods"]
-            stringByAppendingPathComponent:@"DhammaKey.app"]];
-    TISRegisterInputSource((__bridge CFURLRef)kbURL);
-    // Đăng ký chưa phải là bật: phải bật DhammaKey trước, nếu không macOS không chọn được nó để chuyển khỏi
-    // nguồn Telex của Apple, và lệnh tắt bên dưới có thể thất bại âm thầm (đây là nguyên nhân Telex vẫn còn).
-    macconflict::EnableDhammaKey();
+    // Đăng ký và bật bộ gõ, thử lại tới 15 giây (ngay sau khi đăng ký macOS thường chưa thấy nguồn nhập mới;
+    // bật một lần là hụt, người dùng phải thêm tay bằng dấu + ở Cài đặt bàn phím).
+    NSString* kbPath = [[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Input Methods"]
+        stringByAppendingPathComponent:@"DhammaKey.app"];
+    macconflict::RegisterAndEnableDhammaKey([kbPath fileSystemRepresentation], 15);
 
     macconflict::Result cr;
     if (disableConflicts_ && !conflicts_.empty()) {

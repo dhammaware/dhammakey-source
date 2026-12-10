@@ -94,22 +94,69 @@ static void SelectDhammaKey(void) {
     CFRelease(list);
 }
 
+// Đếm nguồn nhập của DhammaKey đang có trong danh sách (enabledOnly: chỉ đếm cái đã bật)
+static int CountOwn(BOOL enabledOnly) {
+    int n = 0;
+    CFArrayRef list = TISCreateInputSourceList(NULL, true);
+    if (!list) return 0;
+    for (CFIndex i = 0; i < CFArrayGetCount(list); ++i) {
+        TISInputSourceRef s = (TISInputSourceRef)CFArrayGetValueAtIndex(list, i);
+        NSString* sid = (__bridge NSString*)TISGetInputSourceProperty(s, kTISPropertyInputSourceID);
+        if (![sid hasPrefix:kOwnPrefix]) continue;
+        CFBooleanRef en = (CFBooleanRef)TISGetInputSourceProperty(s, kTISPropertyInputSourceIsEnabled);
+        if (!enabledOnly || (en && CFBooleanGetValue(en))) ++n;
+    }
+    CFRelease(list);
+    return n;
+}
+
 bool EnableDhammaKey() {
     bool any = false;
     // includeAllInstalled = true: lấy cả nguồn đã đăng ký mà chưa bật (TISRegisterInputSource chỉ đăng ký,
     // chưa bật — nên trước đây bước "chọn DhammaKey" không tìm thấy gì và lệnh tắt có thể thất bại âm thầm)
     CFArrayRef list = TISCreateInputSourceList(NULL, true);
     if (list) {
-        for (CFIndex i = 0; i < CFArrayGetCount(list); ++i) {
-            TISInputSourceRef s = (TISInputSourceRef)CFArrayGetValueAtIndex(list, i);
-            NSString* sid = (__bridge NSString*)TISGetInputSourceProperty(s, kTISPropertyInputSourceID);
-            if (![sid hasPrefix:kOwnPrefix]) continue;
-            if (TISEnableInputSource(s) == noErr) any = true;
+        // Hai lượt: bộ gõ mẹ (kTISTypeKeyboardInputMethod) trước, chế độ (…InputMode) sau, vì macOS không bật
+        // được chế độ khi bộ gõ mẹ chưa bật
+        for (int pass = 0; pass < 2; ++pass) {
+            for (CFIndex i = 0; i < CFArrayGetCount(list); ++i) {
+                TISInputSourceRef s = (TISInputSourceRef)CFArrayGetValueAtIndex(list, i);
+                NSString* sid = (__bridge NSString*)TISGetInputSourceProperty(s, kTISPropertyInputSourceID);
+                if (![sid hasPrefix:kOwnPrefix]) continue;
+                NSString* type = (__bridge NSString*)TISGetInputSourceProperty(s, kTISPropertyInputSourceType);
+                BOOL isMode = [type isEqualToString:(__bridge NSString*)kTISTypeKeyboardInputMode];
+                if (isMode != (pass == 1)) continue;
+                if (TISEnableInputSource(s) == noErr) any = true;
+            }
         }
         CFRelease(list);
     }
     SelectDhammaKey();
     return any;
+}
+
+bool RegisterAndEnableDhammaKey(const char* appPath, int seconds) {
+    @autoreleasepool {
+        NSURL* url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:appPath]];
+        bool launched = false;
+        int tries = seconds * 2;
+        for (int i = 0; i < tries; ++i) {
+            TISRegisterInputSource((__bridge CFURLRef)url);
+            if (CountOwn(NO) > 0) {
+                EnableDhammaKey();
+                if (CountOwn(YES) > 0) return true;
+            } else if (i == 4 && !launched) {
+                // Sau 2 giây macOS vẫn chưa thấy: mở bộ gõ một lần để hệ thống đọc Info.plist của nó
+                launched = true;
+                // (launchApplicationAtURL có từ macOS 10.6; openApplicationAtURL chỉ từ 10.15, mà sàn là 10.13)
+                [[NSWorkspace sharedWorkspace] launchApplicationAtURL:url
+                    options:NSWorkspaceLaunchWithoutActivation | NSWorkspaceLaunchAndHide
+                    configuration:@{} error:nil];
+            }
+            [NSThread sleepForTimeInterval:0.5];
+        }
+        return CountOwn(YES) > 0;
+    }
 }
 
 // Nhớ những gì đã tắt để "Bật lại" đúng những thứ đó (NSUserDefaults, nhóm org.dhammaware.dhammakey)
