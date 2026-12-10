@@ -79,6 +79,12 @@ class T_(unittest.TestCase):
             r, c = call(self.b, "/api/discard-key", {"app": "sampajanna", "forgot": True}); self.assertEqual(c, 200)  # còn tệp khoá cũ: cho cất lại
             st, _ = call(self.b, "/api/state"); self.assertNotIn("sampajanna", st["keys"])
 
+    def test_allow_path(self):
+        d = tempfile.mkdtemp()
+        r, c = call(self.b, "/api/allow-path", {"path": d}); self.assertEqual(c, 200); self.assertEqual(r["kind"], "thu-muc")
+        r, c = call(self.b, "/api/allow-path", {"path": os.path.join(d, "khong-co")}); self.assertEqual(c, 400)
+        r, c = call(self.b, "/api/pick-cancel", {}); self.assertEqual(c, 200)
+
     def test_security(self):
         r, c = call(self.b, "/api/state", tok="sai"); self.assertEqual(c, 403)
         r, c = call(self.b, "/api/state", host="evil.example"); self.assertEqual(c, 403)

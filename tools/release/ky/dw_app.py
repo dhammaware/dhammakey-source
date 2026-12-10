@@ -82,18 +82,52 @@ def open_folder(path):
         subprocess.Popen(["xdg-open", path if os.path.isdir(path) else os.path.dirname(path)])
 
 
+PICK = {"proc": None}
+
+
+def _run_pick(cmd):
+    """Chạy hộp thoại chọn tệp; giữ tiến trình để nút Huỷ chờ có thể dừng nó."""
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace")
+    PICK["proc"] = p
+    try:
+        out, _ = p.communicate(timeout=600)
+    except subprocess.TimeoutExpired:
+        p.kill(); return ""
+    finally:
+        PICK["proc"] = None
+    return out.strip() if p.returncode == 0 else ""
+
+
+def cancel_pick():
+    p = PICK.get("proc")
+    if p and p.poll() is None:
+        p.kill()
+
+
+# PowerShell: hộp thoại có cửa sổ chủ TopMost để nổi lên trên trình duyệt (không thì hay nằm phía sau)
+_PS_HEAD = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; $o=New-Object System.Windows.Forms.Form; $o.TopMost=$true; $o.ShowInTaskbar=$false; $o.StartPosition='CenterScreen'; $o.Size=New-Object System.Drawing.Size(1,1); $o.Show(); $o.Activate(); "
+
+
 def pick_file():
     try:
         if sys.platform == "darwin":
-            r = subprocess.run(["osascript", "-e", 'tell application "System Events"\nactivate\nset f to choose file\nend tell\nreturn POSIX path of f'], capture_output=True, text=True, timeout=600)
-        elif os.name == "nt":
-            ps = "Add-Type -AssemblyName System.Windows.Forms; $d=New-Object System.Windows.Forms.OpenFileDialog; if($d.ShowDialog() -eq 'OK'){[Console]::OutputEncoding=[Text.Encoding]::UTF8; $d.FileName}"
-            r = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps], capture_output=True, text=True, timeout=600)
-        elif shutil.which("zenity"):
-            r = subprocess.run(["zenity", "--file-selection"], capture_output=True, text=True, timeout=600)
-        else:
-            return ""
-        return r.stdout.strip() if r.returncode == 0 else ""
+            return _run_pick(["osascript", "-e", 'tell application "System Events"\nactivate\nset f to choose file\nend tell\nreturn POSIX path of f'])
+        if os.name == "nt":
+            ps = _PS_HEAD + "$d=New-Object System.Windows.Forms.OpenFileDialog; $d.Title='Chọn tệp khoá cũ'; if($d.ShowDialog($o) -eq 'OK'){$d.FileName}"
+            return _run_pick(["powershell", "-NoProfile", "-STA", "-Command", ps])
+        if shutil.which("zenity"):
+            return _run_pick(["zenity", "--file-selection"])
+    except Exception:
+        pass
+    return ""
+
+
+def pick_folder():
+    try:
+        if os.name == "nt":
+            ps = _PS_HEAD + "$d=New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description='Chọn thư mục'; if($d.ShowDialog($o) -eq 'OK'){$d.SelectedPath}"
+            return _run_pick(["powershell", "-NoProfile", "-STA", "-Command", ps])
+        return W.pick_folder() if W else ""
     except Exception:
         return ""
 
@@ -151,15 +185,24 @@ def do(path, b, self_):
     if path == "/api/find-old":
         extra = ""
         if b.get("pick"):
-            extra = W.pick_folder() if W else ""
+            extra = pick_folder()
             if extra:
                 ALLOWED.add(extra)
         return {"found": find_old(extra or None), "folder": extra}
     if path == "/api/pick-folder":
-        p = W.pick_folder() if W else ""
+        p = pick_folder()
         if p:
             ALLOWED.add(p)
         return {"path": p}
+    if path == "/api/pick-cancel":
+        cancel_pick(); return {"ok": True}
+    if path == "/api/allow-path":
+        # Sư gõ hoặc dán đường dẫn tay khi hộp thoại không dùng được (đã có token và kiểm Host)
+        p = os.path.abspath(os.path.expanduser(str(b.get("path", "")).strip().strip('"')))
+        if not os.path.exists(p):
+            raise D.SignError("Không thấy đường dẫn này: " + p)
+        ALLOWED.add(p)
+        return {"path": p, **(kinds_for(p) if os.path.isfile(p) else {"kind": "thu-muc", "desc": "thư mục", "name": os.path.basename(p)})}
     if path == "/api/pick-file":
         p = pick_file()
         if p:
@@ -367,7 +410,8 @@ def main():
     STATE["port"] = srv.server_address[1]
     url = "http://127.0.0.1:%d/?t=%s" % (STATE["port"], TOKEN)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    print("DhammaWare Ký số đang mở trong trình duyệt. Đóng cửa sổ trình duyệt thì chương trình này tự dừng.")
+    # cửa sổ cmd của Windows hay vỡ dấu tiếng Việt nên in không dấu
+    print("DhammaWare Ky so dang mo trong trinh duyet. Dong cua so trinh duyet thi chuong trinh nay tu dung." if os.name == "nt" else "DhammaWare Ký số đang mở trong trình duyệt. Đóng cửa sổ trình duyệt thì chương trình này tự dừng.")
     if os.environ.get("DW_NO_BROWSER"):
         print(url)
     else:
