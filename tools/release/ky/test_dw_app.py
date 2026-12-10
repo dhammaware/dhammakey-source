@@ -79,6 +79,19 @@ class T_(unittest.TestCase):
             r, c = call(self.b, "/api/discard-key", {"app": "sampajanna", "forgot": True}); self.assertEqual(c, 200)  # còn tệp khoá cũ: cho cất lại
             st, _ = call(self.b, "/api/state"); self.assertNotIn("sampajanna", st["keys"])
 
+    def test_accept_new_key(self):
+        pw = "mật-khẩu-mới-1"
+        st, _ = call(self.b, "/api/state")
+        if "dhammakey" in st["keys"]:
+            call(self.b, "/api/discard-key", {"app": "dhammakey", "forgot": True})
+        r, c = call(self.b, "/api/generate", {"app": "dhammakey", "password": pw}); self.assertEqual(c, 200)
+        r, c = call(self.b, "/api/status", {"app": "dhammakey"}); self.assertEqual(c, 200)
+        self.assertFalse(r["key"]["matches_embedded"]); self.assertFalse(r["key"]["accepted"]); self.assertTrue(r["key"]["fingerprint"])
+        r, c = call(self.b, "/api/accept-key", {"app": "dhammakey"}); self.assertEqual(c, 200); self.assertTrue(r["fingerprint"])
+        r, c = call(self.b, "/api/status", {"app": "dhammakey"}); self.assertTrue(r["key"]["accepted"])
+        r, c = call(self.b, "/api/discard-key", {"app": "dhammakey"}); self.assertEqual(c, 200)
+        r, c = call(self.b, "/api/status", {"app": "dhammakey"}); self.assertIsNone(r["key"])
+
     def test_security(self):
         r, c = call(self.b, "/api/state", tok="sai"); self.assertEqual(c, 403)
         r, c = call(self.b, "/api/state", host="evil.example"); self.assertEqual(c, 403)

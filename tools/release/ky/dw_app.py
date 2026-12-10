@@ -136,11 +136,35 @@ def backup_marks():
         return {}
 
 
+ACCEPT_FILE = os.path.join(os.path.dirname(STORE), "doi-khoa.json")
+
+
+def accepted_map():
+    """Khoá mới Sư đã xác nhận đổi có chủ ý: {ứng dụng: khoá công khai}. Chỉ ghi nhận, không đổi khoá nhúng trong mã."""
+    try:
+        return json.load(open(ACCEPT_FILE, encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def set_accepted(app, pub):
+    m = accepted_map()
+    if pub is None:
+        m.pop(app, None)
+    else:
+        m[app] = pub
+    with open(ACCEPT_FILE, "w", encoding="utf-8") as fh:
+        json.dump(m, fh)
+
+
 def status(app):
     """Trạng thái của một ứng dụng cho wizard: khoá trong kho, khoá cũ tự tìm thấy, đã sao lưu chưa."""
     keys = D.list_keys(STORE)
     cands = [f for f in find_old() if f["kind"] == "khoa-bi-mat" and f["desc"].endswith(app)]
-    return {"key": keys.get(app), "candidates": cands, "backup": backup_marks().get(app)}
+    k = keys.get(app)
+    if k:
+        k = dict(k, accepted=(accepted_map().get(app) == k["public"]))
+    return {"key": k, "candidates": cands, "backup": backup_marks().get(app)}
 
 
 def state():
@@ -199,6 +223,15 @@ def do(path, b, self_):
         _w = open(BACKUP_MARK, "w", encoding="utf-8"); json.dump(marks, _w); _w.close()
         ALLOWED.add(path_)
         return {"path": path_}
+    if path == "/api/accept-key":
+        # đổi khoá có chủ ý: chỉ khoá chưa khớp khoá đã công bố mới cần; Sư phải gửi khoá công khai để cập nhật mã ứng dụng
+        k = D.list_keys(STORE).get(b.get("app"))
+        if not k:
+            raise D.SignError("không có khoá này")
+        if k["matches_embedded"]:
+            raise D.SignError("khoá này đã khớp khoá đã công bố, không cần xác nhận")
+        set_accepted(b["app"], k["public"])
+        return {"public": k["public"], "fingerprint": k["fingerprint"]}
     if path == "/api/discard-key":
         # Chỉ bỏ khoá KHÔNG khớp khoá đã công bố; chuyển sang da-bo/ (không xoá hẳn, lấy lại được)
         k = D.list_keys(STORE).get(b.get("app"))
@@ -212,6 +245,7 @@ def do(path, b, self_):
                 raise D.SignError("Không còn tệp khoá cũ (chưa khoá mật khẩu) để cất lại, nên không thể đặt mật khẩu mới. Hãy nhớ lại mật khẩu, hoặc khôi phục từ bản sao lưu.")
         dst = os.path.join(STORE, "da-bo"); os.makedirs(dst, exist_ok=True)
         os.replace(k["path"], os.path.join(dst, "%s-%s.dwk" % (b["app"], time.strftime("%Y%m%d-%H%M%S"))))
+        set_accepted(b["app"], None)
         return {"ok": True}
     if path == "/api/import":
         if b.get("path") not in ALLOWED:
