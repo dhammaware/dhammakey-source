@@ -92,4 +92,3 @@ Cá nhân, chùa, trường học, tổ chức từ thiện được dùng, sử
 - Mỗi tệp mã có tiêu đề SPDX ở đầu tệp; tệp không ghi chú thích được (ảnh, biểu tượng, tài liệu) khai trong `REUSE.toml`.
 - Thành phần bên thứ ba (Qt, VC++ runtime, phông chữ dùng vẽ tray icon) giữ giấy phép riêng: xem `THIRD-PARTY-NOTICES.txt` và thư mục `LICENSES/`.
 
-DhammaKey™ và DhammaWare™ thuộc về DhammaWare.

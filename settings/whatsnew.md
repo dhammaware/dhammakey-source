@@ -7,12 +7,13 @@
 - Phím tắt Control + Shift + Cách chuyển qua lại giữa gõ tiếng Việt và gõ tiếng Anh, dùng giống nhau trên Windows và macOS (Control + ` vẫn dùng được). Tên phím tắt nay ghi ở phần "Kiểu gõ tiếng Việt" và trang "Phím tắt". Menu khay bỏ mục "Tắt – gõ tiếng Anh".
 - [Win] Biểu tượng khay là phím ṃ mang chữ của bộ gõ đang dùng: Vi (tiếng Việt), Pā (Pāli), EN (gõ tiếng Anh), Vi nền đỏ khi có bộ gõ khác xung đột. Bánh xe Pháp cam để dành cho Hub DhammaWare.
 - Popup báo đổi kiểu gõ và thông báo "Kiểm tra cập nhật" cùng một vị trí và một kiểu: kính mờ tím, bo bốn góc.
-- Hộp "Về DhammaKey": logo nhỏ lại cho cân đối; dòng nhãn hiệu thêm DhammaSadda™; dòng Copyright © 2026 Ujudhammo canh giữa, nằm riêng bên dưới.
+- Hộp "Về DhammaKey": logo nhỏ lại cho cân đối; chân hộp chỉ còn dòng Copyright © 2026 Ujudhammo, không ghi tên thành viên. Bỏ ký hiệu ™ ở mọi nơi; chân Bảng điều khiển cũng chỉ còn dòng Copyright; bánh xe Pháp tám chữ đứng yên.
 - [Mac] Sửa lỗi trang "Bộ gõ khác": tắt nguồn nhập tiếng Việt có thể thất bại âm thầm khi nguồn đó đang được chọn (macOS từ chối tắt nguồn đang dùng); nay chuyển sang DhammaKey trước khi tắt.
 - [Mac] Bộ gõ tự dò và tắt Telex/Simple Telex có sẵn của macOS ngay lần đầu kích hoạt, không cần mở Bảng điều khiển (vốn có thể bị Gatekeeper chặn khi chưa ký). Chương trình gõ tiếng Việt khác (OpenKey, EVKey…) vẫn chỉ tắt khi được hỏi ở trang "Bộ gõ khác".
 - [Mac] Trình cài 6 trang mới ("DhammaKey Installer.app" trong bản .dmg): ngôn ngữ, giới thiệu, điều khoản, chọn kiểu gõ mặc định, hỏi tắt bộ gõ khác, tiến trình. Dòng lệnh `Cai-dat.command` vẫn còn để dùng khi cần.
 - [Mac] Sửa lỗi nghiêm trọng (phát hiện khi thử trên máy thật, 25/11/2026): sau khi cài xong, gõ không được gì nữa vì bản chép vào `~/Library/Input Methods` vẫn còn bị macOS đánh dấu "tải từ mạng" (cờ cách ly) — macOS từ chối tự chạy bộ gõ, không hiện lỗi rõ ràng, chỉ im lặng không gõ được chữ nào. Nay trình cài và `Cai-dat.command` đều tự gỡ cờ này khỏi bản chép.
 - [Mac] Sửa lỗi Telex và Simple Telex vẫn hiện cùng DhammaKey trong một menu nguồn nhập: trình cài nay bật DhammaKey trước khi tắt nguồn tiếng Việt của macOS, và báo rõ nguồn nào chưa tắt được thay vì ghi "Đã cài xong". Việc tự tắt lần đầu khi gõ nay được thử lại ở các lần kích hoạt sau, cho đến khi xong, thay vì chỉ thử một lần.
+- Bỏ ký hiệu ™ ở mọi nơi. Chân Bảng điều khiển và hộp "Về DhammaKey" chỉ còn dòng Copyright © 2026 Ujudhammo (không ghi tên thành viên); bánh xe Pháp tám chữ đứng yên.
 - Tinh chỉnh giao diện.
 
 ### 0.4.0
