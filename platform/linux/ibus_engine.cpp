@@ -111,7 +111,7 @@ static void dk_engine_init(DkEngine* e) {
         g_object_ref_sink(e->items[i]);
         ibus_prop_list_append(e->props, e->items[i]);
     }
-    const char* acts[3][3] = {{"settings", "Bảng điều khiển DhammaKey…", "settings"}, {"update", "Kiểm tra cập nhật", "update"}, {"about", "Về DhammaKey™", "about"}};
+    const char* acts[3][3] = {{"settings", "Bảng điều khiển DhammaKey…", "settings"}, {"update", "Kiểm tra cập nhật", "update"}, {"about", "Về DhammaKey", "about"}};
     for (auto& a : acts) { IBusProperty* p = mk(a[0], a[1], PROP_TYPE_NORMAL, a[2]); ibus_prop_list_append(e->props, p); }
 }
 static void dk_engine_finalize(GObject* o) {

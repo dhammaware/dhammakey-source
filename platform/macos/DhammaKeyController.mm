@@ -415,7 +415,7 @@ static NSImage* Sym(NSString* name) {
     [m addItem:[self item:(en ? @"Check for updates" : @"Kiểm tra cập nhật")
                    symbol:@"arrow.triangle.2.circlepath" action:@selector(checkUpdate:) tag:0]];
     [m addItem:[NSMenuItem separatorItem]];
-    [m addItem:[self item:(en ? @"About DhammaKey™" : @"Về DhammaKey™") symbol:@"info.circle" action:@selector(openAbout:) tag:0]];
+    [m addItem:[self item:(en ? @"About DhammaKey" : @"Về DhammaKey") symbol:@"info.circle" action:@selector(openAbout:) tag:0]];
     return m;
 }
 

@@ -307,7 +307,7 @@ STDMETHODIMP LangBarButton::InitMenu(ITfMenu* menu) {
     std::wstring update = en ? L"Check for updates" : L"Kiểm tra cập nhật";
     menu->AddMenuItem(ID_UPDATE, 0, nullptr, nullptr, update.c_str(), (ULONG)update.size(), nullptr);
     menu->AddMenuItem(0, TF_LBMENUF_SEPARATOR, nullptr, nullptr, nullptr, 0, nullptr);  // ngăn "Về chúng tôi" (0.3.15)
-    std::wstring about = en ? L"About DhammaKey\u2122" : L"Về DhammaKey\u2122";  // đổi từ "Về chúng tôi" (yêu cầu 15/11/2026, bản 0.3.19)
+    std::wstring about = en ? L"About DhammaKey" : L"Về DhammaKey";  // đổi từ "Về chúng tôi" (yêu cầu 15/11/2026, bản 0.3.19)
     menu->AddMenuItem(ID_ABOUT, 0, nullptr, nullptr, about.c_str(), (ULONG)about.size(), nullptr);
     return S_OK;
 }
@@ -380,8 +380,8 @@ void LangBarButton::ShowMenu(POINT pt) {
     setIcon(ID_SETTINGS, menuart::ICON_SETTINGS);
     AppendMenuW(menu, MF_STRING, ID_UPDATE, en ? L"Check for updates" : L"Kiểm tra cập nhật");
     setIcon(ID_UPDATE, menuart::ICON_UPDATE);
-    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);  // ngăn "Về DhammaKey™" với Bảng điều khiển (0.3.15)
-    AppendMenuW(menu, MF_STRING, ID_ABOUT, en ? L"About DhammaKey\u2122" : L"Về DhammaKey\u2122");  // đổi từ "Về chúng tôi" (0.3.19)
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);  // ngăn "Về DhammaKey" với Bảng điều khiển (0.3.15)
+    AppendMenuW(menu, MF_STRING, ID_ABOUT, en ? L"About DhammaKey" : L"Về DhammaKey");  // đổi từ "Về chúng tôi" (0.3.19)
     setIcon(ID_ABOUT, menuart::ICON_ABOUT);
     if (art) {   // chân menu: logo + chấm nảy + ©
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
