@@ -92,6 +92,12 @@ class T_(unittest.TestCase):
         r, c = call(self.b, "/api/discard-key", {"app": "dhammakey"}); self.assertEqual(c, 200)
         r, c = call(self.b, "/api/status", {"app": "dhammakey"}); self.assertIsNone(r["key"])
 
+    def test_genpw_lengths(self):
+        for kind, n in (("khoa", 25), ("sao-luu", 30), ("chung-thu", 16)):
+            r, c = call(self.b, "/api/genpw", {"kind": kind}); self.assertEqual(c, 200)
+            self.assertEqual(r["length"], n); self.assertEqual(len(r["password"].replace("-", "")), n)
+            self.assertFalse(set(r["password"]) & set("01ilo"))
+
     def test_security(self):
         r, c = call(self.b, "/api/state", tok="sai"); self.assertEqual(c, 403)
         r, c = call(self.b, "/api/state", host="evil.example"); self.assertEqual(c, 403)

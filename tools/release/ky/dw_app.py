@@ -15,6 +15,7 @@ except Exception:  # thiếu thì tab Windows báo không dùng được
     W = None
 
 TOKEN = secrets.token_urlsafe(16)
+PW_RULE = {"khoa": (5, 5), "sao-luu": (6, 5), "chung-thu": (4, 4)}  # (số nhóm, ký tự mỗi nhóm): khoá ký 25, sao lưu 30, chứng thư 16
 STATE = {"port": 0, "last_seen": time.time()}
 HOME = os.path.expanduser("~")
 STORE = os.environ.get("DW_KHOA_DIR") or D.default_dir()
@@ -176,8 +177,12 @@ def state():
 def do(path, b, self_):
     pw = b.get("password")
     if path == "/api/genpw":
+        # Độ dài theo loại mật khẩu: khoá ký 25, sao lưu 30, chứng thư Windows 16 (bảng trong HUONG-DAN.md)
+        kind = b.get("kind", "khoa")
+        groups, size = PW_RULE.get(kind, PW_RULE["khoa"])
         a = "23456789abcdefghjkmnpqrstuvwxyz"
-        return {"password": "-".join("".join(secrets.choice(a) for _ in range(5)) for _ in range(5))}
+        return {"password": "-".join("".join(secrets.choice(a) for _ in range(size)) for _ in range(groups)), "kind": kind,
+                "length": groups * size}
     if path == "/api/find-old":
         extra = ""
         if b.get("pick"):

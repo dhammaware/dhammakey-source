@@ -31,5 +31,16 @@ Thanh trên cùng luôn ghi rõ: Việc · Ứng dụng · Máy. App tự biết
 
 App nhận diện theo **nội dung**, không theo tên; tên chỉ để mắt người đọc hiểu.
 
+## Mật mã: loại nào dài bao nhiêu, cất ở đâu
+Mỗi ô mật khẩu có nhãn màu ghi loại, độ dài và cách cất. Mật khẩu do app sinh, ký tự không nhầm (không có 0, 1, i, l, o).
+
+| Loại | Màu nhãn | Dài | Dùng cho | Cất ở đâu | Giữ không |
+|---|---|---|---|---|---|
+| Khoá ký bản vá (DhammaKey, Sampajañña) | xanh dương | 25 ký tự | gõ mỗi lần ký bản vá | giấy trong két | giữ mãi |
+| Sao lưu khoá (.dwkey) | xanh lá-lam | 30 ký tự | mở lại khoá khi hỏng máy | giấy riêng; USB khác chỗ | giữ bản mới nhất |
+| Chứng thư Windows (Surface) | cam | 16 ký tự | ký bộ cài Windows trên Surface | giấy | không cần giữ lâu |
+
+Tệp khoá bí mật chữ trơn (khoa-bi-mat.txt) không được để trong máy hay email sau khi đã sao lưu và thử khôi phục đạt.
+
 ## Thử mã
 `python3 -I tools/release/ky/test_dw_sign.py` và `python3 -I tools/release/ky/test_dw_app.py`.
