@@ -47,7 +47,12 @@ int main() {
     r = L.key('a', 30, ALT); CHECK(r.handled && r.preedit == "ā");
     L.key(0xffea, 108, RELEASE);
     L.reset();
-    // Alt trái + chữ: phím tắt ứng dụng, đi thẳng
+    // Alt trái + chữ Pāli (10/12/2026): giống Alt phải
+    L.key(0xffe9, 64, 0);                       // bấm Alt_L
+    r = L.key('a', 30, ALT); CHECK(r.handled && r.preedit == "ā");
+    L.key(0xffe9, 64, RELEASE);
+    L.reset();
+    // Chưa bấm phím Alt nào (không có sự kiện Alt) mà có cờ ALT + chữ: phím tắt ứng dụng, đi thẳng
     r = L.key('f', 33, ALT); CHECK(!r.handled && r.commit.empty());
     // Ctrl+C: đi thẳng
     r = L.key('c', 46, CONTROL); CHECK(!r.handled);
