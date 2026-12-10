@@ -18,7 +18,7 @@ MAGIC = b"DWKEY1\n"
 # Khoá công khai đã công bố (nhúng trong ứng dụng). Dùng để chặn nhận nhầm khoá lạ.
 KNOWN = {
     "dhammakey": "Cb7j1EXtcf3pd4MWoEOyxzEqtGFx3hJGSR3DKMIMq0k=",
-    "sampajanna": "aPepFfa4jFy09lu9dKL1zn2uGDUbmr+tm+1oyQp3dlA=",
+    "sampajanna": "ZchR2jcz6HXp7Y5HdQp/PzJkvs6OCx2lb3QS2Qqk1yo=",  # khoá Sampajañña mới (Sư cung cấp 10/12/2026, sinh trên Surface)
 }
 APPS = tuple(KNOWN)
 

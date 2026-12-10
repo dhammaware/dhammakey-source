@@ -15,6 +15,7 @@ except Exception:  # thiếu thì tab Windows báo không dùng được
     W = None
 
 TOKEN = secrets.token_urlsafe(16)
+PW_RULE = {"khoa": (5, 5), "sao-luu": (6, 5), "chung-thu": (4, 4)}  # (số nhóm, ký tự mỗi nhóm): khoá ký 25, sao lưu 30, chứng thư 16
 STATE = {"port": 0, "last_seen": time.time()}
 HOME = os.path.expanduser("~")
 STORE = os.environ.get("DW_KHOA_DIR") or D.default_dir()
@@ -36,6 +37,8 @@ def find_old(extra=None, depth=4):
     """Tìm khoá cũ theo NỘI DUNG: mọi tệp nhỏ (40-200 byte) trong thư mục của Sư, không cần đúng tên.
     Chỉ nhận khoá bí mật khớp khoá đã công bố (xem dw_sign.detect)."""
     out, seen, n = [], set(), 0
+    deadline = time.time() + 25  # thư mục đồng bộ đám mây (OneDrive) đọc từng tệp rất chậm: dừng đúng hạn, không treo
+    find_old.partial = False
     bases = [os.path.join(HOME, sub) for sub in OLD_DIRS] + [HOME]
     if extra:
         bases = [extra]
@@ -48,6 +51,9 @@ def find_old(extra=None, depth=4):
                 dirs[:] = []
             dirs[:] = [x for x in dirs if x not in SKIP_DIRS and (not x.startswith(".") or x == ".dhammaware-ky")]
             for nm in names:
+                if time.time() > deadline:
+                    find_old.partial = True
+                    return out
                 p = os.path.join(d, nm)
                 if p in seen:
                     continue
@@ -87,8 +93,9 @@ def pick_file():
         if sys.platform == "darwin":
             r = subprocess.run(["osascript", "-e", 'tell application "System Events"\nactivate\nset f to choose file\nend tell\nreturn POSIX path of f'], capture_output=True, text=True, timeout=600)
         elif os.name == "nt":
-            ps = "Add-Type -AssemblyName System.Windows.Forms; $d=New-Object System.Windows.Forms.OpenFileDialog; if($d.ShowDialog() -eq 'OK'){[Console]::OutputEncoding=[Text.Encoding]::UTF8; $d.FileName}"
-            r = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps], capture_output=True, text=True, timeout=600)
+            # Cửa sổ chủ TopMost: không có nó, hộp chọn tệp hay nằm SAU trình duyệt, người dùng không thấy mà máy chủ vẫn chờ
+            ps = "Add-Type -AssemblyName System.Windows.Forms; $f=New-Object System.Windows.Forms.Form; $f.TopMost=$true; $f.ShowInTaskbar=$false; $f.Opacity=0; $f.StartPosition='CenterScreen'; $f.Show(); $f.Activate(); $d=New-Object System.Windows.Forms.OpenFileDialog; if($d.ShowDialog($f) -eq 'OK'){[Console]::OutputEncoding=[Text.Encoding]::UTF8; $d.FileName}"
+            r = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
         elif shutil.which("zenity"):
             r = subprocess.run(["zenity", "--file-selection"], capture_output=True, text=True, timeout=600)
         else:
@@ -130,11 +137,35 @@ def backup_marks():
         return {}
 
 
+ACCEPT_FILE = os.path.join(os.path.dirname(STORE), "doi-khoa.json")
+
+
+def accepted_map():
+    """Khoá mới Sư đã xác nhận đổi có chủ ý: {ứng dụng: khoá công khai}. Chỉ ghi nhận, không đổi khoá nhúng trong mã."""
+    try:
+        return json.load(open(ACCEPT_FILE, encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def set_accepted(app, pub):
+    m = accepted_map()
+    if pub is None:
+        m.pop(app, None)
+    else:
+        m[app] = pub
+    with open(ACCEPT_FILE, "w", encoding="utf-8") as fh:
+        json.dump(m, fh)
+
+
 def status(app):
     """Trạng thái của một ứng dụng cho wizard: khoá trong kho, khoá cũ tự tìm thấy, đã sao lưu chưa."""
     keys = D.list_keys(STORE)
     cands = [f for f in find_old() if f["kind"] == "khoa-bi-mat" and f["desc"].endswith(app)]
-    return {"key": keys.get(app), "candidates": cands, "backup": backup_marks().get(app)}
+    k = keys.get(app)
+    if k:
+        k = dict(k, accepted=(accepted_map().get(app) == k["public"]))
+    return {"key": k, "candidates": cands, "backup": backup_marks().get(app)}
 
 
 def state():
@@ -146,15 +177,20 @@ def state():
 def do(path, b, self_):
     pw = b.get("password")
     if path == "/api/genpw":
+        # Độ dài theo loại mật khẩu: khoá ký 25, sao lưu 30, chứng thư Windows 16 (bảng trong HUONG-DAN.md)
+        kind = b.get("kind", "khoa")
+        groups, size = PW_RULE.get(kind, PW_RULE["khoa"])
         a = "23456789abcdefghjkmnpqrstuvwxyz"
-        return {"password": "-".join("".join(secrets.choice(a) for _ in range(5)) for _ in range(5))}
+        return {"password": "-".join("".join(secrets.choice(a) for _ in range(size)) for _ in range(groups)), "kind": kind,
+                "length": groups * size}
     if path == "/api/find-old":
         extra = ""
         if b.get("pick"):
             extra = W.pick_folder() if W else ""
             if extra:
                 ALLOWED.add(extra)
-        return {"found": find_old(extra or None), "folder": extra}
+        found = find_old(extra or None)
+        return {"found": found, "folder": extra, "partial": bool(find_old.partial)}
     if path == "/api/pick-folder":
         p = W.pick_folder() if W else ""
         if p:
@@ -192,6 +228,15 @@ def do(path, b, self_):
         _w = open(BACKUP_MARK, "w", encoding="utf-8"); json.dump(marks, _w); _w.close()
         ALLOWED.add(path_)
         return {"path": path_}
+    if path == "/api/accept-key":
+        # đổi khoá có chủ ý: chỉ khoá chưa khớp khoá đã công bố mới cần; Sư phải gửi khoá công khai để cập nhật mã ứng dụng
+        k = D.list_keys(STORE).get(b.get("app"))
+        if not k:
+            raise D.SignError("không có khoá này")
+        if k["matches_embedded"]:
+            raise D.SignError("khoá này đã khớp khoá đã công bố, không cần xác nhận")
+        set_accepted(b["app"], k["public"])
+        return {"public": k["public"], "fingerprint": k["fingerprint"]}
     if path == "/api/discard-key":
         # Chỉ bỏ khoá KHÔNG khớp khoá đã công bố; chuyển sang da-bo/ (không xoá hẳn, lấy lại được)
         k = D.list_keys(STORE).get(b.get("app"))
@@ -205,6 +250,7 @@ def do(path, b, self_):
                 raise D.SignError("Không còn tệp khoá cũ (chưa khoá mật khẩu) để cất lại, nên không thể đặt mật khẩu mới. Hãy nhớ lại mật khẩu, hoặc khôi phục từ bản sao lưu.")
         dst = os.path.join(STORE, "da-bo"); os.makedirs(dst, exist_ok=True)
         os.replace(k["path"], os.path.join(dst, "%s-%s.dwk" % (b["app"], time.strftime("%Y%m%d-%H%M%S"))))
+        set_accepted(b["app"], None)
         return {"ok": True}
     if path == "/api/import":
         if b.get("path") not in ALLOWED:
