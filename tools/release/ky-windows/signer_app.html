@@ -21,6 +21,8 @@ p{margin:0;color:var(--mu)}
 .pill{padding:3px 10px;border-radius:12px;border:1px solid var(--bd);color:var(--mu)}
 .pill.on{border-color:var(--ac);background:var(--soft);color:var(--ac);font-weight:600}.pill.done{border-color:var(--grbd);color:var(--grbd)}
 .f{display:flex;flex-direction:column;gap:6px}.l{display:flex;align-items:center;gap:6px;font-weight:500;font-size:13px}
+/* Ô mật khẩu: type=text che chấm bằng CSS, để macOS không bật chế độ nhập an toàn làm bộ gõ tiếng Việt ngừng hoạt động */
+.pwf{-webkit-text-security:disc;text-security:disc}
 input[type=text],input[type=password],input[type=number],select{border:1px solid var(--bd);border-radius:6px;padding:9px 10px;background:var(--bg);color:var(--tx);font:inherit;width:100%}
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -61,7 +63,8 @@ const IC = {
   folder:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/>',
   copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>',
   ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>',
-  x:'<path d="M6 6l12 12M18 6L6 18"/>'
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  back:'<path d="M10 6l-6 6 6 6M4 12h16"/>'
 };
 const T = {
 vi:{title:"Ký số DhammaKey",s1:"Tạo khoá",s2:"Ký",s3:"Kết quả",
@@ -88,7 +91,7 @@ vi:{title:"Ký số DhammaKey",s1:"Tạo khoá",s2:"Ký",s3:"Kết quả",
  usbWhere:"USB",noUsb:"Chưa thấy USB. Cắm USB rồi bấm lại, hoặc bấm “Chọn nơi lưu khác”.",
  bnNo:"Khoá chưa được sao lưu. Cắm USB vào máy rồi bấm “Sao lưu khoá ra USB”. Mất máy mà chưa sao lưu là mất khoá.",
  bnNoTip:"Dải này không tự mất. Sau khi sao lưu, nó đổi thành thông báo kết quả và chỉ mất khi Sư đọc xong và bấm Đóng. Chưa sao lưu mà bấm Đóng thì lần mở app sau dải hiện lại.",
- bnDone:"Đã sao lưu khoá lúc %s, vào: %s",close:"Đóng",lastBackup:"Sao lưu gần nhất: %s",
+ bnDone:"Đã sao lưu khoá lúc %s, vào: %s",close:"Đóng",back:"Quay lại",lastBackup:"Sao lưu gần nhất: %s",
  tool:"Máy chưa có osslsigncode, công cụ để ký tệp Windows trên Mac. Bấm “Cài osslsigncode”; nút Ký sẽ tự sáng khi cài xong.",toolTip:"Trên Mac, tệp Windows được ký bằng osslsigncode. Windows thì dùng sẵn công cụ của hệ thống.",toolIntel:"Mac Intel không cài được osslsigncode (Homebrew đã bỏ hỗ trợ). Bộ cài Windows hãy ký trên máy Windows: bấm “Sao lưu khoá”, chép tệp sang máy ấy, mở app ở đó rồi “Nhập khoá”.",installTool:"Cài osslsigncode",installToolTip:"Mở Terminal và tự cài osslsigncode bằng Homebrew (máy chưa có Homebrew thì cài luôn, lúc đó Mac hỏi mật khẩu đăng nhập của Sư). Mất vài phút; không cần mở lại app.",installing:"Đang cài osslsigncode trong Terminal. Xong là nút Ký tự sáng, Sư không cần làm gì thêm.",pickDir:"Chọn nơi lưu khác",pickDirTip:"Chưa có USB thì chọn một thư mục khác để lưu bản sao lưu (ổ mạng, iCloud Drive, thư mục máy khác). Nhớ rằng bản này phải nằm ngoài chiếc Mac này thì mới cứu được khoá khi mất máy.",pickDirWarn:"Chọn nơi nằm ngoài máy này (USB, ổ mạng, iCloud Drive). Thư mục trên chính máy này không cứu được khoá khi mất máy.",
  note2:"Bấm Ký sẽ mở Terminal. Sư không cần gõ lệnh.",
  needFile:"Thả bộ cài vào ô trên trước.",
@@ -124,7 +127,7 @@ en:{title:"DhammaKey signing",s1:"Create key",s2:"Sign",s3:"Result",
  usbWhere:"USB",noUsb:"No USB drive found. Plug one in and press again, or press “Choose another place”.",
  bnNo:"The key is not backed up. Plug in a USB drive and press “Back up the key to USB”. Losing the computer without a backup loses the key.",
  bnNoTip:"This notice does not disappear on its own. After a backup it becomes a result message and goes away only when you have read it and press Close. If you press Close before backing up, it shows again next time.",
- bnDone:"Key backed up at %s, to: %s",close:"Close",lastBackup:"Last backup: %s",
+ bnDone:"Key backed up at %s, to: %s",close:"Close",back:"Back",lastBackup:"Last backup: %s",
  tool:"osslsigncode, the tool that signs Windows files on a Mac, is missing. Press “Install osslsigncode”; the Sign button lights up when it is done.",toolTip:"On a Mac, Windows files are signed with osslsigncode. On Windows the system tools are used.",toolIntel:"Intel Macs cannot install osslsigncode (Homebrew dropped support). Sign Windows installers on a Windows computer: press “Back up the key”, copy the file there, open the app and choose “Import key”.",installTool:"Install osslsigncode",installToolTip:"Opens Terminal and installs osslsigncode with Homebrew (if Homebrew is missing it is installed too, and the Mac asks for your login password). Takes a few minutes; no need to reopen the app.",installing:"Installing osslsigncode in Terminal. When it finishes the Sign button lights up by itself.",pickDir:"Choose another place",pickDirTip:"No USB drive at hand? Pick another folder for the backup (network drive, iCloud Drive, another computer). The copy must live outside this Mac to save the key if the Mac is lost.",pickDirWarn:"Choose a place outside this computer (USB, network drive, iCloud Drive). A folder on this same computer cannot save the key if it is lost.",
  note2:"Pressing Sign opens Terminal. You do not need to type commands.",
  needFile:"Drop the installer in the box above first.",
@@ -176,16 +179,16 @@ function view1() {
   const wrap = h("div", {class: "f"});
   const ten = h("input", {type: "text", value: fields.ten, oninput: e => fields.ten = e.target.value});
   const nam = h("input", {type: "number", min: "1", max: "30", value: fields.nam, oninput: e => fields.nam = e.target.value});
-  const pw = h("input", {type: "password", autocomplete: "new-password", value: fields.pw, oninput: e => fields.pw = e.target.value});
-  const pw2 = h("input", {type: "password", autocomplete: "new-password", value: fields.pw2, oninput: e => fields.pw2 = e.target.value});
+  const pw = h("input", {type: "text", class: "pwf", autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", value: fields.pw, oninput: e => fields.pw = e.target.value});
+  const pw2 = h("input", {type: "text", class: "pwf", autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", value: fields.pw2, oninput: e => fields.pw2 = e.target.value});
   const out = [h("h2", {}, t("h1")), h("p", {}, t("h1p"))];
   if (impOpen) {
-    const ip = h("input", {type: "password", autocomplete: "off", oninput: e => fields.pws = e.target.value});
+    const ip = h("input", {type: "text", class: "pwf", autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", oninput: e => fields.pws = e.target.value});
     const pick = h("input", {type: "file", accept: ".pfx,.p12", style: "display:none", onchange: async e => {
       const f = e.target.files[0]; if (!f) return; try { const j = await api("/api/upload-key?name=" + encodeURIComponent(f.name), f, true); impPath = j.path; impName = j.name; } catch (x) { warn = t("upErr") + x.message; } render(); } });
     out.push(h("div", {class: "f"}, h("div", {class: "l"}, t("impFile") + (impName || "—")), h("div", {class: "row"}, btn("down", t("imp"), "", () => pick.click()), tip("impTip"), pick)));
     out.push(h("div", {class: "f"}, h("div", {class: "l"}, t("impPw")), ip));
-    out.push(h("div", {class: "row"}, btn("key", t("impGo"), "pr", async () => { try { await api("/api/job", {kind: "nhap", path: impPath, password: fields.pws}); fields.pws = ""; await refresh(); } catch (x) { warn = x.message; render(); } }, busy || !impPath), btn("x", t("close"), "sm", () => { impOpen = false; render(); })));
+    out.push(h("div", {class: "row"}, btn("key", t("impGo"), "pr", async () => { try { await api("/api/job", {kind: "nhap", path: impPath, password: fields.pws}); fields.pws = ""; await refresh(); } catch (x) { warn = x.message; render(); } }, busy || !impPath), btn("back", t("back"), "sm", () => { impOpen = false; render(); })));
   } else {
     out.push(h("div", {class: "f"}, h("div", {class: "l"}, t("name"), tip("nameTip")), ten));
     out.push(h("div", {class: "f"}, h("div", {class: "l"}, t("years"), tip("yearsTip")), nam));
@@ -220,7 +223,7 @@ function view2() {
   if (S.files.length) dz.append(h("div", {class: "fc"}, h("span", {style: "flex:1;word-break:break-all"}, S.files[0].name), h("span", {class: "nt"}, fmtSize(S.files[0].size)), tip("fileTip", true)));
   out.push(dz);
   out.push(h("div", {class: "f"}, h("div", {class: "l"}, t("keyUsed"), tip("keyTip")), h("div", {class: "hs"}, "DhammaWare · " + (S.thumb ? S.thumb.match(/.{2}/g).join(":") : "—"))));
-  const pw = h("input", {type: "password", autocomplete: "off", value: fields.pws, oninput: e => fields.pws = e.target.value});
+  const pw = h("input", {type: "text", class: "pwf", autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", value: fields.pws, oninput: e => fields.pws = e.target.value});
   out.push(h("div", {class: "f"}, h("div", {class: "l"}, t("pwSign"), tip("pwSignTip")), pw));
   if (S.needTool) {
     if (S.installing) out.push(h("div", {class: "bn g", role: "status"}, h("span", {}, t("installing")), tip("toolTip", true)));
@@ -256,7 +259,7 @@ function view3() {
   out.push(h("div", {class: "row"}, btn("folder", t("openOut"), "pr", () => api("/api/open", {what: "tra-ve"})), tip("openOutTip"), btn("copy", t("copyHash"), "", async () => { try { await navigator.clipboard.writeText(hash); } catch (e) {} }, !hash), tip("copyHashTip")));
   out.push(h("div", {class: "row"}, btn("ext", t("gh"), "", () => api("/api/open", {what: "github"})), tip("ghTip")));
   out.push(h("p", {class: "nt"}, t("note3")));
-  out.push(h("div", {class: "row"}, btn("x", t("close"), "sm", async () => { await api("/api/reset", {}); step = 2; await refresh(); }), tip("closeTip")));
+  out.push(h("div", {class: "row"}, btn("back", t("back"), "", async () => { await api("/api/reset", {}); step = 2; await refresh(); }), tip("closeTip")));
   return out;
 }
 function render() {

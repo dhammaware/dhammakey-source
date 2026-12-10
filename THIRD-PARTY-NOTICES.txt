@@ -49,7 +49,6 @@ converted to outlines (no font file is installed):
 Full text of the SIL Open Font License 1.1: licenses\OFL-1.1.txt
 
 ----------------------------------------------------------------------------
-DhammaKey(TM) and DhammaWare(TM) are trademarks of DhammaWare.
 https://dhammaware.org
 
 ----------------------------------------------------------------------------

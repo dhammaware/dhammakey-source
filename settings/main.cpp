@@ -243,12 +243,12 @@ static Theme makeTheme(int i) {
 static Theme g_theme = makeTheme(0);
 // Bản tiếng Anh của lời giới thiệu, bản quyền và dòng phiên bản. Dùng khi giao diện là tiếng Anh. Giữ đồng bộ với bản tiếng Việt trong AboutWindow (duyệt 08/12/2026).
 #define DK_ABOUT_EN_TEXT \
-    "<p><b>DhammaKey™</b> is an input method for Vietnamese, Pāli and Sanskrit, made for study, research and practice. " \
+    "<p><b>DhammaKey</b> is an input method for Vietnamese, Pāli and Sanskrit, made for study, research and practice. " \
     "It types Telex, VNI and VIQR; it types Pāli and Sanskrit with the Velthuis table and academic Unicode letters; " \
     "and it switches between Vietnamese, English and Pāli.</p>" \
     "<p>DhammaKey does not replace other Vietnamese input methods. The software is free to use. " \
-    "<b>DhammaWare™</b> develops DhammaKey.</p>"
-#define DK_ABOUT_EN_VERSION "DhammaKey™ · Version %1 · dāna"
+    "<b>DhammaWare</b> develops DhammaKey.</p>"
+#define DK_ABOUT_EN_VERSION "Version %1 · dāna"
 #define DK_ABOUT_EN_LEGAL "Copyright © %1 %2"
 
 // Màu slogan theo bộ nhận diện 1.5 (mẫu A): cùng màu chữ "Key" — tím nhạt #8C5A7C trên nền sáng,
@@ -1139,16 +1139,8 @@ public:
         foot->addWidget(wheel_, 0, Qt::AlignVCenter);
         QVBoxLayout* footText = new QVBoxLayout;
         footText->setSpacing(0);
-        QLabel* parent = new QLabel(QStringLiteral("DhammaWare™"));
-        parent->setObjectName("navParent");
-        QLabel* ver = new QLabel;
-        setTr(ver, QStringLiteral("Phiên bản %1 · dāna").arg(QStringLiteral(DK_UPDATE_CURRENT)),
-              QStringLiteral("Version %1 · dāna").arg(QStringLiteral(DK_UPDATE_CURRENT)));
-        ver->setObjectName("navFoot");
         QLabel* copy = new QLabel(QStringLiteral("© %1 %2").arg(QStringLiteral(DK_COPYRIGHT_YEAR), QStringLiteral(DK_COPYRIGHT_HOLDER)));
         copy->setObjectName("navFoot");
-        footText->addWidget(parent);
-        footText->addWidget(ver);
         footText->addWidget(copy);
         foot->addLayout(footText, 1);
         sv->addLayout(foot);
@@ -1432,7 +1424,7 @@ private:
         mdot->setCurrentIndex(store::get(L"PaliMDotAbove", 0) ? 1 : 0);
         addRow(body, QStringLiteral("Chữ niggahīta"), QStringLiteral("Cách viết âm mũi niggahīta trong Pāli"), mdot,
                nullptr, QStringLiteral("Niggahīta viết <b>ṃ</b> (chấm dưới, bản VRI) hoặc <b>ṁ</b> (chấm trên, bản PTS). "
-                                       "Chọn một kiểu cho thống nhất; đổi ở đây là đổi cả phím ") + plat("Alt phải", "Option") + QStringLiteral(" + m."));
+                                       "Chọn một kiểu cho thống nhất; đổi ở đây là đổi cả phím ") + plat("Alt", "Option") + QStringLiteral(" + m."));
         addRow(body, QStringLiteral("Chế độ Pāli (Velthuis)"),
                QStringLiteral("aa → ā · .t → ṭ · \"n → ṅ · ~n → ñ"), keycap(plat("Ctrl + Shift + P", "⌃ ⇧ P")), nullptr,
                plat("Bấm <b>Ctrl + Shift + P</b>", "Bấm <b>Control + Shift + P</b>") + QStringLiteral(" để vào/ra chế độ Pāli. Trong chế độ này gõ chữ La-tinh "
@@ -1441,10 +1433,10 @@ private:
 
         // Bảng phím AltGr: 10 chữ Pali + 4 chữ Sanskrit
         body = makeCard(v);
-        addRow(body, plat("Gõ nhanh bằng AltGr (Alt phải) + phím", "Gõ nhanh bằng Option + phím"),
+        addRow(body, plat("Gõ nhanh bằng Alt (trái hoặc phải) + phím", "Gõ nhanh bằng Option + phím"),
                QStringLiteral("Dùng được ngay khi đang gõ tiếng Việt, không cần đổi chế độ"), nullptr, nullptr,
-               plat("Giữ phím <b>Alt bên phải</b> rồi bấm chữ trong bảng. Thêm <b>Shift</b> để ra chữ hoa "
-                    "(Alt phải + Shift + a → Ā). Dùng được cả giữa từ: <b>nibb</b> + Alt phải + <b>a</b> + <b>na</b> → nibbāna.",
+               plat("Giữ phím <b>Alt</b> (bên trái hoặc bên phải) rồi bấm chữ trong bảng. Thêm <b>Shift</b> để ra chữ hoa "
+                    "(Alt + Shift + a → Ā). Dùng được cả giữa từ: <b>nibb</b> + Alt + <b>a</b> + <b>na</b> → nibbāna.",
                     "Giữ phím <b>Option</b> (trái hoặc phải) rồi bấm chữ trong bảng. Thêm <b>Shift</b> để ra chữ hoa "
                     "(Option + Shift + a → Ā). Dùng được cả giữa từ: <b>nibb</b> + Option + <b>a</b> + <b>na</b> → nibbāna."));
         QWidget* gridHost = new QWidget;
@@ -2228,7 +2220,7 @@ public:
         v->setSpacing(0);
 
         // Đầu cửa sổ: logo DhammaWare (bánh xe có chữ và DhammaWare.ORG), Sư chọn 07/12/2026.
-        // Chữ "Về DhammaKey™" nằm ở thanh tên cửa sổ.
+        // Chữ "Về DhammaKey" nằm ở thanh tên cửa sổ.
         QLabel* headLogo = new QLabel;
         headLogo->setPixmap(logo2Pixmap(52, devicePixelRatioF(), t.dark));
         v->addWidget(headLogo, 0, Qt::AlignHCenter);
@@ -2241,11 +2233,11 @@ public:
         pv->setContentsMargins(20, 16, 20, 16);
         QLabel* text = new QLabel(uiEnglish() ? QString::fromUtf8(DK_ABOUT_EN_TEXT) : QStringLiteral(
             // Lời giới thiệu ngắn (duyệt 08/12/2026, bản nháp "de-xuat/dhammakey-hien-chuong-gioi-thieu.md" mục 2a)
-            "<p><b>DhammaKey™</b> là bộ gõ tiếng Việt, Pāli và Sanskrit, làm cho việc học, nghiên cứu và thực hành. "
+            "<p><b>DhammaKey</b> là bộ gõ tiếng Việt, Pāli và Sanskrit, làm cho việc học, nghiên cứu và thực hành. "
             "Gõ được Telex, VNI và VIQR; gõ Pāli và Sanskrit bằng bảng Velthuis và ký tự học thuật Unicode; "
             "chuyển linh hoạt giữa tiếng Việt, tiếng Anh và Pāli.</p>"
             "<p>DhammaKey không thay thế các bộ gõ tiếng Việt khác. Phần mềm dùng miễn phí. "
-            "<b>DhammaWare™</b> phát triển DhammaKey.</p>"));
+            "<b>DhammaWare</b> phát triển DhammaKey.</p>"));
         text->setObjectName("aboutText");
         text->setWordWrap(true);
         text->setTextFormat(Qt::RichText);
@@ -2256,11 +2248,7 @@ public:
         EmbossWheel* wheel = new EmbossWheel(96);
         v->addWidget(wheel, 0, Qt::AlignHCenter);
         v->addSpacing(8);
-        QFont bf(t.titleFont);
-        bf.setPointSizeF(17);
-        bf.setWeight(QFont::Bold);
-        v->addWidget(new EmbossText(QStringLiteral("DhammaWare™"), bf), 0, Qt::AlignHCenter);
-        QString verText = (uiEnglish() ? QStringLiteral(DK_ABOUT_EN_VERSION) : QStringLiteral("DhammaKey™ · Phiên bản %1 · dāna")).arg(QStringLiteral(DK_UPDATE_CURRENT));
+        QString verText = (uiEnglish() ? QStringLiteral(DK_ABOUT_EN_VERSION) : QStringLiteral("Phiên bản %1 · dāna")).arg(QStringLiteral(DK_UPDATE_CURRENT));
 #ifdef DK_BUILD
         verText += (uiEnglish() ? QStringLiteral(" · build ") : QStringLiteral(" · bản dựng ")) + QStringLiteral(DK_BUILD);
 #endif
@@ -2268,7 +2256,7 @@ public:
         ver->setObjectName("aboutVer");
         v->addWidget(ver, 0, Qt::AlignHCenter);
         v->addSpacing(10);
-        // Bản quyền và nhãn hiệu (chốt 14/11/2026): © cho mã và hình; ™ cho hai tên (chưa đăng ký nên không dùng ®)
+        // Chân cửa sổ chỉ còn dòng Copyright (Sư dặn 10/12/2026): không tên thành viên, không ký hiệu nhãn hiệu
         QLabel* legal = new QLabel((uiEnglish() ? QStringLiteral(DK_ABOUT_EN_LEGAL) : QStringLiteral("Copyright © %1 %2"))
                                        .arg(QStringLiteral(DK_COPYRIGHT_YEAR), QStringLiteral(DK_COPYRIGHT_HOLDER)));
         legal->setObjectName("aboutLegal");

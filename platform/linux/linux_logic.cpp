@@ -11,7 +11,7 @@
 namespace dklinux {
 namespace {
 const uint32_t XK_BackSpace = 0xff08, XK_Tab = 0xff09, XK_Return = 0xff0d, XK_Escape = 0xff1b, XK_Delete = 0xffff,
-               XK_Alt_R = 0xffea, XK_ISO_Level3 = 0xfe03, XK_ISO_Left_Tab = 0xfe20, XK_KP_Enter = 0xff8d;
+               XK_Alt_L = 0xffe9, XK_Alt_R = 0xffea, XK_ISO_Level3 = 0xfe03, XK_ISO_Left_Tab = 0xfe20, XK_KP_Enter = 0xff8d;
 std::string utf8(uint32_t c) {
     std::string s;
     if (c < 0x80) s += (char)c;
@@ -91,8 +91,9 @@ Result Logic::setMethod(int m) {
 
 Result Logic::key(uint32_t keyval, uint32_t keycode, uint32_t state) {
     Result none;
-    // Phím Alt phải (AltGr) giữ/nhả: IBus không cho biết Alt trái hay phải, nên nhớ lúc phím này được bấm
-    if (keyval == XK_Alt_R || keyval == XK_ISO_Level3) { rightAlt_ = !(state & RELEASE); return none; }
+    // Phím Alt (phải, AltGr hoặc trái) giữ/nhả: IBus không cho biết Alt nào đang giữ, nên nhớ lúc phím này được
+    // bấm. Alt trái cũng gõ Pāli từ 10/12/2026 (biến rightAlt_ giữ tên cũ, nay nghĩa là "một phím Alt đang giữ").
+    if (keyval == XK_Alt_R || keyval == XK_Alt_L || keyval == XK_ISO_Level3) { rightAlt_ = !(state & RELEASE); return none; }
     if (state & RELEASE) return none;
     const bool ctrl = state & CONTROL, shift = state & SHIFT, caps = state & LOCK;
 
@@ -107,7 +108,7 @@ Result Logic::key(uint32_t keyval, uint32_t keycode, uint32_t state) {
     if (method() == DK_METHOD_OFF) return none;
     if (guarded()) { Result r = commitNow(); return r; }          // ô mật khẩu…: phím đi thẳng
     if (ctrl || (state & (ALT | SUPER)) ) {
-        // Phím tắt của hệ thống/ứng dụng. Riêng Alt phải + chữ Pāli (xử lý bên dưới)
+        // Phím tắt của hệ thống/ứng dụng. Riêng Alt (trái hoặc phải) + chữ Pāli (xử lý bên dưới)
         if (!(rightAlt_ && !ctrl && !(state & SUPER))) return commitNow();
     }
 

@@ -9,7 +9,7 @@
 IDI_ICON1 ICON "../platform/windows/res/dhammakey.ico"
 
 // Thông tin tệp (chuột phải → Properties → Details). Số phiên bản lấy từ CMakeLists.txt gốc.
-// Chỉ dùng chữ ASCII: trình biên dịch .rc không đọc chắc chắn UTF-8 (nên (C), (TM) thay cho ©, ™).
+// Chỉ dùng chữ ASCII: trình biên dịch .rc không đọc chắc chắn UTF-8 (nên (C) thay cho ©).
 VS_VERSION_INFO VERSIONINFO
  FILEVERSION DK_VER_MAJOR,DK_VER_MINOR,DK_VER_PATCH,0
  PRODUCTVERSION DK_VER_MAJOR,DK_VER_MINOR,DK_VER_PATCH,0
@@ -24,7 +24,6 @@ BEGIN
       VALUE "FileDescription", "DhammaKey Control Panel"
       VALUE "FileVersion", DK_VERSION
       VALUE "LegalCopyright", "Copyright (C) 2026 Ujudhammo"
-      VALUE "LegalTrademarks", "DhammaKey(TM) and DhammaWare(TM) are trademarks of DhammaWare"
       VALUE "ProductName", "DhammaKey"
       VALUE "ProductVersion", DK_VERSION
       VALUE "OriginalFilename", "DhammaKeySettings.exe"

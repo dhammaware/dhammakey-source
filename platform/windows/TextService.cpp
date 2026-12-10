@@ -61,12 +61,13 @@ std::string Narrow(const std::wstring& w) {
 // ứng dụng cũ chạy qua lớp IMM (ở đó phím có Alt không được đưa cho bộ gõ).
 // Chữ cái in hoa của các phím trong bảng core/include/dhammakey_pali_keys.h (nơi duy nhất định nghĩa)
 static char PaliAltKey(int i) { return i < DK_PALI_ALT_COUNT ? (char)(kDkPaliAltKeys[i].key - 32) : 0; }
-static GUID PaliAltGuid(int index, bool shift) {
+static GUID PaliAltGuid(int index, bool shift, bool left = false) {
     GUID g = {0x6D1F3A52, 0x8C41, 0x4E0B, {0x9A, 0x27, 0x31, 0x5C, 0x44, 0xD0, 0x10, 0x00}};
     g.Data4[7] = (unsigned char)(index * 2 + (shift ? 1 : 0));
+    if (left) g.Data4[6] = 0x11;   // Alt trái: GUID riêng, không trùng Alt phải
     return g;
 }
-static const wchar_t kPaliAltDesc[] = L"DhammaKey: Alt phải + chữ (Pāli)";
+static const wchar_t kPaliAltDesc[] = L"DhammaKey: Alt trái / phải + chữ (Pāli)";
 
 static bool IsModifierVk(WPARAM wp) {
     switch (wp) {
@@ -202,10 +203,11 @@ STDMETHODIMP TextService::ActivateEx(ITfThreadMgr* tm, TfClientId cid, DWORD) {
         km->PreserveKey(cid_, GUID_PreservedKey_Toggle2, &toggle2, kToggleDesc, (ULONG)wcslen(kToggleDesc));
         km->PreserveKey(cid_, GUID_PreservedKey_Pali, &pali, kPaliDesc, (ULONG)wcslen(kPaliDesc));
         for (int i = 0; PaliAltKey(i); ++i)
-            for (int s = 0; s < 2; ++s) {
-                TF_PRESERVEDKEY pk = {(UINT)PaliAltKey(i), (UINT)(TF_MOD_RALT | (s ? TF_MOD_SHIFT : 0))};
-                km->PreserveKey(cid_, PaliAltGuid(i, s != 0), &pk, kPaliAltDesc, (ULONG)wcslen(kPaliAltDesc));
-            }
+            for (int s = 0; s < 2; ++s)
+                for (int side = 0; side < 2; ++side) {   // 0 = Alt phải, 1 = Alt trái (Sư dặn 10/12/2026)
+                    TF_PRESERVEDKEY pk = {(UINT)PaliAltKey(i), (UINT)((side ? TF_MOD_LALT : TF_MOD_RALT) | (s ? TF_MOD_SHIFT : 0))};
+                    km->PreserveKey(cid_, PaliAltGuid(i, s != 0, side != 0), &pk, kPaliAltDesc, (ULONG)wcslen(kPaliAltDesc));
+                }
         km->Release();
     }
     ITfSource* src = nullptr;
@@ -248,10 +250,11 @@ STDMETHODIMP TextService::Deactivate() {
             km->UnpreserveKey(GUID_PreservedKey_Toggle2, &toggle2);
             km->UnpreserveKey(GUID_PreservedKey_Pali, &pali);
             for (int i = 0; PaliAltKey(i); ++i)
-                for (int s = 0; s < 2; ++s) {
-                    TF_PRESERVEDKEY pk = {(UINT)PaliAltKey(i), (UINT)(TF_MOD_RALT | (s ? TF_MOD_SHIFT : 0))};
-                    km->UnpreserveKey(PaliAltGuid(i, s != 0), &pk);
-                }
+                for (int s = 0; s < 2; ++s)
+                    for (int side = 0; side < 2; ++side) {
+                        TF_PRESERVEDKEY pk = {(UINT)PaliAltKey(i), (UINT)((side ? TF_MOD_LALT : TF_MOD_RALT) | (s ? TF_MOD_SHIFT : 0))};
+                        km->UnpreserveKey(PaliAltGuid(i, s != 0, side != 0), &pk);
+                    }
             km->UnadviseKeyEventSink(cid_);
             km->Release();
         }
@@ -411,10 +414,10 @@ STDMETHODIMP TextService::OnKeyDown(ITfContext* ctx, WPARAM wp, LPARAM lp, BOOL*
 STDMETHODIMP TextService::OnPreservedKey(ITfContext* ctx, REFGUID guid, BOOL* eaten) {
     *eaten = FALSE;
     int m = Method();
-    // Alt phải + chữ (0.3.30)
+    // Alt phải hoặc Alt trái + chữ (phải từ 0.3.30; trái thêm 10/12/2026)
     for (int i = 0; PaliAltKey(i); ++i)
         for (int s = 0; s < 2; ++s) {
-            if (!IsEqualGUID(guid, PaliAltGuid(i, s != 0))) continue;
+            if (!IsEqualGUID(guid, PaliAltGuid(i, s != 0, false)) && !IsEqualGUID(guid, PaliAltGuid(i, s != 0, true))) continue;
             if (m == DK_METHOD_OFF || !ctx) return S_OK;
             if (UpdateGuard(ctx, false) != guard::NONE) return S_OK;   // ô mật khẩu…: để phím đi thẳng
             bool upper = (s != 0) != ((GetKeyState(VK_CAPITAL) & 1) != 0);

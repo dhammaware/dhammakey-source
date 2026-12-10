@@ -32,7 +32,7 @@ IDR_MENU_LOGO RCDATA "res/menu-logo.png"
 
 // Thông tin tệp (chuột phải -> Properties -> Details), theo bảng trong doc "Ký số và thông tin tệp" (duyệt 15/11/2026).
 // Số phiên bản lấy từ CMakeLists.txt gốc (DK_VER_*, DK_VERSION) — không còn sửa tay ở đây.
-// Chỉ dùng chữ ASCII: (C), (TM) thay cho ký hiệu.
+// Chỉ dùng chữ ASCII: (C) thay cho ký hiệu.
 VS_VERSION_INFO VERSIONINFO
  FILEVERSION DK_VER_MAJOR,DK_VER_MINOR,DK_VER_PATCH,DK_VER_BUILD
  PRODUCTVERSION DK_VER_MAJOR,DK_VER_MINOR,DK_VER_PATCH,DK_VER_BUILD
@@ -48,7 +48,6 @@ BEGIN
       VALUE "FileVersion", DK_VERSION "." DK_BUILD
       VALUE "InternalName", "DhammaKey.dll"
       VALUE "LegalCopyright", "Copyright (C) 2026 Ujudhammo"
-      VALUE "LegalTrademarks", "DhammaKey(TM) and DhammaWare(TM) are trademarks of DhammaWare"
       VALUE "OriginalFilename", "DhammaKey.dll"
       VALUE "ProductName", "DhammaKey"
       VALUE "ProductVersion", DK_VERSION "." DK_BUILD
