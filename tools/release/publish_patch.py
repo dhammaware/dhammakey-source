@@ -26,6 +26,8 @@ BASE = "https://dhammaware.org/update/"
 
 # Ứng dụng được phép đăng và thư mục obj/ tương ứng trên website.
 APP_OBJ_DIR = {"dhammakey": "dhammakey", "sampajanna": "sampajanna"}
+# Khoá công khai của từng ứng dụng nằm trong core/patch/ (mỗi ứng dụng một khoá).
+APP_KEY_FILE = {"dhammakey": "khoa-cong-khai.txt", "sampajanna": "khoa-sampajanna-cong-khai.txt"}
 
 def vkey(m):
     if "build" in m:
@@ -48,9 +50,9 @@ def manifest_name_ok(f, m):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("src"); ap.add_argument("site")
-    ap.add_argument("--pubkey", default=os.path.join(ROOT, "core", "patch", "khoa-cong-khai.txt"))
+    ap.add_argument("--pubkey", default=None,
+                    help="khoá công khai dùng cho mọi bản kê; mặc định chọn theo ứng dụng trong core/patch/")
     a = ap.parse_args()
-    pub = P.load_public(a.pubkey)
     files = sorted(f for f in os.listdir(a.src)
                    if re.match(r"^patch-[a-z0-9-]+\.json$", f) or re.match(r"^.+-patch\.json$", f))
     if not files:
@@ -64,13 +66,14 @@ def main():
         if not os.path.exists(sp):
             sys.exit(f"{f}: chưa có chữ ký ({f}.sig). Ký bằng dk_patch.py sign trên máy người phát hành.")
         data = open(mp, "rb").read()
-        try:
-            pub.verify(__import__("base64").b64decode(open(sp).read().strip()), data)
-        except P.InvalidSignature:
-            sys.exit(f"{f}: chữ ký SAI so với khoá công khai ở {a.pubkey}. Không đăng.")
         m = json.loads(data.decode("utf-8"))
         if m.get("app") not in APP_OBJ_DIR or not manifest_name_ok(f, m):
             sys.exit(f"{f}: nội dung bản kê không khớp tên tệp hoặc ứng dụng chưa được phép đăng.")
+        key_path = a.pubkey or os.path.join(ROOT, "core", "patch", APP_KEY_FILE[m["app"]])
+        try:
+            P.load_public(key_path).verify(__import__("base64").b64decode(open(sp).read().strip()), data)
+        except P.InvalidSignature:
+            sys.exit(f"{f}: chữ ký SAI so với khoá công khai ở {key_path}. Không đăng.")
         plat = m["platform"]
         for e in m.get("core", []) + m["files"]:
             op = os.path.join(a.src, "obj", e["sha256"][:2], e["sha256"])
