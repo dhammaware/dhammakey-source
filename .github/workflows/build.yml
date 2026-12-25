@@ -512,7 +512,7 @@ jobs:
             local o=$1 want=$2 n=$3; shift 3
             [ "$want" = true ] || return 0
             local have=0 pat
-            for pat in "$@"; do have=$((have + $(find in -type f -name "$pat" | wc -l))); done
+            for pat in "$@"; do have=$((have + $(find in -path in/windows-arm-test -prune -o -type f -name "$pat" -print | wc -l))); done
             if [ "$have" -eq "$n" ]; then gom="$gom $o"; else thieu="$thieu $o"; echo "::warning::$o: cần $n bộ cài (đủ chip), có $have; không gom $o lượt này, giữ số cũ. Chạy lại để dựng phần thiếu (phần đã xong được dùng lại)."; fi
           }
           check windows "$WIN" 2 '*-win-x64.msi' '*-win-arm64.msi'
@@ -522,7 +522,7 @@ jobs:
           echo "Gom:$gom${thieu:+ · chờ lần sau:$thieu}"
           for o in $gom; do
             case $o in
-              windows) find in -type f \( -name '*-win-*.msi' -o -name '*-win-*.msi.sha256' \) -exec cp {} out/ \;
+              windows) find in -path in/windows-arm-test -prune -o -type f \( -name '*-win-*.msi' -o -name '*-win-*.msi.sha256' \) -exec cp {} out/ \;
                        if [ -d in/patch-win-x64/patch ]; then cp -r in/patch-win-x64/patch/. in-patch/patch/; fi ;;
               macos)   find in -type f \( -name '*-mac-*.dmg' -o -name '*-mac-*.dmg.sha256' \) -exec cp {} out/ \;
                        for c in x64 arm64; do if [ -d in/patch-mac-$c/patch ]; then cp -r in/patch-mac-$c/patch/. in-patch/patch/; fi; done ;;
