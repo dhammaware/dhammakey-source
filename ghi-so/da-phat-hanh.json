@@ -1,0 +1,14 @@
+{
+  "windows": {
+    "build": 23,
+    "commit": "759962d8adf13c704aa5af59f4185e56a3a4adcb"
+  },
+  "macos": {
+    "build": 52,
+    "commit": "759962d8adf13c704aa5af59f4185e56a3a4adcb"
+  },
+  "linux": {
+    "build": 9,
+    "commit": "759962d8adf13c704aa5af59f4185e56a3a4adcb"
+  }
+}
