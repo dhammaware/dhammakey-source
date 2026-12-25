@@ -104,6 +104,7 @@ int FocusIsProtected(std::wstring& info) {
     // Đi xuống theo get_accFocus: cửa sổ → trang (tài liệu, role 15) → … → ô đang gõ.
     // 0.3.27 dừng ở tầng đầu nên chỉ thấy "cả trang" (thử ở trang đăng nhập Microsoft). (0.3.28)
     int result = -1;
+    long lastRole = -1, lastState = 0;   // tầng cuối cùng đi tới (để xét ô nhập dạng contenteditable)
     bool sawDocument = false;   // đã đi qua phần trang web (role 15)? Ô trên trang không được coi là thanh địa chỉ
     LONG id = CHILDID_SELF;
     for (int depth = 0; depth < 12 && cur; ++depth) {
@@ -119,6 +120,7 @@ int FocusIsProtected(std::wstring& info) {
         info += buf;
         VariantClear(&role);
         VariantClear(&st);
+        lastRole = r; lastState = sv;
         if (sv & STATE_SYSTEM_PROTECTED) { result = 1; break; }
         if (r == 15 /* ROLE_SYSTEM_DOCUMENT */) sawDocument = true;
         if (r == ROLE_SYSTEM_TEXT) {
@@ -145,6 +147,21 @@ int FocusIsProtected(std::wstring& info) {
         id = nid;
     }
     if (cur) cur->Release();
+    // Firefox báo ô contenteditable (ô soạn tin Zalo Web…) là một nhóm (role 20) đang giữ tiêu điểm,
+    // không phải ROLE_SYSTEM_TEXT, nên vòng trên kết thúc với -1 và bị coi là mật khẩu mãi mãi.
+    // Ô mật khẩu thật luôn có STATE_SYSTEM_PROTECTED (đã xét ở trên); phần tử cụ thể đang giữ tiêu điểm
+    // mà không được bảo vệ thì không phải mật khẩu. Không áp cho tài liệu/cửa sổ/khung: Chrome chưa dựng
+    // xong cây trợ năng cũng dừng ở tài liệu (role 15), phải giữ "chưa biết".
+    if (result < 0 && (lastState & STATE_SYSTEM_FOCUSED)) {
+        switch (lastRole) {
+            case ROLE_SYSTEM_WINDOW: case ROLE_SYSTEM_CLIENT: case ROLE_SYSTEM_APPLICATION:
+            case 15 /* DOCUMENT */: case ROLE_SYSTEM_PANE: case -1:
+                break;
+            default:
+                result = 0;
+                info += L"leaf:notprotected ";
+        }
+    }
     return result;
 }
 
