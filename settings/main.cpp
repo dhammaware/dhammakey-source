@@ -246,7 +246,7 @@ static Theme g_theme = makeTheme(0);
     "<p><b>DhammaKey</b> is an input method for Vietnamese, Pāli and Sanskrit, made for study, research and practice. " \
     "It types Telex, VNI and VIQR; it types Pāli and Sanskrit with the Velthuis table and academic Unicode letters; " \
     "and it switches between Vietnamese, English and Pāli.</p>" \
-    "<p>DhammaKey does not replace other Vietnamese input methods. The software is free to use. " \
+    "<p>DhammaKey does not replace other Vietnamese input methods. " \
     "<b>DhammaWare</b> develops DhammaKey.</p>"
 #define DK_ABOUT_EN_VERSION "Version %1 · dāna"
 #define DK_ABOUT_EN_LEGAL "Copyright © %1 %2"
@@ -324,30 +324,31 @@ static void loadWhatsNew(QTextBrowser* log) {
 
 static QString styleSheetFor(const Theme& t) {
     QString s = QStringLiteral(R"(
-        /* Cỡ chữ (Tổng Biên tập duyệt 02/12/2026): chữ thường 12pt, không chữ nào dưới 10pt */
-        QWidget { font-family: "${font}"; font-size: 12pt; color: ${text}; }
+        /* Cỡ chữ (mẫu 800×592 duyệt 28/12/2026): chữ thường 11pt, không chữ nào dưới 10pt, không trang nào phải cuộn */
+        QWidget { font-family: "${font}"; font-size: 11pt; color: ${text}; }
         #root, #page, QStackedWidget, QScrollArea, #scrollBody { background: ${bg}; border: none; }
         #nav { background: ${nav}; border: none; outline: none; padding: 6px; }
-        #nav::item { padding: 8px 10px; margin: 2px 0; border-radius: 5px; border-left: 3px solid transparent; }
+        QListWidget#nav { padding: 0; font-size: 10.5pt; }
+        #nav::item { padding: 7px 2px 7px 4px; margin: 1px 0; border-radius: 5px; border-left: 3px solid transparent; }
         #nav::item:hover { background: ${navHover}; }
         #nav::item:selected { background: ${navSel}; color: ${text}; border-left: 3px solid ${accent}; }
         #navTitle { font-family: "${titleFont}"; font-size: 17pt; font-weight: 600; padding: 0; }
         #navSlogan { color: ${slogan}; padding: 0; }
         #sectionTitle { font-family: "${titleFont}"; font-size: 14pt; font-weight: 600; }
-        QTextBrowser#whatsNew { background: transparent; border: none; color: ${text}; font-size: 12pt; }
+        QTextBrowser#whatsNew { background: transparent; border: none; color: ${text}; font-size: 11pt; }
         #navFoot { color: ${hint}; font-size: 10pt; padding: 0; }
         #navParent { font-family: "${titleFont}"; font-size: 14pt; font-weight: 700; padding: 0; }
-        #pageTitle { font-family: "${titleFont}"; font-size: 22pt; font-weight: 600; }
+        #pageTitle { font-family: "${titleFont}"; font-size: 16pt; font-weight: 600; }
         #card { background: ${card}; border: 1px solid ${border}; border-radius: 8px; }
         #sep { background: ${sep}; }
-        #hint, #footer { color: ${hint}; font-size: 10.5pt; }
+        #hint, #footer { color: ${hint}; font-size: 10pt; }
         #warn { color: ${warn}; }
         #keycap { background: ${ctrl}; border: 1px solid ${ctrlBorder}; border-bottom: 2px solid ${ctrlBorder};
                   border-radius: 4px; padding: 2px 8px; font-weight: 600; }
-        #chipSk { background: ${ctrl}; border: 1px dashed ${ctrlBorder}; border-radius: 4px; padding: 3px 6px; }
-        #info { color: ${hint}; font-size: 13pt; padding: 0; }
+        #chipSk { background: ${ctrl}; border: 1px dashed ${ctrlBorder}; border-radius: 4px; padding: 2px 4px; font-size: 10pt; }
+        #info { color: ${hint}; font-size: 12pt; padding: 0; }
         #info:hover { color: ${text}; }
-        #chip { background: ${ctrl}; border: 1px solid ${ctrlBorder}; border-radius: 4px; padding: 3px 6px; }
+        #chip { background: ${ctrl}; border: 1px solid ${ctrlBorder}; border-radius: 4px; padding: 2px 4px; font-size: 10pt; }
         QComboBox { background: ${ctrl}; border: 1px solid ${ctrlBorder}; border-radius: 4px;
                     padding: 4px 10px; min-width: 180px; }
         QComboBox:hover { background: ${ctrlHover}; }
@@ -699,10 +700,19 @@ static QLabel* iconLabel(const QString& name) {
     return l;
 }
 
+// Mục "Tiếng Hoa" chỉ có trên Windows; DK_HAN_PREVIEW để dựng thử trên Linux
+#if defined(_WIN32) || defined(DK_HAN_PREVIEW)
+#define DK_HAN_UI
+#endif
+
 // Biểu tượng cho từng dòng cài đặt, theo tiêu đề dòng
 static QString iconForRow(const QString& title) {
     static const QVector<QPair<QString, QString>> map = {
-        {QStringLiteral("Kiểu gõ tiếng Việt"), "keyboard"},
+        {QStringLiteral("Kiểu gõ"), "keyboard"},
+        {QStringLiteral("Cách gõ"), "keyboard"},
+        {QStringLiteral("Chuyển Việt ↔ Anh"), "keys"},
+        {QStringLiteral("Biểu tượng khay"), "mouse"},
+        {QStringLiteral("Bảng gõ Velthuis"), QStringLiteral("glyph:ā")},
         {QStringLiteral("Bỏ dấu kiểu mới"), QStringLiteral("glyph:à")},
         {QStringLiteral("Kiểm tra chính tả"), "check"},
         {QStringLiteral("Telex: w"), QStringLiteral("glyph:ư")},
@@ -740,10 +750,10 @@ static QVBoxLayout* makeCard(QVBoxLayout* page) {
     QFrame* card = new QFrame;
     card->setObjectName("card");
     QVBoxLayout* body = new QVBoxLayout(card);
-    body->setContentsMargins(16, 4, 16, 4);
+    body->setContentsMargins(14, 2, 14, 2);
     body->setSpacing(0);
     page->addWidget(card);
-    page->addSpacing(12);
+    page->addSpacing(8);
     return body;
 }
 
@@ -771,12 +781,12 @@ static QWidget* addRow(QVBoxLayout* body, const QString& title, const QString& h
     addSeparator(body);
     QWidget* row = new QWidget;
     QHBoxLayout* h = new QHBoxLayout(row);
-    h->setContentsMargins(0, 10, 0, 10);
-    h->setSpacing(16);
+    h->setContentsMargins(0, 7, 0, 7);
+    h->setSpacing(12);
     QString icon = iconForRow(title);
     if (!icon.isEmpty()) h->addWidget(iconLabel(icon), 0, Qt::AlignVCenter);
     QVBoxLayout* text = new QVBoxLayout;
-    text->setSpacing(2);
+    text->setSpacing(1);
     QLabel* t = new QLabel(title);
     t->setWordWrap(true);
     if (!help.isEmpty()) {
@@ -861,12 +871,12 @@ static QVBoxLayout* makePage(QStackedWidget* stack, const QString& title) {
     QWidget* body = new QWidget;
     body->setObjectName("scrollBody");
     QVBoxLayout* v = new QVBoxLayout(body);
-    v->setContentsMargins(28, 22, 28, 18);
+    v->setContentsMargins(20, 8, 20, 12);
     v->setSpacing(0);
     QLabel* t = new QLabel(title);
     t->setObjectName("pageTitle");
     v->addWidget(t);
-    v->addSpacing(16);
+    v->addSpacing(8);
     scroll->setWidget(body);
     stack->addWidget(scroll);
     return v;
@@ -894,8 +904,8 @@ static QPixmap logo2Pixmap(int height, qreal dpr, bool dark) {
 }
 
 // Cỡ bánh xe DhammaWare ở chân cột trái: to để thương hiệu mẹ là chủ đạo (người dùng yêu cầu, bản 0.3.8)
-static const int kWheelSize = 44;
-static const int kWheelPad = 6;     // lề quanh bánh xe cho quầng sáng khi loé
+static const int kWheelSize = 28;
+static const int kWheelPad = 2;     // lề quanh bánh xe cho quầng sáng khi loé
 
 // Logo mẹ DhammaWare cỡ nhỏ: bánh xe Pháp rút gọn (tám nan, không chữ — dưới 96 px theo hướng dẫn thương hiệu).
 // Màu cam #D97757 (người dùng chọn 14/11/2026), giống nhau ở cả ba skin.
@@ -973,7 +983,7 @@ private:
 
 // Logo DhammaKey 2.0 ở đầu cột trái (rộng ≈ 182 px): dùng chung mọi nền tảng,
 // nên đặt ngoài khối #ifdef _WIN32 bên dưới — trong đó chỉ còn những gì thật sự riêng của Windows.
-static const int kNavLogo2H = 44;  // chiều cao logo
+static const int kNavLogo2H = 28;  // chiều cao logo (rộng ≈ 152 px)
 
 #ifdef _WIN32
 // ---------------- Thanh tiêu đề tự vẽ (Windows) ----------------
@@ -981,9 +991,9 @@ static const int kNavLogo2H = 44;  // chiều cao logo
 // logo 28 px, chữ to và đậm, hai nút thu nhỏ / đóng kiểu Windows 11.
 // Cửa sổ cỡ cố định vừa đủ các trang: không phóng to, không kéo giãn (người dùng chốt 14/11/2026).
 // Khung vẫn là của Windows: bóng đổ, kéo thanh tiêu đề để dời, chuột phải ra menu hệ thống.
-static const int kTitleH = 46;     // chiều cao thanh tiêu đề
+static const int kTitleH = 32;     // chiều cao thanh tiêu đề
 static const int kCapBtnW = 46;    // bề ngang mỗi nút
-static const int kNavW = 236;      // bề ngang cột trái (để tô hai màu cho liền với hai cột bên dưới)
+static const int kNavW = 178;      // bề ngang cột trái (để tô hai màu cho liền với hai cột bên dưới)
 
 class CaptionButton : public QAbstractButton {
 public:
@@ -1068,7 +1078,7 @@ protected:
         const int icon = 0, x0 = 16;
         // Tiêu đề: to, đậm; mờ đi khi cửa sổ không được chọn (giống Windows)
         QFont f(g_theme.titleFont);
-        f.setPointSizeF(14);
+        f.setPointSizeF(11);
         f.setWeight(QFont::Bold);
         p.setFont(f);
         p.setPen(window()->isActiveWindow() ? g_theme.text : g_theme.hint);
@@ -1107,13 +1117,13 @@ public:
         // --- Cột trái: danh sách mục ---
         QWidget* side = new QWidget;
         side->setObjectName("nav");
-        side->setFixedWidth(236);  // = kNavW (Windows)
+        side->setFixedWidth(178);  // = kNavW (Windows)
         QVBoxLayout* sv = new QVBoxLayout(side);
-        sv->setContentsMargins(10, 16, 10, 12);
+        sv->setContentsMargins(8, 12, 8, 8);
         // Đầu cột trái: logo DhammaKey 2.0 kèm khẩu hiệu; macOS cùng kiểu với Windows.
         // Windows không có thanh tiêu đề hệ thống nên lề trên nhỏ hơn.
 #ifdef _WIN32
-        sv->setContentsMargins(10, 4, 10, 12);
+        sv->setContentsMargins(8, 4, 8, 8);
 #endif
         logo2_ = new QLabel;
         logo2_->setObjectName("navLogo2");
@@ -1136,7 +1146,7 @@ public:
         // Bánh xe xoay và loé sáng như ở cửa sổ Về chúng tôi (0.3.17, làm lại ở 0.3.18); lề 6 px cho quầng sáng
         // nên bỏ lề trái và rút khoảng cách để chữ giữ nguyên chỗ cũ (bánh xe lệch phải 2 px).
         foot->setContentsMargins(0, 0, 0, 0);
-        foot->setSpacing(12 + 4 - 2 * kWheelPad);
+        foot->setSpacing(5);
         wheel_ = new EmbossWheel(kWheelSize, false, kWheelPad);
         foot->addWidget(wheel_, 0, Qt::AlignVCenter);
         QVBoxLayout* footText = new QVBoxLayout;
@@ -1151,18 +1161,25 @@ public:
         stack_ = new QStackedWidget;
         main->addWidget(stack_, 1);
 
-        buildTypingPage();
+        buildGeneralPage();
+        buildVietPage();
+#ifdef DK_HAN_UI
+        buildHanPage();
+#endif
         buildPaliPage();
-        buildShortcutPage();
         buildGuardPage();
         buildConflictPage();
         buildSkinPage();
         buildUpdatePage();
         buildFeedbackPage();
 
-        static const char* kNavIcons[] = {"keyboard", "glyph:ā", "keys", "power", "shield", "palette", "refresh", "chat"};
+        static const char* kNavIcons[] = {"keys", "keyboard",
+#ifdef DK_HAN_UI
+                                          "glyph:中",
+#endif
+                                          "glyph:ā", "power", "shield", "palette", "refresh", "chat"};
         const QStringList navLabels = navTexts(uiEnglish());
-        nav_->setIconSize(QSize(20, 20));
+        nav_->setIconSize(QSize(18, 18));
         for (int i = 0; i < navLabels.size(); ++i) {
             QListWidgetItem* it = new QListWidgetItem(navLabels[i], nav_);
             it->setData(Qt::UserRole, QString::fromUtf8(kNavIcons[i]));
@@ -1172,10 +1189,10 @@ public:
         if (uiEnglish()) translatePages();
 
 #ifdef _WIN32
-        setFixedSize(960, 660 + kTitleH);  // cỡ cố định vừa đủ các trang với chữ 12pt (02/12/2026; trước 840×560)
+        setFixedSize(800, 560 + kTitleH);  // 800×592: vừa đủ các trang với chữ 11pt (28/12/2026; trước 960×706)
 #else
-        resize(960, 660);
-        setMinimumSize(880, 600);
+        resize(800, 560);
+        setMinimumSize(800, 560);
 #endif
     }
 
@@ -1222,17 +1239,24 @@ public:
         refreshConflict();
     }
 
-    enum { PAGE_UPDATE = 6, PAGE_FEEDBACK = 7 };
+#ifdef DK_HAN_UI
+    enum { PAGE_UPDATE = 7, PAGE_FEEDBACK = 8, PAGE_COUNT = 9 };
+#else
+    enum { PAGE_UPDATE = 6, PAGE_FEEDBACK = 7, PAGE_COUNT = 8 };
+#endif
     void openPage(int i) { nav_->setCurrentRow(i); }
     void checkUpdateNow() { checkUpdate(); }
 
-    // Tên 8 mục bên trái theo ngôn ngữ (0.4.0). Dùng chung lúc dựng cửa sổ và lúc đổi Language ngay
+    // Tên các mục bên trái theo ngôn ngữ (0.4.0). Dùng chung lúc dựng cửa sổ và lúc đổi Language ngay
     // (retranslateNav, không cần đóng mở lại Bảng điều khiển nữa — chỉ nhãn menu, nội dung từng trang
     // vẫn là bước 2 chưa làm).
     static QStringList navTexts(bool en) {
         auto T = [en](const char* vi, const char* e) { return QString::fromUtf8(en ? e : vi); };
-        return {T("Kiểu gõ", "Input method"), T("Pāli và Sanskrit", "Pāli and Sanskrit"),
-                T("Phím tắt", "Shortcuts"), T("Tự tắt gõ dấu", "Auto-off diacritics"),
+        return {T("Chung", "General"), T("Tiếng Việt", "Vietnamese"),
+#ifdef DK_HAN_UI
+                T("Tiếng Hoa · Beta", "Chinese · Beta"),
+#endif
+                T("Pāli và Sanskrit", "Pāli and Sanskrit"), T("Tự tắt gõ dấu", "Auto-off diacritics"),
                 T("Bộ gõ khác", "Other keyboards"), T("Giao diện", "Appearance"),
                 T("Cập nhật", "Updates"), T("Góp ý", "Feedback")};
     }
@@ -1316,36 +1340,10 @@ public:
     }
 
 private:
-    // --- Trang 1: Kiểu gõ + tùy chọn tiếng Việt ---
-    void buildTypingPage() {
-        QVBoxLayout* v = makePage(stack_, QStringLiteral("Kiểu gõ"));
+    // --- Trang: Chung (khởi động, phím tắt, biểu tượng) ---
+    void buildGeneralPage() {
+        QVBoxLayout* v = makePage(stack_, QStringLiteral("Chung"));
         QVBoxLayout* body = makeCard(v);
-        QComboBox* method = new QComboBox;
-        method->addItem(QStringLiteral("Telex"), DK_METHOD_TELEX);
-        method->addItem(QStringLiteral("VNI"), DK_METHOD_VNI);
-        method->addItem(QStringLiteral("VIQR"), DK_METHOD_VIQR);
-        method->setCurrentIndex(qMax(0, method->findData(store::get(L"LastVietMethod", DK_METHOD_TELEX))));
-        connect(method, QOverload<int>::of(&QComboBox::currentIndexChanged), [method](int) {
-            int m = method->currentData().toInt();
-            store::set(L"LastVietMethod", m);
-            int cur = store::get(L"Method", DK_METHOD_TELEX);
-            if (dk_method_is_viet(cur)) store::set(L"Method", m);
-        });
-        QLabel* methodInfo = nullptr;
-        addRow(body, QStringLiteral("Kiểu gõ tiếng Việt"),
-               QStringLiteral("Telex: aa → â, s → sắc · VNI: a6 → â, 1 → sắc · VIQR: a^ → â, ' → sắc"), method,
-               nullptr, methodHelp(method->currentData().toInt()), &methodInfo);
-        connect(method, QOverload<int>::of(&QComboBox::currentIndexChanged), [method, methodInfo](int) {
-            if (!methodInfo) return;
-            const int m = method->currentData().toInt();
-            const QString a = QStringLiteral("<div style='white-space:normal'>"), b = QStringLiteral("</div>");
-            methodInfo->setProperty("dkViTip", a + methodHelpVi(m) + b);
-            methodInfo->setProperty("dkViTipEn", a + methodHelpEn(m) + b);
-            methodInfo->setToolTip(a + methodHelp(m) + b);
-        });
-        addRow(body, QStringLiteral("Phím tắt chuyển Việt ↔ Anh"),
-               QStringLiteral("Bấm cùng lúc để chuyển giữa gõ tiếng Việt và gõ tiếng Anh"),
-               keycap(plat("Ctrl + Shift + Space", "⌃ ⇧ Cách")));
 #ifdef _WIN32
         // Bật DhammaKey khi mở máy = đặt làm bộ gõ mặc định của Windows, và đặt lại mỗi lần đăng nhập
         // (DkLogon). Tắt: trả lại bộ gõ mặc định cũ; DhammaKey vẫn còn trong danh sách để chọn bằng Win+Space.
@@ -1370,7 +1368,54 @@ private:
                               "khi cần, bấm <b>Win + Space</b> để chọn DhammaKey."));
 #endif
 
-        body = makeCard(v);
+        addRow(body, QStringLiteral("Chuyển Việt ↔ Anh"),
+               plat("Ctrl + ` cũng được", "Control + ` cũng được nếu bàn phím có phím này"),
+               keycap(plat("Ctrl + Shift + Space", "⌃ ⇧ Cách")), nullptr,
+               QStringLiteral("Chuyển qua lại giữa gõ tiếng Việt và gõ tiếng Anh. Bấm cùng lúc các phím ghi bên phải."));
+        addRow(body, QStringLiteral("Bật / tắt gõ Pāli"), QStringLiteral("Chế độ Pāli Velthuis"),
+               keycap(plat("Ctrl + Shift + P", "⌃ ⇧ P")), nullptr,
+               QStringLiteral("Vào hoặc ra chế độ Pāli. Bảng gõ ở mục <b>Pāli và Sanskrit</b>."));
+#ifdef _WIN32
+        addRow(body, QStringLiteral("Biểu tượng khay"),
+               QStringLiteral("Bấm trái để đổi kiểu gõ, bấm phải mở menu"), nullptr, nullptr,
+               QStringLiteral("Biểu tượng DhammaKey nằm ở góc phải thanh tác vụ, cạnh đồng hồ."));
+#elif defined(__linux__) && !defined(DK_MACUI)
+        addRow(body, QStringLiteral("Chọn kiểu gõ, mở cài đặt"),
+               QStringLiteral("Bấm vào biểu tượng bàn phím trên thanh trạng thái, chọn DhammaKey"), nullptr);
+#else
+        addRow(body, QStringLiteral("Chọn kiểu gõ, mở cài đặt"),
+               plat("Bấm chuột phải vào biểu tượng ở khay hệ thống", "Bấm vào biểu tượng DhammaKey trên thanh menu"), nullptr);
+#endif
+        v->addStretch(1);
+    }
+
+    // --- Trang: Tiếng Việt ---
+    void buildVietPage() {
+        QVBoxLayout* v = makePage(stack_, QStringLiteral("Tiếng Việt"));
+        QVBoxLayout* body = makeCard(v);
+        QComboBox* method = new QComboBox;
+        method->addItem(QStringLiteral("Telex"), DK_METHOD_TELEX);
+        method->addItem(QStringLiteral("VNI"), DK_METHOD_VNI);
+        method->addItem(QStringLiteral("VIQR"), DK_METHOD_VIQR);
+        method->setCurrentIndex(qMax(0, method->findData(store::get(L"LastVietMethod", DK_METHOD_TELEX))));
+        connect(method, QOverload<int>::of(&QComboBox::currentIndexChanged), [method](int) {
+            int m = method->currentData().toInt();
+            store::set(L"LastVietMethod", m);
+            int cur = store::get(L"Method", DK_METHOD_TELEX);
+            if (dk_method_is_viet(cur)) store::set(L"Method", m);
+        });
+        QLabel* methodInfo = nullptr;
+        addRow(body, QStringLiteral("Kiểu gõ"),
+               QStringLiteral("Telex: aa → â, s → sắc · VNI: a6 → â, 1 → sắc · VIQR: a^ → â, ' → sắc"), method,
+               nullptr, methodHelp(method->currentData().toInt()), &methodInfo);
+        connect(method, QOverload<int>::of(&QComboBox::currentIndexChanged), [method, methodInfo](int) {
+            if (!methodInfo) return;
+            const int m = method->currentData().toInt();
+            const QString a = QStringLiteral("<div style='white-space:normal'>"), b = QStringLiteral("</div>");
+            methodInfo->setProperty("dkViTip", a + methodHelpVi(m) + b);
+            methodInfo->setProperty("dkViTipEn", a + methodHelpEn(m) + b);
+            methodInfo->setToolTip(a + methodHelp(m) + b);
+        });
         addToggle(body, QStringLiteral("Bỏ dấu kiểu mới"),
                   QStringLiteral("Bật: hoà, thuỷ · Tắt: hòa, thủy"), L"ToneNewStyle", 0, false,
                   QStringLiteral("Chọn nơi đặt dấu ở vần oa, oe, uy.<br>Bật: <b>hoà</b>, <b>thuỷ</b> (kiểu mới). "
@@ -1413,13 +1458,19 @@ private:
                QStringLiteral("Bảng mã quyết định <b>mã</b> của chữ được gõ ra.<br>Dùng <b>Unicode dựng sẵn</b> "
                               "cho mọi việc thông thường. Các bảng mã cũ (TCVN3, VNI, VPS…) chỉ để soạn tài liệu "
                               "dùng phông cũ, và phải chọn đúng phông đó."));
-#if defined(_WIN32) || defined(DK_HAN_PREVIEW)
-        // Gõ tiếng Hoa (Beta, chỉ Windows): hai khoá HanBeta, HanTraditional mà bộ gõ đọc mỗi khi đổi cửa sổ
-        body = makeCard(v);
+        v->addStretch(1);
+    }
+
+#ifdef DK_HAN_UI
+    // --- Trang: Tiếng Hoa (Beta) ---
+    void buildHanPage() {
+        QVBoxLayout* v = makePage(stack_, QStringLiteral("Tiếng Hoa (Beta)"));
+        // Chỉ Windows: hai khoá HanBeta, HanTraditional mà bộ gõ đọc mỗi khi đổi cửa sổ
+        QVBoxLayout* body = makeCard(v);
         addToggle(body, QStringLiteral("Gõ tiếng Hoa (Beta)"),
-                  QStringLiteral("Pinyin → chữ Hán. Bật xong, chọn \"Hán (Pinyin)\" ở menu biểu tượng khay"),
+                  QStringLiteral("Pinyin → chữ Hán. Bật xong, bấm biểu tượng khay: Việt → Hoa → Anh"),
                   L"HanBeta", 0, false,
-                  QStringLiteral("Tính năng thử nghiệm, chỉ có trên Windows. Bật rồi chọn <b>Hán (Pinyin) · Beta</b> ở menu biểu tượng khay.<br>"
+                  QStringLiteral("Tính năng thử nghiệm, chỉ có trên Windows. Bật rồi bấm trái biểu tượng khay để chuyển Việt → Hoa → Anh, hoặc bấm phải chọn <b>Hán (Pinyin) · Beta</b>.<br>"
                                  "Gõ pinyin không dấu thanh (ü gõ là <b>v</b>); bảng chọn chữ hiện ngay dưới chỗ gõ. "
                                  "<b>Dấu cách</b> hoặc <b>1–9</b>: chọn chữ · <b>Enter</b>: giữ nguyên chữ la-tinh · <b>Esc</b>: bỏ · "
                                  "<b>PgUp/PgDn</b> hoặc <b>- / =</b>: lật trang · dấu <b>'</b> tách âm tiết (xi'an)."));
@@ -1433,9 +1484,14 @@ private:
         addRow(body, QStringLiteral("Chữ Hán"), QStringLiteral("Chữ hiện trong bảng chọn khi gõ tiếng Hoa"), han, nullptr,
                QStringLiteral("<b>Giản thể</b> là chữ đơn giản hoá (汉字, mặc định); <b>Phồn thể</b> là chữ truyền thống (漢字), "
                               "theo chuẩn Phồn thể trung tính. Đổi ở đây có hiệu lực khi bạn quay lại gõ."));
-#endif
+        body = makeCard(v);
+        addRow(body, QStringLiteral("Cách gõ"),
+               QStringLiteral("Gõ pinyin không dấu thanh, chữ ü gõ là v.\n"
+                              "Dấu cách hoặc 1–9: chọn chữ · Enter: giữ chữ la-tinh\n"
+                              "Esc: bỏ · PgUp/PgDn: lật trang · dấu ' tách âm tiết"), nullptr);
         v->addStretch(1);
     }
+#endif
 
     // --- Trang 2: Pāli và Sanskrit ---
     void buildPaliPage() {
@@ -1448,11 +1504,6 @@ private:
         addRow(body, QStringLiteral("Chữ niggahīta"), QStringLiteral("Cách viết âm mũi niggahīta trong Pāli"), mdot,
                nullptr, QStringLiteral("Niggahīta viết <b>ṃ</b> (chấm dưới, bản VRI) hoặc <b>ṁ</b> (chấm trên, bản PTS). "
                                        "Chọn một kiểu cho thống nhất; đổi ở đây là đổi cả phím ") + plat("Alt", "Option") + QStringLiteral(" + m."));
-        addRow(body, QStringLiteral("Chế độ Pāli (Velthuis)"),
-               QStringLiteral("aa → ā · .t → ṭ · \"n → ṅ · ~n → ñ"), keycap(plat("Ctrl + Shift + P", "⌃ ⇧ P")), nullptr,
-               plat("Bấm <b>Ctrl + Shift + P</b>", "Bấm <b>Control + Shift + P</b>") + QStringLiteral(" để vào/ra chế độ Pāli. Trong chế độ này gõ chữ La-tinh "
-                              "thường: <b>nibbaana</b> → nibbāna, <b>sa\"ngha</b> → saṅgha, <b>~naa.na</b> → ñāṇa. "
-                              "Bảng đủ các tổ hợp ở bên dưới."));
 
         // Bảng phím AltGr: 10 chữ Pali + 4 chữ Sanskrit
         body = makeCard(v);
@@ -1464,9 +1515,9 @@ private:
                     "(Option + Shift + a → Ā). Dùng được cả giữa từ: <b>nibb</b> + Option + <b>a</b> + <b>na</b> → nibbāna."));
         QWidget* gridHost = new QWidget;
         QGridLayout* g = new QGridLayout(gridHost);
-        g->setContentsMargins(0, 0, 0, 12);
-        g->setHorizontalSpacing(6);
-        g->setVerticalSpacing(6);
+        g->setContentsMargins(0, 0, 0, 6);
+        g->setHorizontalSpacing(5);
+        g->setVerticalSpacing(5);
         // Bảng đọc từ core/include/dhammakey_pali_keys.h (nơi duy nhất định nghĩa phím Alt phải)
         for (int i = 0; i < DK_PALI_ALT_COUNT; ++i) {
             QLabel* chip = new QLabel(QString(QChar(kDkPaliAltKeys[i].key)) + QStringLiteral("  →  ") +
@@ -1494,15 +1545,17 @@ private:
 
         // Bảng Velthuis (Ctrl + Shift + P): đủ các tổ hợp; ô viền đứt = Sanskrit
         body = makeCard(v);
-        addRow(body, QStringLiteral("Bảng gõ Velthuis"),
-               plat("Trong chế độ Pāli (Ctrl + Shift + P). Ô viền đứt dùng cho Sanskrit", "Trong chế độ Pāli (Control + Shift + P). Ô viền đứt dùng cho Sanskrit"), nullptr, nullptr,
-               QStringLiteral("Gõ chữ La-tinh thường; hai chữ ghép lại thành một chữ có dấu. Chữ hoa: <b>Aa</b> → Ā, "
-                              "<b>.T</b> → Ṭ. Chữ kép gõ liền: <b>.t.t</b> → ṭṭ, <b>~n~n</b> → ññ."));
+        addRow(body, plat("Bảng gõ Velthuis (Ctrl + Shift + P)", "Bảng gõ Velthuis (Control + Shift + P)"),
+               QStringLiteral("Ô viền đứt dùng cho Sanskrit"), nullptr, nullptr,
+               plat("Bấm <b>Ctrl + Shift + P</b>", "Bấm <b>Control + Shift + P</b>") +
+                   QStringLiteral(" để vào/ra chế độ Pāli. Gõ chữ La-tinh thường; hai chữ ghép lại thành một chữ có dấu: "
+                                  "<b>nibbaana</b> → nibbāna, <b>~naa.na</b> → ñāṇa. Chữ hoa: <b>Aa</b> → Ā, "
+                                  "<b>.T</b> → Ṭ."));
         QWidget* vHost = new QWidget;
         QGridLayout* vg = new QGridLayout(vHost);
-        vg->setContentsMargins(0, 0, 0, 12);
-        vg->setHorizontalSpacing(6);
-        vg->setVerticalSpacing(6);
+        vg->setContentsMargins(0, 0, 0, 6);
+        vg->setHorizontalSpacing(5);
+        vg->setVerticalSpacing(5);
         const char* vpairs[][2] = {{"aa", "ā"}, {"ii", "ī"}, {"uu", "ū"}, {".m", "ṃ"}, {".n", "ṇ"}, {"\"n", "ṅ"},
                                    {"~n", "ñ"}, {".t", "ṭ"}, {".d", "ḍ"}, {".l", "ḷ"}, {".s", "ṣ"}, {"\"s", "ś"},
                                    {".r", "ṛ"}, {".rr", "ṝ"}, {".ll", "ḹ"}, {".h", "ḥ"}};
@@ -1515,24 +1568,6 @@ private:
             vg->addWidget(chip, i / 8, i % 8);
         }
         body->addWidget(vHost);
-        v->addStretch(1);
-    }
-
-    // --- Trang 3: Phím tắt ---
-    void buildShortcutPage() {
-        QVBoxLayout* v = makePage(stack_, QStringLiteral("Phím tắt"));
-        QVBoxLayout* body = makeCard(v);
-        addRow(body, QStringLiteral("Chuyển Việt ↔ Anh"),
-               plat("Chuyển qua lại giữa gõ tiếng Việt và gõ tiếng Anh. Ctrl + ` cũng được", "Chuyển qua lại giữa gõ tiếng Việt và gõ tiếng Anh. Control + ` cũng được nếu bàn phím có phím này"),
-               keycap(plat("Ctrl + Shift + Space", "⌃ ⇧ Cách")));
-        addRow(body, QStringLiteral("Bật / tắt gõ Pāli"), QStringLiteral("Chế độ Pāli Velthuis"),
-               keycap(plat("Ctrl + Shift + P", "⌃ ⇧ P")));
-        addRow(body, QStringLiteral("Chọn kiểu gõ, mở cài đặt"),
-#if defined(__linux__) && !defined(DK_MACUI)
-               QStringLiteral("Bấm vào biểu tượng bàn phím trên thanh trạng thái, chọn DhammaKey"), nullptr);
-#else
-               plat("Bấm chuột phải vào biểu tượng ở khay hệ thống", "Bấm vào biểu tượng DhammaKey trên thanh menu"), nullptr);
-#endif
         v->addStretch(1);
     }
 
@@ -2259,7 +2294,7 @@ public:
             "<p><b>DhammaKey</b> là bộ gõ tiếng Việt, Pāli và Sanskrit, làm cho việc học, nghiên cứu và thực hành. "
             "Gõ được Telex, VNI và VIQR; gõ Pāli và Sanskrit bằng bảng Velthuis và ký tự học thuật Unicode; "
             "chuyển linh hoạt giữa tiếng Việt, tiếng Anh và Pāli.</p>"
-            "<p>DhammaKey không thay thế các bộ gõ tiếng Việt khác. Phần mềm dùng miễn phí. "
+            "<p>DhammaKey không thay thế các bộ gõ tiếng Việt khác. "
             "<b>DhammaWare</b> phát triển DhammaKey.</p>"));
         text->setObjectName("aboutText");
         text->setWordWrap(true);
@@ -2931,7 +2966,7 @@ public:
 
         // 1. Chào
         QVBoxLayout* p1 = page(QStringLiteral("Chào mừng"));
-        p1->addWidget(para(QStringLiteral("DhammaKey là bộ gõ tiếng Việt và Pāli, miễn phí.")));
+        p1->addWidget(para(QStringLiteral("DhammaKey là bộ gõ tiếng Việt và Pāli.")));
         p1->addWidget(para(QStringLiteral("Bộ gõ không ghi lại phím gõ và không gửi dữ liệu đi đâu.")));
         p1->addWidget(para(QStringLiteral("Trình cài chép bộ gõ vào thư mục của tài khoản này, đặt hai tệp nhỏ cho IBus "
                                           "(hỏi mật khẩu quản trị một lần), rồi thêm DhammaKey vào nguồn nhập bàn phím.")));
@@ -3214,7 +3249,7 @@ int main(int argc, char* argv[]) {
             const QString dir = QString::fromLocal8Bit(argv[i + 1]);
             if (i + 2 < argc) w.applySkin(QString::fromLocal8Bit(argv[i + 2]).toInt());
             QDir().mkpath(dir);
-            for (int p = 0; p < 8; ++p) {
+            for (int p = 0; p < SettingsWindow::PAGE_COUNT; ++p) {
                 w.openPage(p);
                 qApp->processEvents();
                 w.grab().save(QStringLiteral("%1/page%2.png").arg(dir).arg(p));

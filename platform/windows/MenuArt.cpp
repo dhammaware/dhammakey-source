@@ -5,19 +5,13 @@
  */
 
 #include "MenuArt.h"
-#include "resource.h"
 #include <algorithm>
 #include <objidl.h>
 #ifdef NOMINMAX
 namespace Gdiplus { using std::min; using std::max; }  // GDI+ cần min/max khi có NOMINMAX
 #endif
 #include <gdiplus.h>
-#include <uxtheme.h>
-#include <vssym32.h>
 #include <cmath>
-#include <vector>
-
-extern HINSTANCE g_hInst;
 
 namespace menuart {
 namespace {
@@ -29,13 +23,10 @@ int g_dpi = 96;
 float Px(float v) { return v * g_dpi / 96.0f; }
 
 const Color kInk(255, 40, 40, 40);
-const Color kGray(255, 110, 110, 110);
-const Color kDot(255, 0x8C, 0xB2, 0x5A);      // Cuống xanh (chấm ṃ)
-const Color kDotRim(255, 0x4B, 0x1E, 0x3F);   // Măng cụt
-
 // ---------- biểu tượng ----------
-void DrawGlyph(Graphics& g, const wchar_t* text, float s) {
-    FontFamily fam(L"Segoe UI");
+void DrawGlyph(Graphics& g, const wchar_t* text, float s, const wchar_t* face = L"Segoe UI") {
+    FontFamily want(face), base(L"Segoe UI");
+    const FontFamily& fam = want.IsAvailable() ? want : base;   // máy thiếu phông chữ Hán thì để Windows tự thay
     Font font(&fam, s * 0.95f, FontStyleRegular, UnitPixel);
     StringFormat sf;
     sf.SetAlignment(StringAlignmentCenter);
@@ -56,157 +47,6 @@ HBITMAP NewDib(int w, int h, void** bits) {
     return CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, bits, nullptr, 0);
 }
 
-// ---------- logo ----------
-Bitmap* g_logo = nullptr;  // logo DhammaKey 2.0 kèm khẩu hiệu (res/menu-logo.png, cao 240; bộ nhận diện 2.0)
-
-Bitmap* LoadLogo() {
-    if (g_logo) return g_logo;
-    HRSRC r = FindResourceW(g_hInst, MAKEINTRESOURCEW(IDR_MENU_LOGO), RT_RCDATA);
-    if (!r) return nullptr;
-    DWORD n = SizeofResource(g_hInst, r);
-    const void* data = LockResource(LoadResource(g_hInst, r));
-    HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE, n);
-    if (!data || !mem) return nullptr;
-    memcpy(GlobalLock(mem), data, n);
-    GlobalUnlock(mem);
-    IStream* st = nullptr;
-    if (FAILED(CreateStreamOnHGlobal(mem, TRUE, &st))) { GlobalFree(mem); return nullptr; }
-    g_logo = Bitmap::FromStream(st);
-    st->Release();
-    if (g_logo && g_logo->GetLastStatus() != Ok) { delete g_logo; g_logo = nullptr; }
-    return g_logo;
-}
-
-// ---------- hoạt cảnh (toạ độ logo: logo cao 100 đơn vị, rộng 423) ----------
-// Giống mẫu đã duyệt (DhammaKey-0.3.20-xem-truoc-menu-khay-logo-2.mp4, tools: anim2.py).
-struct Frame { float x, yb, scale, squash, ground; };
-const float kRestX = 48.8f, kRestY = 67.8f, kR = 4.2f;
-const float kKeyFloor = kRestY + kR;   // chân chấm khi nằm trên phím
-const float kFloor = 126.0f;           // nền menu dưới đáy phím (đáy phím ở 96)
-std::vector<Frame> g_track;
-
-void Rest(int n, float x = kRestX, float g = kKeyFloor) { for (int i = 0; i < n; ++i) g_track.push_back({x, g, 1, 1, g}); }
-void Squash(float x, float g, std::initializer_list<float> k) { for (float q : k) g_track.push_back({x, g, 1, q, g}); }
-void Hop(float x0, float g0, float x1, float g1, float h, int n, float smid = 1.0f, float sw = -1.0f) {
-    float top = (g0 < g1 ? g0 : g1) - h;
-    float b = top - std::sqrt(std::fmax(0.0f, (g0 - top) * (g1 - top)));  // điểm điều khiển Bezier
-    for (int i = 1; i <= n; ++i) {
-        float t = (float)i / n;
-        float x = x0 + (x1 - x0) * t;
-        float y = (1 - t) * (1 - t) * g0 + 2 * t * (1 - t) * b + t * t * g1;
-        float sc = 1.0f + (smid - 1.0f) * 4 * t * (1 - t);  // to dần khi bay cao (lại gần mắt)
-        float g = (sw < 0 || t < sw) ? g0 : g1;
-        g_track.push_back({x, y, sc, 1, g});
-    }
-}
-
-void BuildTrack() {
-    if (!g_track.empty()) return;
-    const float X = kRestX;
-    Rest(36);
-    const struct { float h; int n; } hops[] = {{16, 14}, {9, 11}, {4, 8}};
-    // (không đặt tên "small": windows.h có #define small char)
-    for (auto& s : hops) { Hop(X, kKeyFloor, X, kKeyFloor, s.h, s.n); Squash(X, kKeyFloor, {0.75f, 0.92f}); }
-    Rest(10);
-    Squash(X, kKeyFloor, {0.7f, 0.6f, 0.7f, 0.9f});                         // nhún lấy đà
-    Hop(X, kKeyFloor, 74, kFloor, 30, 24, 1.7f, 0.5f);                       // bật cao, ra khỏi phím
-    Squash(74, kFloor, {0.55f, 0.78f, 0.95f});
-    Hop(74, kFloor, 90, kFloor, 12, 12, 1.15f); Squash(90, kFloor, {0.7f, 0.9f});
-    Hop(90, kFloor, 98, kFloor, 5, 8); Squash(98, kFloor, {0.85f});
-    Rest(14, 98, kFloor);
-    Squash(98, kFloor, {0.75f, 0.65f, 0.8f});
-    Hop(98, kFloor, X, kKeyFloor, 40, 26, 1.45f, 0.55f);                     // nhảy về phím
-    Squash(X, kKeyFloor, {0.6f, 0.8f, 0.95f});
-    Hop(X, kKeyFloor, X, kKeyFloor, 6, 8); Squash(X, kKeyFloor, {0.9f});
-    Rest(40);
-}
-
-// ---------- chân menu ----------
-const float kLogoH = 60.0f;            // logo cao 60 px ở 96 dpi
-float FootW() { return Px(300); }
-float FootH() { return Px(kLogoH + 34); }   // logo 2.0 + dòng ©
-
-struct Owner {
-    HWND menuWnd = nullptr;
-    RECT item = {};
-    size_t frame = 0;
-    bool timer = false;
-};
-
-void PaintFooter(HDC dc, const RECT& rc, HWND menuWnd, size_t frame) {
-    int w = rc.right - rc.left, h = rc.bottom - rc.top;
-    if (w <= 0 || h <= 0) return;
-    HDC mem = CreateCompatibleDC(dc);
-    void* bits = nullptr;
-    HBITMAP bmp = NewDib(w, h, &bits);
-    HGDIOBJ old = SelectObject(mem, bmp);
-    RECT r = {0, 0, w, h};
-    HTHEME th = menuWnd ? OpenThemeData(menuWnd, L"MENU") : nullptr;
-    if (th) { DrawThemeBackground(th, mem, MENU_POPUPBACKGROUND, 0, &r, nullptr); CloseThemeData(th); }
-    else FillRect(mem, &r, GetSysColorBrush(COLOR_MENU));
-    {
-        Graphics g(mem);
-        g.SetSmoothingMode(SmoothingModeAntiAlias);
-        g.SetInterpolationMode(InterpolationModeHighQualityBicubic);
-        g.SetPixelOffsetMode(PixelOffsetModeHalf);
-        float lh = Px(kLogoH), u = lh / 100.0f;
-        Bitmap* logo = LoadLogo();
-        float lw = logo ? lh * logo->GetWidth() / logo->GetHeight() : lh * 4.14f;
-        float lx = (w - lw) / 2.0f, ly = Px(6);
-        if (logo) g.DrawImage(logo, RectF(lx, ly, lw, lh));
-        // © canh giữa dưới logo (logo 2.0 không còn phím m. nên bỏ chấm xanh nảy; bộ nhận diện 2.0, 23/11/2026)
-        FontFamily fam(L"Segoe UI");
-        Font font(&fam, Px(12), FontStyleRegular, UnitPixel);
-        StringFormat sf;
-        sf.SetAlignment(StringAlignmentCenter);
-        sf.SetLineAlignment(StringAlignmentCenter);
-        SolidBrush gray(kGray);
-        g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
-        g.DrawString(L"© 2026 Ujudhammo", -1, &font, PointF(w / 2.0f, ly + lh + Px(12)), &sf, &gray);
-        (void)u; (void)frame;
-    }
-    BitBlt(dc, rc.left, rc.top, w, h, mem, 0, 0, SRCCOPY);
-    SelectObject(mem, old);
-    DeleteObject(bmp);
-    DeleteDC(mem);
-}
-
-const wchar_t kClass[] = L"DhammaKeyMenuOwner";
-
-LRESULT CALLBACK OwnerProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
-    Owner* o = (Owner*)GetWindowLongPtrW(hwnd, GWLP_USERDATA);
-    switch (msg) {
-    case WM_MEASUREITEM: {
-        auto* mi = (MEASUREITEMSTRUCT*)lp;
-        if (mi->CtlType == ODT_MENU && mi->itemID == ID_FOOTER) {
-            mi->itemWidth = (UINT)FootW();
-            mi->itemHeight = (UINT)FootH();
-            return TRUE;
-        }
-        break;
-    }
-    case WM_DRAWITEM: {
-        auto* di = (DRAWITEMSTRUCT*)lp;
-        if (o && di->CtlType == ODT_MENU && di->itemID == ID_FOOTER) {
-            o->menuWnd = WindowFromDC(di->hDC);
-            o->item = di->rcItem;
-            PaintFooter(di->hDC, di->rcItem, o->menuWnd, o->frame);
-            // Không còn hoạt cảnh (logo 2.0): không đặt bộ hẹn giờ vẽ lại.
-            return TRUE;
-        }
-        break;
-    }
-    case WM_TIMER:
-        if (o && wp == 1 && o->menuWnd && IsWindow(o->menuWnd)) {
-            ++o->frame;
-            HDC dc = GetDC(o->menuWnd);   // vẽ thẳng, không chờ WM_PAINT của menu
-            if (dc) { PaintFooter(dc, o->item, o->menuWnd, o->frame); ReleaseDC(o->menuWnd, dc); }
-        }
-        return 0;
-    }
-    return DefWindowProcW(hwnd, msg, wp, lp);
-}
-
 } // namespace
 
 bool Begin() {
@@ -216,13 +56,10 @@ bool Begin() {
     if (g_token) return true;
     GdiplusStartupInput in;
     if (GdiplusStartup(&g_token, &in, nullptr) != Ok) { g_token = 0; return false; }
-    BuildTrack();
     return true;
 }
 
 void End() {
-    delete g_logo;
-    g_logo = nullptr;
     if (g_token) { GdiplusShutdown(g_token); g_token = 0; }
 }
 
@@ -249,6 +86,7 @@ HBITMAP MakeIcon(Icon kind) {
         switch (kind) {
         case ICON_PALI: DrawGlyph(g, L"ā", (float)s); break;      // ā
         case ICON_CHARSET: DrawGlyph(g, L"ẫ", (float)s); break;   // ẫ
+        case ICON_HAN: DrawGlyph(g, L"中", (float)s, L"Microsoft YaHei"); break;
         case ICON_OFF: {  // bàn phím gạch chéo
             GraphicsPath p;
             RectF r(1 * k, 4 * k, 14 * k, 8.5f * k);
@@ -331,33 +169,6 @@ HBITMAP MakeIcon(Icon kind) {
         }
     }
     return bmp;
-}
-
-HWND CreateOwner(POINT pt) {
-    // Lớp cửa sổ đăng ký mỗi lần mở menu và gỡ khi đóng: DLL bộ gõ có thể bị gỡ khỏi tiến trình
-    // bất cứ lúc nào, để lại lớp trỏ vào mã đã mất là ứng dụng sẽ đổ.
-    bool registered = false;
-    {
-        WNDCLASSW wc = {};
-        wc.lpfnWndProc = OwnerProc;
-        wc.hInstance = g_hInst;
-        wc.lpszClassName = kClass;
-        registered = RegisterClassW(&wc) != 0 || GetLastError() == ERROR_CLASS_ALREADY_EXISTS;
-    }
-    if (!registered) return nullptr;
-    HWND w = CreateWindowExW(WS_EX_TOOLWINDOW, kClass, L"", WS_POPUP, pt.x, pt.y, 0, 0,
-                             nullptr, nullptr, g_hInst, nullptr);
-    if (w) SetWindowLongPtrW(w, GWLP_USERDATA, (LONG_PTR)new Owner());
-    return w;
-}
-
-void DestroyOwner(HWND owner) {
-    if (!owner) return;
-    KillTimer(owner, 1);
-    delete (Owner*)GetWindowLongPtrW(owner, GWLP_USERDATA);
-    SetWindowLongPtrW(owner, GWLP_USERDATA, 0);
-    DestroyWindow(owner);
-    UnregisterClassW(kClass, g_hInst);
 }
 
 } // namespace menuart

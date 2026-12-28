@@ -1,10 +1,11 @@
 ### 0.4.1
-- [Win] Gõ tiếng Hoa (Beta): gõ pinyin ra chữ Hán, chọn Giản thể hoặc Phồn thể, xử lý ngay trên máy. Mặc định đang tắt; bật ở Bảng điều khiển, trang "Kiểu gõ", rồi chọn "Hán (Pinyin) · Beta" ở menu khay.
+- [Win] Gõ tiếng Hoa (Beta): gõ pinyin ra chữ Hán, chọn Giản thể hoặc Phồn thể, xử lý ngay trên máy. Mặc định đang tắt; bật ở Bảng điều khiển, mục "Tiếng Hoa", rồi bấm biểu tượng khay để chuyển Việt → Hoa → Anh.
 - Bộ cài từng bước trên Windows và Linux: Chào, Giấy phép, Đang cài, Xong.
 - Công cụ chuyển mã văn bản (mục "Chuyển mã văn bản…" ở menu khay): chép đoạn văn, chọn bảng mã nguồn và đích trong 10 bảng mã (Unicode, TCVN3, VNI, VPS, VISCII, VIQR, CP 1258, NCR…), bấm Chuyển rồi chép kết quả. Chữ Pāli giữ nguyên.
-- Chữ trong Bảng điều khiển to hơn (12pt), cửa sổ rộng hơn cho vừa.
+- Bảng điều khiển gọn lại cho vừa màn hình, không phải cuộn; mỗi loại chữ một mục: Chung, Tiếng Việt, Tiếng Hoa, Pāli và Sanskrit.
+- [Win] Menu khay xếp thành từng nhóm, gọn hơn.
 - Thông báo "Kiểm tra cập nhật" ở menu khay nay có dòng "Bấm để cập nhật" khi có bản mới: bấm vào khung thông báo thì Bảng điều khiển mở ra và tải bộ cài ngay, không phải tự tìm nút.
-- Phím tắt Control + Shift + Cách chuyển qua lại giữa gõ tiếng Việt và gõ tiếng Anh, dùng giống nhau trên Windows và macOS (Control + ` vẫn dùng được). Tên phím tắt nay ghi ở phần "Kiểu gõ tiếng Việt" và trang "Phím tắt". Menu khay bỏ mục "Tắt – gõ tiếng Anh".
+- Phím tắt Control + Shift + Cách chuyển qua lại giữa gõ tiếng Việt và gõ tiếng Anh, dùng giống nhau trên Windows và macOS (Control + ` vẫn dùng được). Tên phím tắt nay ghi ở mục "Chung". Menu khay bỏ mục "Tắt – gõ tiếng Anh".
 - [Win] Biểu tượng khay là phím ṃ mang chữ của bộ gõ đang dùng: Vi (tiếng Việt), Pā (Pāli), EN (gõ tiếng Anh), Vi nền đỏ khi có bộ gõ khác xung đột. Bánh xe Pháp cam để dành cho Hub DhammaWare.
 - Popup báo đổi kiểu gõ và thông báo "Kiểm tra cập nhật" cùng một vị trí và một kiểu: kính mờ tím, bo bốn góc.
 - Hộp "Về DhammaKey": logo nhỏ lại cho cân đối; chân hộp chỉ còn dòng Copyright © 2026 Ujudhammo, không ghi tên thành viên. Bỏ ký hiệu ™ ở mọi nơi; chân Bảng điều khiển cũng chỉ còn dòng Copyright; bánh xe Pháp tám chữ đứng yên.

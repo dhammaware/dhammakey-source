@@ -5,23 +5,19 @@
  */
 
 #pragma once
-// Menu chuột phải ở khay (0.3.20, duyệt mẫu 15/11/2026): biểu tượng nét mảnh cho các mục,
-// chân menu tự vẽ có logo DhammaKey kèm slogan, chấm xanh của chữ ṃ nảy như bóng tennis
-// (nảy tại chỗ → bật cao, to dần → rơi ra khỏi phím xuống nền menu → nảy thấp dần → nhảy về chỗ cũ),
-// dòng © 2026 Ujudhammo canh giữa câu slogan. Vẽ bằng GDI+ (có từ Windows XP), nền theo uxtheme.
+// Menu chuột phải ở khay: biểu tượng nét mảnh cho các mục, vẽ bằng GDI+ (có từ Windows XP).
+// Chân menu có logo DhammaKey đã bỏ (Tổng Biên tập duyệt mẫu 28/12/2026).
 #include <windows.h>
 
 namespace menuart {
 
 enum Icon { ICON_PALI, ICON_OFF, ICON_CHARSET, ICON_SETTINGS, ICON_ABOUT,
            ICON_CS_UNICODE, ICON_CS_COMBINING, ICON_CS_OLDFONT, ICON_CS_TEXT,   // danh sách Bảng mã (0.3.34)
-           ICON_UPDATE };   // mũi tên vòng: Kiểm tra cập nhật (0.4.0)
-constexpr UINT ID_FOOTER = 900;  // mục chân menu (tự vẽ, không bấm được)
+           ICON_UPDATE,     // mũi tên vòng: Kiểm tra cập nhật (0.4.0)
+           ICON_HAN };      // chữ 中: gõ tiếng Hoa (Beta)
 
 bool Begin();                    // khởi động GDI+ — gọi trước khi dựng menu
 void End();                      // tắt GDI+ — gọi sau khi menu đóng
 HBITMAP MakeIcon(Icon kind);     // ảnh 32-bit có kênh alpha cho MENUITEMINFO::hbmpItem; người gọi DeleteObject
-HWND CreateOwner(POINT pt);      // cửa sổ chủ của menu: đo, vẽ và chạy hoạt cảnh chân menu
-void DestroyOwner(HWND owner);
 
 } // namespace menuart
