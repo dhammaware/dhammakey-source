@@ -8,6 +8,10 @@ if [ "$lang" = vi ]; then
   T="Gỡ cài đặt DhammaKey"; Q="Gỡ DhammaKey khỏi máy này?\n\nSẽ xoá bộ gõ, Bảng điều khiển và các bản cập nhật vá. Cài đặt của bạn (kiểu gõ, tuỳ chọn) có thể giữ lại."
   PROMPT="DhammaKey cần quyền quản trị để gỡ bộ gõ khỏi máy."; B1="Gỡ và giữ cài đặt"; B2="Gỡ hết"; B0="Huỷ"
   DONE="Đã gỡ DhammaKey. Hãy đăng xuất rồi đăng nhập lại để hoàn tất."; ERR="Không gỡ được. Hãy thử lại và nhập mật khẩu quản trị."
+elif [ "$lang" = zh ]; then
+  T="卸载 DhammaKey"; Q="要从这台 Mac 上卸载 DhammaKey 吗？\n\n将删除输入法、控制面板和补丁更新。您的设置（输入方式、选项）可以保留。"
+  PROMPT="DhammaKey 需要管理员权限才能从这台电脑上移除输入法。"; B1="卸载并保留设置"; B2="全部删除"; B0="取消"
+  DONE="DhammaKey 已卸载。请注销后重新登录以完成。"; ERR="未能卸载。请重试并输入管理员密码。"
 else
   T="Uninstall DhammaKey"; Q="Remove DhammaKey from this Mac?\n\nThis deletes the input method, the Control Panel and patch updates. Your settings (typing method, options) can be kept."
   PROMPT="DhammaKey needs your administrator password to remove the input method from this Mac."; B1="Remove, keep settings"; B2="Remove everything"; B0="Cancel"

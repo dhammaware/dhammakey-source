@@ -38,6 +38,7 @@ inline void OpenLoginItems() {}
 #endif
 #include <QFontDatabase>
 #include <QApplication>
+#include <QLocale>
 #include <QAbstractButton>
 #include <QButtonGroup>
 #include <QComboBox>
@@ -2905,12 +2906,18 @@ extern "C" int dk_mac_register_input(void);
 // cai-dat.sh gọi "bin/dhammakey-settings --install <thư mục gói>" khi máy đủ thư viện Qt; thiếu thì lùi về zenity.
 // Bốn bước như bản Windows: Chào → Giấy phép → Đang cài (chạy install.sh) → Xong. Cột trái Măng cụt có phím ṃ.
 #if defined(Q_OS_LINUX)
+// Trình cài theo ngôn ngữ máy: tiếng Hoa thì hiện bản giản thể, còn lại tiếng Việt như cũ
+static QString L(const char* vi, const char* zh) {
+    static const bool chinese = QLocale::system().language() == QLocale::Chinese;
+    return QString::fromUtf8(chinese ? zh : vi);
+}
+
 class InstallWizard : public QWidget {
 public:
     explicit InstallWizard(const QString& pkg) : pkg_(pkg) {
         QFile vf(pkg_ + QStringLiteral("/VERSION"));
         QString ver = vf.open(QIODevice::ReadOnly) ? QString::fromUtf8(vf.readAll()).trimmed() : QString();
-        setWindowTitle(QStringLiteral("Cài đặt DhammaKey %1").arg(ver).trimmed());
+        setWindowTitle(L("Cài đặt DhammaKey %1", "安装 DhammaKey %1").arg(ver).trimmed());
         setWindowIcon(keyIcon());
         setFixedSize(680, 440);
         QHBoxLayout* h = new QHBoxLayout(this);
@@ -2931,9 +2938,9 @@ public:
         name->setStyleSheet(QStringLiteral("color:#F8F4EE;font-weight:bold;font-size:14pt;"));
         sv->addWidget(name);
         sv->addSpacing(18);
-        const char* steps[] = {"1. Chào", "2. Giấy phép", "3. Đang cài", "4. Xong"};
-        for (const char* s : steps) {
-            QLabel* l = new QLabel(QString::fromUtf8(s));
+        const QString steps[] = {L("1. Chào", "1. 欢迎"), L("2. Giấy phép", "2. 许可协议"), L("3. Đang cài", "3. 安装中"), L("4. Xong", "4. 完成")};
+        for (const QString& s : steps) {
+            QLabel* l = new QLabel(s);
             sv->addWidget(l);
             stepLabels_.push_back(l);
         }
@@ -2976,28 +2983,30 @@ public:
         };
 
         // 1. Chào
-        QVBoxLayout* p1 = page(QStringLiteral("Chào mừng"));
-        p1->addWidget(para(QStringLiteral("DhammaKey là bộ gõ tiếng Việt và Pāli.")));
-        p1->addWidget(para(QStringLiteral("Bộ gõ không ghi lại phím gõ và không gửi dữ liệu đi đâu.")));
-        p1->addWidget(para(QStringLiteral("Trình cài chép bộ gõ vào thư mục của tài khoản này, đặt hai tệp nhỏ cho IBus "
-                                          "(hỏi mật khẩu quản trị một lần), rồi thêm DhammaKey vào nguồn nhập bàn phím.")));
+        QVBoxLayout* p1 = page(L("Chào mừng", "欢迎"));
+        p1->addWidget(para(L("DhammaKey là bộ gõ tiếng Việt và Pāli.", "DhammaKey 是越南语和巴利语输入法。")));
+        p1->addWidget(para(L("Bộ gõ không ghi lại phím gõ và không gửi dữ liệu đi đâu.", "输入法不记录按键，也不向任何地方发送数据。")));
+        p1->addWidget(para(L("Trình cài chép bộ gõ vào thư mục của tài khoản này, đặt hai tệp nhỏ cho IBus "
+                           "(hỏi mật khẩu quản trị một lần), rồi thêm DhammaKey vào nguồn nhập bàn phím.",
+                           "安装程序会将输入法复制到当前账户的文件夹，为 IBus 放置两个小文件"
+                           "（需要输入一次管理员密码），然后将 DhammaKey 添加到键盘输入源。")));
         p1->addStretch(1);
 
         // 2. Giấy phép
-        QVBoxLayout* p2 = page(QStringLiteral("Giấy phép"));
+        QVBoxLayout* p2 = page(L("Giấy phép", "许可协议"));
         QTextBrowser* lic = new QTextBrowser;
         QFile lf(pkg_ + QStringLiteral("/LICENSE"));
         if (lf.open(QIODevice::ReadOnly)) lic->setMarkdown(QString::fromUtf8(lf.readAll()));   // LICENSE viết kiểu Markdown
         p2->addWidget(lic, 1);
-        agree_ = new QCheckBox(QStringLiteral("Đồng ý với giấy phép"));
+        agree_ = new QCheckBox(L("Đồng ý với giấy phép", "我同意许可协议"));
         p2->addWidget(agree_);
-        QLabel* h2 = para(QStringLiteral("Bước sau hỏi mật khẩu quản trị một lần để đặt hai tệp nhỏ cho IBus."));
+        QLabel* h2 = para(L("Bước sau hỏi mật khẩu quản trị một lần để đặt hai tệp nhỏ cho IBus.", "下一步需要输入一次管理员密码，以便为 IBus 放置两个小文件。"));
         h2->setObjectName("hint");
         p2->addWidget(h2);
 
         // 3. Đang cài
-        QVBoxLayout* p3 = page(QStringLiteral("Đang cài"));
-        status_ = para(QStringLiteral("Chép bộ gõ… Đăng ký với IBus…"));
+        QVBoxLayout* p3 = page(L("Đang cài", "安装中"));
+        status_ = para(L("Chép bộ gõ… Đăng ký với IBus…", "正在复制输入法… 正在向 IBus 注册…"));
         p3->addWidget(status_);
         bar_ = new QProgressBar;
         bar_->setTextVisible(false);
@@ -3008,10 +3017,10 @@ public:
         p3->addWidget(log_, 1);
 
         // 4. Xong
-        QVBoxLayout* p4 = page(QStringLiteral("Đã cài xong"));
+        QVBoxLayout* p4 = page(L("Đã cài xong", "安装完成"));
         done_ = para(QString());
         p4->addWidget(done_);
-        openPanel_ = new QCheckBox(QStringLiteral("Mở Bảng điều khiển"));
+        openPanel_ = new QCheckBox(L("Mở Bảng điều khiển", "打开控制面板"));
         openPanel_->setChecked(true);
         p4->addWidget(openPanel_);
         p4->addStretch(1);
@@ -3019,9 +3028,9 @@ public:
         // Nút
         QHBoxLayout* b = new QHBoxLayout;
         b->addStretch(1);
-        back_ = new QPushButton(QStringLiteral("Quay lại"));
-        cancel_ = new QPushButton(QStringLiteral("Thôi"));
-        next_ = new QPushButton(QStringLiteral("Tiếp"));
+        back_ = new QPushButton(L("Quay lại", "上一步"));
+        cancel_ = new QPushButton(L("Thôi", "取消"));
+        next_ = new QPushButton(L("Tiếp", "下一步"));
         next_->setObjectName("primary");
         next_->setDefault(true);
         b->addWidget(cancel_);
@@ -3052,7 +3061,7 @@ private:
         cancel_->setVisible(i < 3);
         cancel_->setEnabled(i != 2);
         next_->setVisible(i != 2);
-        next_->setText(i == 1 ? QStringLiteral("Cài đặt") : i == 3 ? QStringLiteral("Xong") : QStringLiteral("Tiếp"));
+        next_->setText(i == 1 ? L("Cài đặt", "安装") : i == 3 ? L("Xong", "完成") : L("Tiếp", "下一步"));
         next_->setEnabled(i != 1 || agree_->isChecked());
     }
 
@@ -3077,17 +3086,19 @@ private:
             if (!ok_) {
                 bar_->setRange(0, 1);
                 bar_->setValue(0);
-                status_->setText(QStringLiteral("Chưa cài xong. Dòng cuối của trình cài ở bên dưới."));
+                status_->setText(L("Chưa cài xong. Dòng cuối của trình cài ở bên dưới.", "安装未完成。安装程序的最后输出见下方。"));
                 cancel_->setEnabled(true);
-                cancel_->setText(QStringLiteral("Đóng"));
+                cancel_->setText(L("Đóng", "关闭"));
                 return;
             }
             const bool sys = !log_->toPlainText().contains(QStringLiteral("Còn một bước cần quyền quản trị"));
-            done_->setText(QStringLiteral("Chuyển Việt ↔ Anh: Ctrl + Shift + Cách\nPāli: Ctrl + Shift + P\n\n")
-                           + (sys ? QStringLiteral("Nếu chưa thấy DhammaKey: Cài đặt → Bàn phím → Nguồn nhập → Thêm → "
-                                                   "Tiếng Việt → DhammaKey, rồi đăng xuất và đăng nhập lại.")
-                                  : QStringLiteral("Còn một bước cần quyền quản trị: chạy lệnh in ở trang trước "
-                                                   "(sudo bash install-system.sh …), rồi đăng xuất và đăng nhập lại.")));
+            done_->setText(L("Chuyển Việt ↔ Anh: Ctrl + Shift + Cách\nPāli: Ctrl + Shift + P\n\n", "切换越南语 ↔ 英语：Ctrl + Shift + 空格\n巴利语：Ctrl + Shift + P\n\n")
+                           + (sys ? L("Nếu chưa thấy DhammaKey: Cài đặt → Bàn phím → Nguồn nhập → Thêm → "
+                                      "Tiếng Việt → DhammaKey, rồi đăng xuất và đăng nhập lại.",
+                                      "如果没有看到 DhammaKey：设置 → 键盘 → 输入源 → 添加 → 越南语 → DhammaKey，然后注销并重新登录。")
+                                  : L("Còn một bước cần quyền quản trị: chạy lệnh in ở trang trước "
+                                      "(sudo bash install-system.sh …), rồi đăng xuất và đăng nhập lại.",
+                                      "还有一步需要管理员权限：运行上一页显示的命令（sudo bash install-system.sh …），然后注销并重新登录。")));
             go(3);
         });
         p->start(QStringLiteral("bash"), {pkg_ + QStringLiteral("/install.sh")});
