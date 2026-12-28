@@ -708,6 +708,8 @@ static QString iconForRow(const QString& title) {
         {QStringLiteral("Telex: w"), QStringLiteral("glyph:ư")},
         {QStringLiteral("Bảng mã"), QStringLiteral("glyph:ẫ")},
         {QStringLiteral("Chữ niggahīta"), QStringLiteral("glyph:ṃ")},
+        {QStringLiteral("Gõ tiếng Hoa"), QStringLiteral("glyph:中")},
+        {QStringLiteral("Chữ Hán"), QStringLiteral("glyph:汉")},
         {QStringLiteral("Chế độ Pāli"), QStringLiteral("glyph:ā")},
         {QStringLiteral("Gõ nhanh bằng AltGr"), "keys"},
         {QStringLiteral("Gõ nhanh bằng Option"), "keys"},
@@ -1411,6 +1413,28 @@ private:
                QStringLiteral("Bảng mã quyết định <b>mã</b> của chữ được gõ ra.<br>Dùng <b>Unicode dựng sẵn</b> "
                               "cho mọi việc thông thường. Các bảng mã cũ (TCVN3, VNI, VPS…) chỉ để soạn tài liệu "
                               "dùng phông cũ, và phải chọn đúng phông đó."));
+#if defined(_WIN32) || defined(DK_HAN_PREVIEW)
+        // Gõ tiếng Hoa (Beta, chỉ Windows): hai khoá HanBeta, HanTraditional mà bộ gõ đọc mỗi khi đổi cửa sổ
+        body = makeCard(v);
+        addToggle(body, QStringLiteral("Gõ tiếng Hoa (Beta)"),
+                  QStringLiteral("Pinyin → chữ Hán. Bật xong, chọn \"Hán (Pinyin)\" ở menu biểu tượng khay"),
+                  L"HanBeta", 0, false,
+                  QStringLiteral("Tính năng thử nghiệm, chỉ có trên Windows. Bật rồi chọn <b>Hán (Pinyin) · Beta</b> ở menu biểu tượng khay.<br>"
+                                 "Gõ pinyin không dấu thanh (ü gõ là <b>v</b>); bảng chọn chữ hiện ngay dưới chỗ gõ. "
+                                 "<b>Dấu cách</b> hoặc <b>1–9</b>: chọn chữ · <b>Enter</b>: giữ nguyên chữ la-tinh · <b>Esc</b>: bỏ · "
+                                 "<b>PgUp/PgDn</b> hoặc <b>- / =</b>: lật trang · dấu <b>'</b> tách âm tiết (xi'an).<br>"
+                                 "Xử lý hoàn toàn trên máy bạn: không ghi, không lưu, không gửi đi chữ bạn gõ; không học thói quen gõ."));
+        QComboBox* han = new QComboBox;
+        han->addItem(QStringLiteral("Giản thể  汉字"), 0);
+        han->addItem(QStringLiteral("Phồn thể  漢字"), 1);
+        han->setCurrentIndex(store::get(L"HanTraditional", 0) ? 1 : 0);
+        connect(han, QOverload<int>::of(&QComboBox::currentIndexChanged), [han](int) {
+            store::set(L"HanTraditional", han->currentData().toInt());
+        });
+        addRow(body, QStringLiteral("Chữ Hán"), QStringLiteral("Chữ hiện trong bảng chọn khi gõ tiếng Hoa"), han, nullptr,
+               QStringLiteral("<b>Giản thể</b> là chữ đơn giản hoá (汉字, mặc định); <b>Phồn thể</b> là chữ truyền thống (漢字), "
+                              "theo chuẩn Phồn thể trung tính. Đổi ở đây có hiệu lực khi bạn quay lại gõ."));
+#endif
         v->addStretch(1);
     }
 
