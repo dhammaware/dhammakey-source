@@ -1,4 +1,5 @@
 ### 0.4.1
+- [Win] Chinese typing (Beta): type pinyin to get Chinese characters, Simplified or Traditional, processed on your computer. Off by default; turn it on in the control panel, "Input method" page, then choose "Chinese (Pinyin) · Beta" in the tray menu.
 - Step-by-step installer on Windows and Linux: Welcome, License, Installing, Done.
 - Text converter ("Convert text…" in the tray menu): paste a passage, pick the source and target among 10 charsets (Unicode, TCVN3, VNI, VPS, VISCII, VIQR, CP 1258, NCR…), click Convert, then copy the result. Pāli letters are kept.
 - Larger text in the control panel (12pt), with a wider window to fit.
