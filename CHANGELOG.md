@@ -12,6 +12,7 @@ Quy tắc viết `whatsnew.md` (người dùng yêu cầu 15/11/2026): thay đ�
 ## 0.4.1 — đang làm (chưa phát hành)
 
 - Linux: thêm gõ tiếng Hoa (Beta) trong bộ gõ IBus, cùng cách gõ với Windows: bảng chọn chữ của IBus, mục "Hán (Pinyin) · Beta" ở menu bộ gõ, mục "Tiếng Hoa · Beta" ở Bảng điều khiển. Bảng dữ liệu `han.bin` đi kèm trong gói cài.
+- Bảng điều khiển: bấm vào chỗ trống (kể cả đầu cột trái) rồi kéo để di chuyển cửa sổ.
 - Bảng điều khiển theo mẫu duyệt 28/12/2026: cửa sổ 800×592 (trước 960×706), chữ 11pt, không mục nào phải cuộn. Mục bên trái: Chung (khởi động cùng máy, phím tắt, biểu tượng khay; gộp mục "Phím tắt"), Tiếng Việt, Tiếng Hoa · Beta (chỉ Windows), Pāli và Sanskrit, rồi các mục cũ. Gõ tiếng Hoa đã bật thì bấm trái biểu tượng khay xoay vòng Việt → Hoa → Anh.
 - Menu khay (Windows): kiểu gõ xếp theo nhóm có tiêu đề (Tiếng Việt, Tiếng Hoa, Pāli), bỏ chân menu có logo DhammaKey (xoá `res/menu-logo.png`). Menu trên macOS thêm cùng tiêu đề nhóm.
 - Giao diện thêm ngôn ngữ thứ ba: Hoa giản thể (`UiLang` = 2) cho Bảng điều khiển, menu khay, menu macOS và thông báo; bảng dịch `settings/i18n_zh.h` khoá theo câu tiếng Anh. Nhật ký "Có gì mới" có bản Hoa (`settings/whatsnew.zh.md`); bộ cài chưa có tiếng Hoa.
