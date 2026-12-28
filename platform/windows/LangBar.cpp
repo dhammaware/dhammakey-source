@@ -267,7 +267,7 @@ STDMETHODIMP LangBarButton::GetIcon(HICON* icon) {
 
 STDMETHODIMP LangBarButton::OnClick(TfLBIClick click, POINT pt, const RECT*) {
     if (!ts_) return S_OK;
-    if (click == TF_LBI_CLK_LEFT) ts_->ToggleOnOff();
+    if (click == TF_LBI_CLK_LEFT) ts_->CycleFromTray();
     else ShowMenu(pt);
     return S_OK;
 }

@@ -507,6 +507,13 @@ void TextService::ToggleOnOff() {
     ChooseMethod(Method() == DK_METHOD_OFF ? lastMethod_ : DK_METHOD_OFF);
 }
 
+// Bấm trái biểu tượng khay. Đã bật gõ tiếng Hoa thì xoay vòng Việt → Hoa → Anh; chưa bật thì như cũ (Việt ↔ Anh).
+void TextService::CycleFromTray() {
+    if (HanMenuVisible() && dk_method_is_viet(Method()) && HanEnsure()) { ChooseMethod(DK_METHOD_HAN_PINYIN); return; }
+    if (Method() == DK_METHOD_HAN_PINYIN) { ChooseMethod(DK_METHOD_OFF); return; }
+    ToggleOnOff();
+}
+
 ITfContext* TextService::FocusContext() {
     ITfDocumentMgr* dm = nullptr;
     ITfContext* ctx = nullptr;

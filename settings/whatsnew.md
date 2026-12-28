@@ -1,5 +1,5 @@
 ### 0.4.1
-- [Win] Gõ tiếng Hoa (Beta): gõ pinyin ra chữ Hán, chọn Giản thể hoặc Phồn thể, xử lý ngay trên máy. Mặc định đang tắt; bật ở Bảng điều khiển, trang "Kiểu gõ", rồi chọn "Hán (Pinyin) · Beta" ở menu khay.
+- [Win] Gõ tiếng Hoa (Beta): gõ pinyin ra chữ Hán, chọn Giản thể hoặc Phồn thể, xử lý ngay trên máy. Mặc định đang tắt; bật ở Bảng điều khiển, trang "Kiểu gõ", rồi bấm biểu tượng khay để chuyển Việt → Hoa → Anh.
 - Bộ cài từng bước trên Windows và Linux: Chào, Giấy phép, Đang cài, Xong.
 - Công cụ chuyển mã văn bản (mục "Chuyển mã văn bản…" ở menu khay): chép đoạn văn, chọn bảng mã nguồn và đích trong 10 bảng mã (Unicode, TCVN3, VNI, VPS, VISCII, VIQR, CP 1258, NCR…), bấm Chuyển rồi chép kết quả. Chữ Pāli giữ nguyên.
 - Chữ trong Bảng điều khiển to hơn (12pt), cửa sổ rộng hơn cho vừa.
