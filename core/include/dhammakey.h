@@ -39,8 +39,15 @@ enum {
     DK_METHOD_TELEX = 1,
     DK_METHOD_VNI = 2,
     DK_METHOD_VIQR = 3,
-    DK_METHOD_PALI_VELTHUIS = 4 /* Pali/Sanskrit La-tinh: aa→ā, .t→ṭ, "n→ṅ, ~n→ñ … */
+    DK_METHOD_PALI_VELTHUIS = 4, /* Pali/Sanskrit La-tinh: aa→ā, .t→ṭ, "n→ṅ, ~n→ñ … */
+    DK_METHOD_HAN_PINYIN = 5    /* Hán (Pinyin): dành sẵn số cho mô-đun Hán; lõi Việt/Pāli CHƯA nhận (dk_set_option trả 0) */
 };
+
+/* Kiểu gõ tiếng Việt (có thể nhớ làm "kiểu Việt cuối cùng")? Chỉ Telex, VNI, VIQR.
+ * Mọi nơi cần biết "đang gõ Việt" dùng hàm này, không viết "khác Tắt và Pāli" (kiểu mới thêm sau không bị tính nhầm là Việt). */
+static inline int dk_method_is_viet(int m) {
+    return m == DK_METHOD_TELEX || m == DK_METHOD_VNI || m == DK_METHOD_VIQR;
+}
 
 /* Tuỳ chọn */
 enum {

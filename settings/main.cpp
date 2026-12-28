@@ -1327,7 +1327,7 @@ private:
             int m = method->currentData().toInt();
             store::set(L"LastVietMethod", m);
             int cur = store::get(L"Method", DK_METHOD_TELEX);
-            if (cur != DK_METHOD_OFF && cur != DK_METHOD_PALI_VELTHUIS) store::set(L"Method", m);
+            if (dk_method_is_viet(cur)) store::set(L"Method", m);
         });
         QLabel* methodInfo = nullptr;
         addRow(body, QStringLiteral("Kiểu gõ tiếng Việt"),

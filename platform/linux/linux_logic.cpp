@@ -30,7 +30,7 @@ char letterFromKeycode(uint32_t kc) {
     return 0;
 }
 bool isAltLetter(char lo) { for (int i = 0; i < DK_PALI_ALT_COUNT; ++i) if (kDkPaliAltKeys[i].key == lo) return true; return false; }
-bool isViet(int m) { return m != DK_METHOD_OFF && m != DK_METHOD_PALI_VELTHUIS; }
+bool isViet(int m) { return dk_method_is_viet(m); }
 }  // namespace
 
 Logic::Logic() : eng_(dk_engine_new()) { loadSettings(); }
