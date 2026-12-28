@@ -4,6 +4,7 @@
 - Text converter ("Convert text…" in the tray menu): paste a passage, pick the source and target among 10 charsets (Unicode, TCVN3, VNI, VPS, VISCII, VIQR, CP 1258, NCR…), click Convert, then copy the result. Pāli letters are kept.
 - A more compact control panel that fits the screen without scrolling, with one section each for General, Vietnamese, Chinese, and Pāli and Sanskrit.
 - [Win] The tray menu is now arranged in groups and is shorter.
+- The interface is now also available in Chinese (Simplified), besides Vietnamese and English: choose "中文" in the "Appearance" section.
 - When "Check for updates" in the tray menu finds a new version, the notice now says "Click to update": clicking it opens the control panel and downloads the installer right away.
 - Control + Shift + Space now switches between Vietnamese and English typing, the same on Windows and macOS (Control + ` still works). The shortcut is named in the "General" section. The tray menu no longer has "Off – type English".
 - [Win] The tray icon is the ṃ key showing the current input: Vi (Vietnamese), Pā (Pāli), EN (English), and a red Vi when another keyboard conflicts. The orange Dhamma wheel is kept for the DhammaWare Hub.

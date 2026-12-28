@@ -10,6 +10,7 @@
 #include <dhammakey_pali_keys.h>
 #include <QGraphicsOpacityEffect>
 #include "i18n_en.h"
+#include "i18n_zh.h"
 #include "../core/src/charset.hpp"   // công cụ chuyển mã văn bản (giai đoạn 1)
 #if defined(__APPLE__)
 #include "MacConflict.h"
@@ -175,17 +176,23 @@ void set(const wchar_t* name, int value) { dkstore::set(QString::fromWCharArray(
 #endif
 } // namespace store
 
-// Ngôn ngữ giao diện (bước 1, 0.4.0): đọc từ registry, 0 = Tiếng Việt, 1 = English.
-static bool uiEnglish() { return store::get(L"UiLang", 0) == 1; }
-bool dkUiEnglish() { return uiEnglish(); }  // dùng ở net.cpp cho lời báo lỗi mạng
-// Chuỗi theo ngôn ngữ đang chọn (dùng cho lời báo hiện ra lúc chạy, có %1)
-static QString lang(const QString& vi, const QString& en) { return uiEnglish() ? en : vi; }
-// Đặt chữ cho nhãn/nút đổi lúc chạy, nhớ cả hai bản để translatePages đổi lại khi đổi ngôn ngữ
-static void setTr(QWidget* w, const QString& vi, const QString& en) {
-    w->setProperty("dkVi", vi);
-    w->setProperty("dkViEn", en);
-    const QString t = uiEnglish() ? en : vi;
-    if (QLabel* l = qobject_cast<QLabel*>(w)) l->setText(t);
+// Ngôn ngữ giao diện (UiLang): 0 = Tiếng Việt, 1 = English, 2 = 中文 (giản thể, 28/12/2026).
+static int uiLang() { const int v = store::get(L"UiLang", 0); return v == 1 || v == 2 ? v : 0; }
+// Chuỗi theo ngôn ngữ đang chọn (dùng cho lời báo hiện ra lúc chạy, có %1). Tiếng Hoa tra theo câu tiếng Anh (i18n_zh.h).
+static QString lang(const QString& vi, const QString& en) {
+    const int l = uiLang();
+    return l == 0 ? vi : l == 1 ? en : dkChinese(en);
+}
+QString dkLoc(const QString& vi, const QString& en) { return lang(vi, en); }  // dùng ở net.cpp cho lời báo lỗi mạng
+// Đặt chữ cho nhãn/nút đổi lúc chạy, nhớ đủ ba bản để translatePages đổi lại khi đổi ngôn ngữ; arg thay cho %1
+static void setTr(QWidget* w, const QString& vi, const QString& en, const QString& arg = QString()) {
+    auto fill = [&](const QString& t) { return arg.isNull() ? t : t.arg(arg); };
+    w->setProperty("dkVi", fill(vi));
+    w->setProperty("dkViEn", fill(en));
+    w->setProperty("dkViZh", fill(dkChinese(en)));
+    const int l = uiLang();
+    const QString t = w->property(l == 0 ? "dkVi" : l == 1 ? "dkViEn" : "dkViZh").toString();
+    if (QLabel* lb = qobject_cast<QLabel*>(w)) lb->setText(t);
     else if (QAbstractButton* b = qobject_cast<QAbstractButton*>(w)) b->setText(t);
 }
 
@@ -318,7 +325,7 @@ static QString whatsNewForPlatform(const QString& md) {
 
 // Nhật ký "Có gì mới" theo ngôn ngữ giao diện: whatsnew.en.md khi chọn English (chỉ từ 0.4.0), còn lại whatsnew.md
 static void loadWhatsNew(QTextBrowser* log) {
-    QFile f(uiEnglish() ? QStringLiteral(":/whatsnew.en.md") : QStringLiteral(":/whatsnew.md"));
+    QFile f(uiLang() == 0 ? QStringLiteral(":/whatsnew.md") : QStringLiteral(":/whatsnew.en.md"));   // nhật ký tiếng Hoa chưa có: dùng bản Anh
     if (f.open(QIODevice::ReadOnly)) log->setMarkdown(whatsNewForPlatform(QString::fromUtf8(f.readAll())));
 }
 
@@ -590,7 +597,7 @@ protected:
         f.setBold(isChecked());
         p.setFont(f);
         p.setPen(g_theme.text);
-        p.drawText(QRectF(0, 118, width(), 28), Qt::AlignCenter, uiEnglish() ? dkEnglish(t_.name) : t_.name);
+        p.drawText(QRectF(0, 118, width(), 28), Qt::AlignCenter, lang(t_.name, dkEnglish(t_.name)));
     }
 
 private:
@@ -842,7 +849,7 @@ static QString methodHelpEn(int m) {
                           "aa â · ee ê · oo ô · aw ă · ow ơ · uw ư · dd đ<br>Examples: <b>aa</b> → â, <b>dd</b> → đ, "
                           "<b>Vieetj</b> → Việt.");
 }
-static QString methodHelp(int m) { return uiEnglish() ? methodHelpEn(m) : methodHelpVi(m); }
+static QString methodHelp(int m) { return lang(methodHelpVi(m), methodHelpEn(m)); }
 static QString methodHelpVi(int m) {
     if (m == DK_METHOD_VNI)
         return QStringLiteral("<b>VNI</b> — dấu bằng số:<br>1 sắc · 2 huyền · 3 hỏi · 4 ngã · 5 nặng<br>"
@@ -1178,7 +1185,7 @@ public:
                                           "glyph:中",
 #endif
                                           "glyph:ā", "power", "shield", "palette", "refresh", "chat"};
-        const QStringList navLabels = navTexts(uiEnglish());
+        const QStringList navLabels = navTexts();
         nav_->setIconSize(QSize(18, 18));
         for (int i = 0; i < navLabels.size(); ++i) {
             QListWidgetItem* it = new QListWidgetItem(navLabels[i], nav_);
@@ -1186,7 +1193,7 @@ public:
         }
         connect(nav_, &QListWidget::currentRowChanged, stack_, &QStackedWidget::setCurrentIndex);
         nav_->setCurrentRow(0);
-        if (uiEnglish()) translatePages();
+        if (uiLang() != 0) translatePages();
 
 #ifdef _WIN32
         setFixedSize(800, 560 + kTitleH);  // 800×592: vừa đủ các trang với chữ 11pt (28/12/2026; trước 960×706)
@@ -1250,8 +1257,8 @@ public:
     // Tên các mục bên trái theo ngôn ngữ (0.4.0). Dùng chung lúc dựng cửa sổ và lúc đổi Language ngay
     // (retranslateNav, không cần đóng mở lại Bảng điều khiển nữa — chỉ nhãn menu, nội dung từng trang
     // vẫn là bước 2 chưa làm).
-    static QStringList navTexts(bool en) {
-        auto T = [en](const char* vi, const char* e) { return QString::fromUtf8(en ? e : vi); };
+    static QStringList navTexts() {
+        auto T = [](const char* vi, const char* e) { return lang(QString::fromUtf8(vi), QString::fromUtf8(e)); };
         return {T("Chung", "General"), T("Tiếng Việt", "Vietnamese"),
 #ifdef DK_HAN_UI
                 T("Tiếng Hoa · Beta", "Chinese · Beta"),
@@ -1261,10 +1268,10 @@ public:
                 T("Cập nhật", "Updates"), T("Góp ý", "Feedback")};
     }
     void retranslateNav() {
-        const QStringList labels = navTexts(uiEnglish());
+        const QStringList labels = navTexts();
         for (int i = 0; i < nav_->count() && i < labels.size(); ++i) nav_->item(i)->setText(labels[i]);
 #ifdef DK_MACUI
-        setWindowTitle(uiEnglish() ? QStringLiteral("DhammaKey control panel") : QStringLiteral("Bảng điều khiển DhammaKey"));
+        setWindowTitle(lang(QStringLiteral("Bảng điều khiển DhammaKey"), QStringLiteral("DhammaKey control panel")));
 #endif
         translatePages();
     }
@@ -1275,7 +1282,7 @@ public:
     // gốc ra danh sách (dùng khi soạn bảng dịch).
     void dumpStrings(QStringList* out) { translatePages(out); }
     void translatePages(QStringList* dump = nullptr) {
-        const bool en = uiEnglish();
+        const bool en = uiLang() != 0;
         auto conv = [&](QObject* o, const char* prop, const QString& cur) -> QString {
             const QVariant enFixed = o->property((QByteArray(prop) + "En").constData());
             QVariant orig = o->property(prop);
@@ -1288,8 +1295,10 @@ public:
                 if (!vi.isEmpty() && !dump->contains(vi)) dump->append(vi);
                 return cur;
             }
-            if (en && enFixed.isValid()) return enFixed.toString();
-            return en ? dkEnglish(vi) : vi;
+            const QVariant zhFixed = o->property((QByteArray(prop) + "Zh").constData());
+            if (uiLang() == 2 && zhFixed.isValid()) return zhFixed.toString();
+            if (en && enFixed.isValid()) return lang(vi, enFixed.toString());
+            return en ? lang(vi, dkEnglish(vi)) : vi;
         };
         const QList<QWidget*> ws = findChildren<QWidget*>();
         for (QWidget* w : ws) {
@@ -1325,6 +1334,7 @@ public:
                     if (!dump && t != b->text()) b->setText(t);
                 }
             } else if (QComboBox* cb = qobject_cast<QComboBox*>(w)) {
+                if (cb->property("dkNoTr").toBool()) continue;   // ô chọn ngôn ngữ: tên mỗi tiếng giữ nguyên
                 for (int i = 0; i < cb->count(); ++i) {
                     const QString key = QStringLiteral("dkViItem%1").arg(i);
                     const QString t = conv(cb, key.toUtf8().constData(), cb->itemText(i));
@@ -1685,7 +1695,9 @@ private:
             QComboBox* lang = new QComboBox;
             lang->addItem(QStringLiteral("Tiếng Việt"), 0);
             lang->addItem(QStringLiteral("English"), 1);
-            lang->setCurrentIndex(store::get(L"UiLang", 0) ? 1 : 0);
+            lang->addItem(QStringLiteral("中文"), 2);
+            lang->setProperty("dkNoTr", true);
+            lang->setCurrentIndex(::uiLang());
             connect(lang, QOverload<int>::of(&QComboBox::currentIndexChanged), [this, lang](int) {
                 store::set(L"UiLang", lang->currentData().toInt());
                 retranslateNav();
@@ -1781,8 +1793,8 @@ private:
         v->setStretchFactor(news->parentWidget(), 1);
     }
 
-    void setUpdateStatus(const QString& vi, const QString& en = QString()) {
-        setTr(updateStatus_, vi, en.isNull() ? vi : en);
+    void setUpdateStatus(const QString& vi, const QString& en = QString(), const QString& arg = QString()) {
+        setTr(updateStatus_, vi, en.isNull() ? vi : en, arg);
         updateStatus_->setVisible(!vi.isEmpty());
     }
 
@@ -1798,17 +1810,17 @@ private:
                 if (!u.ok) {
                     // Máy chủ chưa có thông tin bản mới thì chỉ báo tin, không coi là lỗi (0.3.19)
                     if (u.notice) self->setUpdateStatus(u.error);
-                    else self->setUpdateStatus(QStringLiteral("Không kiểm tra được: %1").arg(u.error),
-                                               QStringLiteral("Could not check: %1").arg(u.error));
+                    else self->setUpdateStatus(QStringLiteral("Không kiểm tra được: %1"),
+                                               QStringLiteral("Could not check: %1"), u.error);
                     return;
                 }
                 self->pending_ = u;
                 if (newerThan(u.version, QStringLiteral(DK_UPDATE_CURRENT))) {
-                    setTr(self->updateTitle_, QStringLiteral("Có bản mới: DhammaKey %1").arg(u.version),
-                          QStringLiteral("New version: DhammaKey %1").arg(u.version));
+                    setTr(self->updateTitle_, QStringLiteral("Có bản mới: DhammaKey %1"),
+                          QStringLiteral("New version: DhammaKey %1"), u.version);
                     if (u.notes.isEmpty()) self->setUpdateStatus(QString());
-                    else self->setUpdateStatus(QStringLiteral("Thay đổi: %1").arg(u.notes),
-                                               QStringLiteral("Changes: %1").arg(u.notes));
+                    else self->setUpdateStatus(QStringLiteral("Thay đổi: %1"),
+                                               QStringLiteral("Changes: %1"), u.notes);
                     setTr(self->updateBtn_, QStringLiteral("Tải và cài"), QStringLiteral("Download and install"));
                     if (self->autoInstall_) { self->autoInstall_ = false; self->downloadAndInstall(); }
                 } else {
@@ -1823,8 +1835,8 @@ private:
         updateBtn_->setEnabled(false);
         updateProgress_->setRange(0, 0);
         updateProgress_->show();
-        setUpdateStatus(QStringLiteral("Đang tải DhammaKey %1…").arg(pending_.version),
-                        QStringLiteral("Downloading DhammaKey %1…").arg(pending_.version));
+        setUpdateStatus(QStringLiteral("Đang tải DhammaKey %1…"),
+                        QStringLiteral("Downloading DhammaKey %1…"), pending_.version);
         QPointer<SettingsWindow> self(this);
         UpdateInfo u = pending_;
         std::thread([self, u] {
@@ -1943,8 +1955,8 @@ private:
                     self->fbText_->clear();
                     setTr(self->fbStatus_, QStringLiteral("Đã gửi. Xin cảm ơn!"), QStringLiteral("Sent. Thank you!"));
                 } else {
-                    setTr(self->fbStatus_, QStringLiteral("Chưa gửi được: %1").arg(r.error),
-                          QStringLiteral("Could not send: %1").arg(r.error));
+                    setTr(self->fbStatus_, QStringLiteral("Chưa gửi được: %1"),
+                          QStringLiteral("Could not send: %1"), r.error);
                 }
             }, Qt::QueuedConnection);
         }).detach();
@@ -1962,10 +1974,10 @@ private slots:
             conflictBtn_->hide();
         } else {
             other_ = QString::fromStdWString(name);
-            setTr(conflictLabel_, QStringLiteral("%1 đang chạy, có thể làm gõ sai dấu.").arg(other_),
-                  QStringLiteral("%1 is running and may cause wrong marks.").arg(other_));
+            setTr(conflictLabel_, QStringLiteral("%1 đang chạy, có thể làm gõ sai dấu."),
+                  QStringLiteral("%1 is running and may cause wrong marks."), other_);
             conflictLabel_->setObjectName("warn");
-            setTr(conflictBtn_, QStringLiteral("Tắt %1").arg(other_), QStringLiteral("Turn off %1").arg(other_));
+            setTr(conflictBtn_, QStringLiteral("Tắt %1"), QStringLiteral("Turn off %1"), other_);
             conflictBtn_->show();
         }
         conflictLabel_->style()->unpolish(conflictLabel_);
@@ -1987,16 +1999,21 @@ private slots:
             conflictLabel_->setObjectName("");
             conflictBtn_->hide();
         } else {
-            QStringList vi, en;
+            QStringList vi, en, zh;
             if (!apps.isEmpty()) {
                 vi << QStringLiteral("%1 đang chạy, có thể làm gõ sai dấu.").arg(apps.join(QStringLiteral(", ")));
                 en << QStringLiteral("%1 is running and may cause wrong marks.").arg(apps.join(QStringLiteral(", ")));
+                zh << dkChinese(QStringLiteral("%1 is running and may cause wrong marks.")).arg(apps.join(QStringLiteral(", ")));
             }
             if (!src.isEmpty()) {
                 vi << QStringLiteral("Bộ gõ của macOS đang có trong danh sách nguồn nhập: %1.").arg(src.join(QStringLiteral(", ")));
                 en << QStringLiteral("macOS input methods in the input source list: %1.").arg(src.join(QStringLiteral(", ")));
+                zh << dkChinese(QStringLiteral("macOS input methods in the input source list: %1.")).arg(src.join(QStringLiteral(", ")));
             }
             setTr(conflictLabel_, vi.join(QLatin1Char(' ')), en.join(QLatin1Char(' ')));
+            // Câu ghép không tra được trong bảng dịch: đặt riêng bản Hoa
+            conflictLabel_->setProperty("dkViZh", zh.join(QString()));
+            if (uiLang() == 2) conflictLabel_->setText(zh.join(QString()));
             conflictLabel_->setObjectName("warn");
             setTr(conflictBtn_, QStringLiteral("Tắt"), QStringLiteral("Turn off"));
             conflictBtn_->show();
@@ -2007,8 +2024,8 @@ private slots:
         const bool showRestore = !off.isEmpty();
         restoreCard_->setVisible(showRestore);
         if (showRestore) {
-            setTr(restoreLabel_, QStringLiteral("DhammaKey đã tắt: %1.").arg(off.join(QStringLiteral(", "))),
-                  QStringLiteral("Turned off by DhammaKey: %1.").arg(off.join(QStringLiteral(", "))));
+            setTr(restoreLabel_, QStringLiteral("DhammaKey đã tắt: %1."),
+                  QStringLiteral("Turned off by DhammaKey: %1."), off.join(QStringLiteral(", ")));
             setTr(restoreBtn_, QStringLiteral("Bật lại"), QStringLiteral("Turn back on"));
         }
         conflictLabel_->style()->unpolish(conflictLabel_);
@@ -2234,7 +2251,7 @@ class AboutWindow : public QWidget {
 public:
     AboutWindow() {
 #ifdef DK_MACUI
-        setWindowTitle(uiEnglish() ? QStringLiteral("About DhammaKey") : QString::fromWCharArray(kAboutTitle));
+        setWindowTitle(lang(QString::fromWCharArray(kAboutTitle), QStringLiteral("About DhammaKey")));
 #else
         setWindowTitle(QString::fromWCharArray(kAboutTitle));  // Windows tìm cửa sổ theo tên này (FindWindowW)
 #endif
@@ -2289,13 +2306,13 @@ public:
         panel->setMinimumSize(376, 250);   // ≈ 10 × 6,6 cm ở 100% (96 dpi)
         QVBoxLayout* pv = new QVBoxLayout(panel);
         pv->setContentsMargins(20, 16, 20, 16);
-        QLabel* text = new QLabel(uiEnglish() ? QString::fromUtf8(DK_ABOUT_EN_TEXT) : QStringLiteral(
+        QLabel* text = new QLabel(lang(QStringLiteral(
             // Lời giới thiệu ngắn (duyệt 08/12/2026, bản nháp "de-xuat/dhammakey-hien-chuong-gioi-thieu.md" mục 2a)
             "<p><b>DhammaKey</b> là bộ gõ tiếng Việt, Pāli và Sanskrit, làm cho việc học, nghiên cứu và thực hành. "
             "Gõ được Telex, VNI và VIQR; gõ Pāli và Sanskrit bằng bảng Velthuis và ký tự học thuật Unicode; "
             "chuyển linh hoạt giữa tiếng Việt, tiếng Anh và Pāli.</p>"
             "<p>DhammaKey không thay thế các bộ gõ tiếng Việt khác. "
-            "<b>DhammaWare</b> phát triển DhammaKey.</p>"));
+            "<b>DhammaWare</b> phát triển DhammaKey.</p>"), QString::fromUtf8(DK_ABOUT_EN_TEXT)));
         text->setObjectName("aboutText");
         text->setWordWrap(true);
         text->setTextFormat(Qt::RichText);
@@ -2306,16 +2323,16 @@ public:
         EmbossWheel* wheel = new EmbossWheel(96);
         v->addWidget(wheel, 0, Qt::AlignHCenter);
         v->addSpacing(8);
-        QString verText = (uiEnglish() ? QStringLiteral(DK_ABOUT_EN_VERSION) : QStringLiteral("Phiên bản %1 · dāna")).arg(QStringLiteral(DK_UPDATE_CURRENT));
+        QString verText = lang(QStringLiteral("Phiên bản %1 · dāna"), QStringLiteral(DK_ABOUT_EN_VERSION)).arg(QStringLiteral(DK_UPDATE_CURRENT));
 #ifdef DK_BUILD
-        verText += (uiEnglish() ? QStringLiteral(" · build ") : QStringLiteral(" · bản dựng ")) + QStringLiteral(DK_BUILD);
+        verText += lang(QStringLiteral(" · bản dựng "), QStringLiteral(" · build ")) + QStringLiteral(DK_BUILD);
 #endif
         QLabel* ver = new QLabel(verText);
         ver->setObjectName("aboutVer");
         v->addWidget(ver, 0, Qt::AlignHCenter);
         v->addSpacing(10);
         // Chân cửa sổ chỉ còn dòng Copyright (Sư dặn 10/12/2026): không tên thành viên, không ký hiệu nhãn hiệu
-        QLabel* legal = new QLabel((uiEnglish() ? QStringLiteral(DK_ABOUT_EN_LEGAL) : QStringLiteral("Copyright © %1 %2"))
+        QLabel* legal = new QLabel(lang(QStringLiteral("Copyright © %1 %2"), QStringLiteral(DK_ABOUT_EN_LEGAL))
                                        .arg(QStringLiteral(DK_COPYRIGHT_YEAR), QStringLiteral(DK_COPYRIGHT_HOLDER)));
         legal->setObjectName("aboutLegal");
         legal->setAlignment(Qt::AlignHCenter);
@@ -2457,10 +2474,10 @@ static const wchar_t* const kConvertTitle = L"Chuyển mã — DhammaKey";
 class ConvertWindow : public QWidget {
 public:
     ConvertWindow() {
-        const bool en = uiEnglish();
+        
         setObjectName("root");
-        setWindowTitle(en ? QStringLiteral("Convert text — DhammaKey") : QString::fromWCharArray(kConvertTitle));
-        auto L = [en](const char* vi, const char* e) { return QString::fromUtf8(en ? e : vi); };
+        setWindowTitle(lang(QString::fromWCharArray(kConvertTitle), QStringLiteral("Convert text — DhammaKey")));
+        auto L = [](const char* vi, const char* e) { return lang(QString::fromUtf8(vi), QString::fromUtf8(e)); };
         QVBoxLayout* v = new QVBoxLayout(this);
         v->setContentsMargins(22, 18, 22, 18);
         v->setSpacing(8);
@@ -2480,8 +2497,8 @@ public:
             {"NCR thập lục", "NCR hexadecimal", DK_CHARSET_NCR_HEX},
         };
         for (const auto& c : cs) {
-            from_->addItem(QString::fromUtf8(en ? c.en : c.vi), c.id);
-            to_->addItem(QString::fromUtf8(en ? c.en : c.vi), c.id);
+            from_->addItem(L(c.vi, c.en), c.id);
+            to_->addItem(L(c.vi, c.en), c.id);
         }
         // Nhớ lựa chọn lần trước (mặc định: TCVN3 → Unicode dựng sẵn)
         from_->setCurrentIndex(qMax(0, from_->findData(store::get(L"ConvertFrom", DK_CHARSET_TCVN3))));
@@ -2746,9 +2763,8 @@ private:
 // Windows và macOS vẽ popup này ngay trong bộ gõ; trên Linux bộ gõ (IBus) gọi Bảng điều khiển để vẽ.
 static int hudToast(int argc, char* argv[], int method) {
     QApplication app(argc, argv);
-    const bool en = uiEnglish();
     const QString letter = method == DK_METHOD_OFF ? "E" : method == DK_METHOD_PALI_VELTHUIS ? "P" : "V";
-    const QString name = method == DK_METHOD_OFF ? (en ? "Off – type English" : "Tắt – gõ tiếng Anh")
+    const QString name = method == DK_METHOD_OFF ? lang(QStringLiteral("Tắt – gõ tiếng Anh"), QStringLiteral("Off – type English"))
                        : method == DK_METHOD_PALI_VELTHUIS ? "Pāli (Velthuis)"
                        : method == DK_METHOD_VNI ? "VNI" : method == DK_METHOD_VIQR ? "VIQR" : "Telex";
     QWidget* w = new QWidget;
@@ -2796,23 +2812,19 @@ static int updateToast(int argc, char* argv[]) {
 #if defined(__APPLE__)
     macconflict::HideFromDock();   // chỉ hiện thông báo nhỏ: không để biểu tượng nhảy ở Dock
 #endif
-    bool en = uiEnglish();
-    std::thread([en] {
+    std::thread([] {
         UpdateInfo u = fetchUpdateInfo();
-        QMetaObject::invokeMethod(qApp, [en, u] {
+        QMetaObject::invokeMethod(qApp, [u] {
             QString title = QStringLiteral("DhammaKey");
             QString body;
             if (!u.ok) {
                 body = u.notice ? u.error
-                                : (en ? QStringLiteral("Could not check for updates.")
-                                      : QStringLiteral("Không kiểm tra được bản cập nhật."));
+                                : lang(QStringLiteral("Không kiểm tra được bản cập nhật."), QStringLiteral("Could not check for updates."));
             } else if (newerThan(u.version, QStringLiteral(DK_UPDATE_CURRENT))) {
-                title = en ? QStringLiteral("Update available") : QStringLiteral("Có bản cập nhật mới");
-                body = en ? QStringLiteral("DhammaKey %1 is available (you have %2).").arg(u.version, QStringLiteral(DK_UPDATE_CURRENT))
-                          : QStringLiteral("DhammaKey %1 đã có (máy đang dùng %2).").arg(u.version, QStringLiteral(DK_UPDATE_CURRENT));
+                title = lang(QStringLiteral("Có bản cập nhật mới"), QStringLiteral("Update available"));
+                body = lang(QStringLiteral("DhammaKey %1 đã có (máy đang dùng %2)."), QStringLiteral("DhammaKey %1 is available (you have %2).")).arg(u.version, QStringLiteral(DK_UPDATE_CURRENT));
             } else {
-                body = en ? QStringLiteral("You already have the latest version (%1).").arg(QStringLiteral(DK_UPDATE_CURRENT))
-                          : QStringLiteral("Đây là bản mới nhất (%1).").arg(QStringLiteral(DK_UPDATE_CURRENT));
+                body = lang(QStringLiteral("Đây là bản mới nhất (%1)."), QStringLiteral("You already have the latest version (%1).")).arg(QStringLiteral(DK_UPDATE_CURRENT));
             }
             const bool newer = u.ok && newerThan(u.version, QStringLiteral(DK_UPDATE_CURRENT));
             (new UpdateToast(title, body, newer))->show();
@@ -2842,10 +2854,8 @@ static int silentPatchUpdate(int argc, char* argv[], bool fallback = true) {
 #if defined(__APPLE__)
             macconflict::HideFromDock();
 #endif
-            const bool en = uiEnglish();
             const QString title = QStringLiteral("DhammaKey");
-            const QString body = (en ? QStringLiteral("DhammaKey updated to %1. Takes effect when you reopen apps.")
-                                     : QStringLiteral("DhammaKey đã cập nhật lên %1. Có hiệu lực khi mở lại ứng dụng.")).arg(r.version);
+            const QString body = lang(QStringLiteral("DhammaKey đã cập nhật lên %1. Có hiệu lực khi mở lại ứng dụng."), QStringLiteral("DhammaKey updated to %1. Takes effect when you reopen apps.")).arg(r.version);
             (new UpdateToast(title, body))->show();
 #ifdef DK_PATCH_TEST
             if (!qgetenv("DHAMMAKEY_TEST_NOTOAST").isEmpty()) return 0;
