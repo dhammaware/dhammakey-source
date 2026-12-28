@@ -36,4 +36,14 @@ check("".join(out) == "â ", f"bật lại, Telex aa → â ({out})")
 key(0xffea, 108, 0)                                                          # Alt phải
 check(key('a', 8, 30), "Alt phải + a nhận"); key(0xffea, 108, 1 << 30)
 check(pre[0] == "ā", f"Alt phải + a ra ā ({pre[0]!r})")
+# Tiếng Hoa (Beta): bật trong tệp cài đặt, chọn kiểu gõ, gõ pinyin, Cách chọn chữ đầu
+import os
+key(0xffea, 108, 1 << 30); ic.reset(); pre[0] = ''
+with open(os.path.join(os.environ['XDG_CONFIG_HOME'], 'dhammakey', 'settings.ini'), 'a') as f: f.write("HanBeta=1\nMethod=5\n")
+ic.focus_out(); run_for(200); ic.focus_in(); run_for(500)
+out.clear()
+for c in "nihao": key(c)
+check(pre[0] == "ni hao", f"pinyin đang soạn ({pre[0]!r})")
+key(' ')
+check("".join(out) == "你好", f"Cách chọn chữ đầu ra 你好 ({out})")
 print("e2e IBus:", "đạt" if not fails else f"{fails} lỗi"); sys.exit(1 if fails else 0)

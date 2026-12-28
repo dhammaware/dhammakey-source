@@ -1,4 +1,5 @@
 ### 0.4.1
+- [Win] Gõ tiếng Hoa (Beta) trên Windows và Linux: gõ pinyin ra chữ Hán, chọn Giản thể hoặc Phồn thể, xử lý ngay trên máy. Mặc định đang tắt; bật ở Bảng điều khiển, mục "Tiếng Hoa", rồi bấm biểu tượng khay (Windows) hoặc chọn ở menu bộ gõ (Linux).
 - Bảng điều khiển: bấm vào chỗ trống rồi kéo để di chuyển.
 - [Win] Gõ tiếng Hoa (Beta): gõ pinyin ra chữ Hán, chọn Giản thể hoặc Phồn thể, xử lý ngay trên máy. Mặc định đang tắt; bật ở Bảng điều khiển, mục "Tiếng Hoa", rồi bấm biểu tượng khay để chuyển Việt → Hoa → Anh.
 - Bộ cài từng bước trên Windows và Linux: Chào, Giấy phép, Đang cài, Xong.

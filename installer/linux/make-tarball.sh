@@ -29,6 +29,7 @@ Gỡ:  bash uninstall.sh
 Cần: IBus và Qt 5 (libqt5widgets5). Bản này chưa ký số; kiểm SHA-256 trên trang Tải về của dhammaware.org.
 TXT
 chmod +x "$P"/*.sh "$P/bin/"*
+cp "$B/platform/linux/han.bin" "$P/bin/"   # bảng gõ tiếng Hoa (Beta), đặt cạnh bộ gõ
 mkdir -p "$R/dist-linux"
 OUT="$R/dist-linux/DhammaKey-$VER-linux-$CHIP.tar.gz"
 tar -C "$S" --owner=0 --group=0 -czf "$OUT" DhammaKey

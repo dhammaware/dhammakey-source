@@ -1,4 +1,5 @@
 ### 0.4.1
+- [Win] Chinese typing (Beta) on Windows and Linux: type pinyin to get Chinese characters, Simplified or Traditional, processed on your computer. Off by default; turn it on in the control panel, "Chinese" section, then click the tray icon (Windows) or pick it in the input method menu (Linux).
 - Control panel: drag any empty area to move the window.
 - [Win] Chinese typing (Beta): type pinyin to get Chinese characters, Simplified or Traditional, processed on your computer. Off by default; turn it on in the control panel, "Chinese" section, then click the tray icon to switch Vietnamese → Chinese → English.
 - Step-by-step installer on Windows and Linux: Welcome, License, Installing, Done.
