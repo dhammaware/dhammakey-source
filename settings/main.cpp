@@ -1422,8 +1422,7 @@ private:
                   QStringLiteral("Tính năng thử nghiệm, chỉ có trên Windows. Bật rồi chọn <b>Hán (Pinyin) · Beta</b> ở menu biểu tượng khay.<br>"
                                  "Gõ pinyin không dấu thanh (ü gõ là <b>v</b>); bảng chọn chữ hiện ngay dưới chỗ gõ. "
                                  "<b>Dấu cách</b> hoặc <b>1–9</b>: chọn chữ · <b>Enter</b>: giữ nguyên chữ la-tinh · <b>Esc</b>: bỏ · "
-                                 "<b>PgUp/PgDn</b> hoặc <b>- / =</b>: lật trang · dấu <b>'</b> tách âm tiết (xi'an).<br>"
-                                 "Xử lý hoàn toàn trên máy bạn: không ghi, không lưu, không gửi đi chữ bạn gõ; không học thói quen gõ."));
+                                 "<b>PgUp/PgDn</b> hoặc <b>- / =</b>: lật trang · dấu <b>'</b> tách âm tiết (xi'an)."));
         QComboBox* han = new QComboBox;
         han->addItem(QStringLiteral("Giản thể  汉字"), 0);
         han->addItem(QStringLiteral("Phồn thể  漢字"), 1);

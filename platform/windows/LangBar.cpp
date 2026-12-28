@@ -91,7 +91,7 @@ const wchar_t* MethodName(int m) {
         case DK_METHOD_VNI: return L"VNI";
         case DK_METHOD_VIQR: return L"VIQR";
         case DK_METHOD_PALI_VELTHUIS: return L"Pāli";
-        case DK_METHOD_HAN_PINYIN: return L"Hán";
+        case DK_METHOD_HAN_PINYIN: return L"Hán · Beta";
     }
     return L"Tắt";
 }

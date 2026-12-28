@@ -184,6 +184,9 @@ def write_config(builds, site, date, beta_set=(), stable_set=()):
             cur = json.loads(body)
         except ValueError:
             sys.exit("config.js: khối dhammakeyBuilds không còn là JSON thuần, sửa tay rồi chạy lại")
+    # Bản vừa bị thay được giữ liên kết ở trang Tải về (khoá dhammakeyPrevious, Sư chốt 28/12/2026)
+    keep_previous = {key: dict(cur[key]) for key, bb in builds.items()
+                     if key in cur and cur[key].get("version") != bb["version"]}
     for key, bb in builds.items():
         # "beta": true thì website hiện nhãn Beta (cam), false thì "Đang có" (xanh). Mặc định: chỉ Windows x64 là bản chính thức;
         # bản đã đăng giữ giá trị cũ; --stable / --beta đổi cho khoá được nêu.
@@ -208,8 +211,30 @@ def write_config(builds, site, date, beta_set=(), stable_set=()):
         text = (text[:b] + ",\n\n  // Mọi bản DhammaKey đã đăng, theo nền tảng và chip; khoá giống update/latest.json.\n"
                 "  // Do tools/release/publish_website.py (kho dhammakey) ghi cùng lúc với latest.json, đừng sửa tay.\n"
                 + new + text[b:])
+    if keep_previous:
+        text = write_previous(text, keep_previous)
     open(p, "w", encoding="utf-8").write(text)
     print("đã ghi config.js")
+
+
+def write_previous(text, replaced, limit=2):
+    """Thêm bản vừa bị thay lên đầu danh sách 'dhammakeyPrevious' của từng khoá, giữ tối đa `limit` bản."""
+    span = block_span(text, "dhammakeyPrevious")
+    old = {}
+    if span:
+        try:
+            old = json.loads(text[span[0]:span[1]].split(":", 1)[1].strip())
+        except ValueError:
+            sys.exit("config.js: khối dhammakeyPrevious không còn là JSON thuần, sửa tay rồi chạy lại")
+    for key, entry in replaced.items():
+        rest = [e for e in old.get(key, []) if e.get("version") != entry.get("version")]
+        old[key] = ([entry] + rest)[:limit]
+    new = "  dhammakeyPrevious: " + json.dumps(old, ensure_ascii=False, indent=2).replace("\n", "\n  ")
+    if span:
+        return text[:span[0]] + new + text[span[1]:]
+    a, b = block_span(text, "dhammakeyBuilds")
+    return (text[:b] + ",\n\n  // Vài bản trước, giữ liên kết tải (publish_website.py ghi, đừng sửa tay).\n"
+            + new + text[b:])
 
 
 def main():
