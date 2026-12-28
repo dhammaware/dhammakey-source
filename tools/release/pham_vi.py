@@ -45,7 +45,7 @@ import fnmatch, hashlib, json, os, subprocess, sys, urllib.parse, urllib.request
 
 SHARED = ["core", "settings", "CMakeLists.txt"]
 PATHS = {
-    "windows": ["platform/windows", "installer/windows", "tools/release/make-latest.bat", "tools/release/build-all.bat"],
+    "windows": ["platform/windows", "installer/windows", "data/han", "tools/han/build_han_data.py", "tools/release/make-latest.bat", "tools/release/build-all.bat"],
     "macos": ["platform/macos", "installer/macos"],
     "linux": ["platform/linux", "installer/linux"],
 }

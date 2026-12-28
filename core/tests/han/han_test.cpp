@@ -115,7 +115,11 @@ int main(int argc, char** argv) {
     eq(dk_han_convert(h, "头发"), "頭髮", "cụm 头发 → 頭髮 (không phải 頭發)");
     eq(dk_han_convert(h, "发现"), "發現", "từng chữ khi không có cụm");
     eq(dk_han_convert(h, "abc 文 x"), "abc 文 x", "chữ la-tinh và chữ không đổi giữ nguyên");
+    type(h, "fa");
+    eq(cands(h), "發,發現", "Phồn: 发 và 發 cùng thành 發, chỉ hiện một lần");
     dk_han_set_option(h, DK_HAN_OPT_TRADITIONAL, 0);
+    eq(cands(h), "发,發,发现", "tắt Phồn: tra lại, giữ cả hai chữ Giản");
+    dk_han_reset(h);
     eq(dk_han_convert(h, "头发"), "头发", "tắt Phồn thì giữ Giản");
 
     // Chống tràn: gõ rất nhiều chữ không treo, không lỗi

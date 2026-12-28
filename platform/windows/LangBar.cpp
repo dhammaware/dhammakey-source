@@ -21,7 +21,7 @@ const GUID kLbiInputMode = {0x2C77A81E, 0x41CC, 0x4178, {0xA3, 0xA7, 0x5F, 0x8A,
 const DWORD kSinkCookie = 0x444B4C42; // "DKLB"
 
 enum { ID_TELEX = 1 + DK_METHOD_TELEX, ID_VNI = 1 + DK_METHOD_VNI, ID_VIQR = 1 + DK_METHOD_VIQR,
-       ID_PALI = 1 + DK_METHOD_PALI_VELTHUIS, ID_OFF = 1 + DK_METHOD_OFF, ID_SETTINGS = 100, ID_ABOUT = 101, ID_UPDATE = 102, ID_CONVERT = 103,
+       ID_PALI = 1 + DK_METHOD_PALI_VELTHUIS, ID_HAN = 1 + DK_METHOD_HAN_PINYIN, ID_OFF = 1 + DK_METHOD_OFF, ID_SETTINGS = 100, ID_ABOUT = 101, ID_UPDATE = 102, ID_CONVERT = 103,
        ID_CHARSET = 200 /* + DK_CHARSET_* (bảng mã, 0.3.20) */ };
 
 // Bảng mã trong menu khay (0.3.20, duyệt mẫu 15/11/2026): tên đầy đủ trong danh sách, tên ngắn
@@ -91,6 +91,7 @@ const wchar_t* MethodName(int m) {
         case DK_METHOD_VNI: return L"VNI";
         case DK_METHOD_VIQR: return L"VIQR";
         case DK_METHOD_PALI_VELTHUIS: return L"Pāli";
+        case DK_METHOD_HAN_PINYIN: return L"Hán";
     }
     return L"Tắt";
 }
@@ -254,7 +255,8 @@ STDMETHODIMP LangBarButton::GetIcon(HICON* icon) {
     int state = 0;
     if (m == DK_METHOD_OFF || (ts_ && ts_->Guard())) state = 1;
     else if (ts_ && ts_->HasConflict()) state = 2;
-    *icon = LoadTrayIcon(state, m == DK_METHOD_PALI_VELTHUIS);
+    *icon = m == DK_METHOD_HAN_PINYIN && state == 0 ? MakeIcon(L'H', RGB(0x4B, 0x1E, 0x3F))   // kiểu Hán (Beta): chưa có biểu tượng riêng
+                                                    : LoadTrayIcon(state, m == DK_METHOD_PALI_VELTHUIS);
     if (!*icon) {
         static const wchar_t letters[] = {L'V', L'E', L'V'};
         static const COLORREF colors[] = {RGB(0x4B, 0x1E, 0x3F), RGB(110, 110, 110), RGB(0xB3, 0x26, 0x1E)};
@@ -278,8 +280,10 @@ STDMETHODIMP LangBarButton::InitMenu(ITfMenu* menu) {
     struct { UINT id; const wchar_t* text; } items[] = {
         {ID_TELEX, L"Telex"}, {ID_VNI, L"VNI"}, {ID_VIQR, L"VIQR"},
         {ID_PALI, L"Pāli (Velthuis)"}, {ID_OFF, en ? L"Off – type English" : L"Tắt – gõ tiếng Anh"},
+        {ID_HAN, en ? L"Chinese (Pinyin) · Beta" : L"Hán (Pinyin) · Beta"},
     };
     for (auto& it : items) {
+        if (it.id == ID_HAN && !ts_->HanMenuVisible()) continue;
         DWORD fl = ((int)it.id - 1 == m) ? TF_LBMENUF_CHECKED : 0;
         menu->AddMenuItem(it.id, fl, nullptr, nullptr, it.text, (ULONG)wcslen(it.text), nullptr);
     }
@@ -318,7 +322,7 @@ STDMETHODIMP LangBarButton::OnMenuSelect(UINT id) {
     if (id == ID_ABOUT) { LaunchSettings(L"--about"); return S_OK; }
     if (id == ID_CONVERT) { LaunchSettings(L"--convert"); return S_OK; }
     if (ts_ && id >= ID_CHARSET && id < ID_CHARSET + DK_CHARSET_COUNT) { ts_->ChooseCharset((int)id - ID_CHARSET); return S_OK; }
-    if (ts_ && id >= 1 && id <= 5) ts_->ChooseMethod((int)id - 1);
+    if (ts_ && id >= 1 && id <= 6) ts_->ChooseMethod((int)id - 1);
     return S_OK;
 }
 
@@ -353,6 +357,8 @@ void LangBarButton::ShowMenu(POINT pt) {
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     add(ID_PALI, L"Pāli (Velthuis)\tCtrl+Shift+P");
     setIcon(ID_PALI, menuart::ICON_PALI);
+    if (ts_->HanMenuVisible())   // Beta: chỉ hiện khi bật cờ HanBeta
+        add(ID_HAN, en ? L"Chinese (Pinyin) · Beta" : L"Hán (Pinyin) · Beta");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     int cur = ts_->Charset();
     for (const auto& c : kCharsets) {

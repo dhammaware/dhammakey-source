@@ -11,6 +11,10 @@
 // Dựng lại 02/12/2026 bằng tools/tray/make_key_tray.py: tệp cũ đã bị thay bằng bánh xe cam, nên khay có hai bánh xe. Ứng dụng và lối tắt vẫn dùng res/dhammakey.ico (logo gốc).
 IDI_DHAMMAKEY ICON "res/dhammakey-indicator.ico"
 IDR_MENU_LOGO RCDATA "res/menu-logo.png"
+#ifdef DK_HAS_HAN_DATA
+// Bảng Pinyin → chữ Hán (Giản, kèm bảng đổi Phồn), dựng lúc biên dịch từ data/han (Apache 2.0, xem THIRD-PARTY-NOTICES.txt)
+IDR_HAN_DATA RCDATA "han.bin"
+#endif
 
 // Tray icon bánh xe Pháp (tools/tray/make_wheel_ico.py) — thứ tự theo DK_WHEEL_ID trong resource.h
 220 ICON "res/tray/wheel-normal-light.ico"
