@@ -47,11 +47,22 @@ static void show_hud(DkEngine* e) {   // popup kính mờ do Bảng điều khi�
 
 static void update_props(DkEngine* e) {
     int m = e->logic->method();
-    for (int i = 0; i < 4; ++i) {
-        int mm = i == 3 ? DK_METHOD_PALI_VELTHUIS : i + 1;
+    for (int i = 0; i < 5; ++i) {
+        int mm = i == 4 ? DK_METHOD_HAN_PINYIN : i == 3 ? DK_METHOD_PALI_VELTHUIS : i + 1;
         ibus_property_set_state(e->items[i], m == mm ? PROP_STATE_CHECKED : PROP_STATE_UNCHECKED);
+        if (i == 4) ibus_property_set_visible(e->items[i], e->logic->hanAvailable());
         ibus_engine_update_property(IBUS_ENGINE(e), e->items[i]);
     }
+}
+
+static void show_candidates(DkEngine* e, const dklinux::Result& r) {   // bảng chọn chữ Hán của IBus
+    IBusEngine* eng = IBUS_ENGINE(e);
+    if (r.candidates.empty()) { ibus_engine_hide_lookup_table(eng); ibus_engine_hide_auxiliary_text(eng); return; }
+    IBusLookupTable* table = ibus_lookup_table_new(9, 0, FALSE, FALSE);
+    for (auto& c : r.candidates) ibus_lookup_table_append_candidate(table, ibus_text_new_from_string(c.c_str()));
+    ibus_engine_update_lookup_table(eng, table, TRUE);
+    const std::string aux = r.preedit + "   " + std::to_string(r.page + 1) + "/" + std::to_string(r.pages);
+    ibus_engine_update_auxiliary_text(eng, ibus_text_new_from_string(aux.c_str()), TRUE);
 }
 
 static void apply(DkEngine* e, const dklinux::Result& r) {
@@ -64,6 +75,7 @@ static void apply(DkEngine* e, const dklinux::Result& r) {
             ibus_engine_update_preedit_text_with_mode(IBUS_ENGINE(e), t, (guint)g_utf8_strlen(r.preedit.c_str(), -1), TRUE, IBUS_ENGINE_PREEDIT_COMMIT);
         }
     }
+    if (r.candidatesChanged) show_candidates(e, r);
     if (r.methodChanged) { update_props(e); show_hud(e); }
 }
 
@@ -81,7 +93,12 @@ static void dk_focus_in(IBusEngine* eng) {
     update_props(e);
 }
 static void dk_focus_out(IBusEngine* eng) { DkEngine* e = DK_ENGINE(eng); apply(e, e->logic->commitNow()); }
-static void dk_reset(IBusEngine* eng) { DK_ENGINE(eng)->logic->reset(); ibus_engine_hide_preedit_text(eng); }
+static void dk_reset(IBusEngine* eng) {
+    DK_ENGINE(eng)->logic->reset(); ibus_engine_hide_preedit_text(eng); ibus_engine_hide_lookup_table(eng); ibus_engine_hide_auxiliary_text(eng);
+}
+static void dk_candidate_clicked(IBusEngine* eng, guint index, guint, guint) { apply(DK_ENGINE(eng), DK_ENGINE(eng)->logic->hanSelect((int)index)); }
+static void dk_page_up(IBusEngine* eng) { apply(DK_ENGINE(eng), DK_ENGINE(eng)->logic->hanFlip(-1)); }
+static void dk_page_down(IBusEngine* eng) { apply(DK_ENGINE(eng), DK_ENGINE(eng)->logic->hanFlip(+1)); }
 static void dk_enable(IBusEngine*) {}
 static void dk_disable(IBusEngine* eng) { DkEngine* e = DK_ENGINE(eng); apply(e, e->logic->commitNow()); }
 static void dk_set_content_type(IBusEngine* eng, guint purpose, guint) { DK_ENGINE(eng)->logic->setPurpose((int)purpose); }
@@ -91,7 +108,8 @@ static void dk_property_activate(IBusEngine* eng, const gchar* name, guint state
     else if (n == "update") spawn_settings("--updates");
     else if (n == "about") spawn_settings("--about");
     else if (state == PROP_STATE_CHECKED || n.rfind("m", 0) == 0) {
-        int m = n == "m1" ? DK_METHOD_TELEX : n == "m2" ? DK_METHOD_VNI : n == "m3" ? DK_METHOD_VIQR : n == "m4" ? DK_METHOD_PALI_VELTHUIS : -1;
+        int m = n == "m1" ? DK_METHOD_TELEX : n == "m2" ? DK_METHOD_VNI : n == "m3" ? DK_METHOD_VIQR : n == "m4" ? DK_METHOD_PALI_VELTHUIS
+              : n == "m5" ? DK_METHOD_HAN_PINYIN : -1;
         if (m > 0) apply(e, e->logic->setMethod(m));
     }
 }
@@ -104,8 +122,8 @@ static IBusProperty* mk(const char* key, const char* label, IBusPropType type, c
 static void dk_engine_init(DkEngine* e) {
     e->logic = new dklinux::Logic();
     e->props = ibus_prop_list_new(); g_object_ref_sink(e->props);
-    const char* names[4] = {"Telex", "VNI", "VIQR", "Pāli (Velthuis)"};
-    for (int i = 0; i < 4; ++i) {
+    const char* names[5] = {"Telex", "VNI", "VIQR", "Pāli (Velthuis)", "Hán (Pinyin) · Beta"};
+    for (int i = 0; i < 5; ++i) {
         char key[4]; snprintf(key, sizeof key, "m%d", i + 1);
         e->items[i] = mk(key, names[i], PROP_TYPE_RADIO, i == 0 ? "Ctrl+Shift+Space: Việt ↔ Anh" : names[i]);
         g_object_ref_sink(e->items[i]);
@@ -124,6 +142,7 @@ static void dk_engine_class_init(DkEngineClass* k) {
     G_OBJECT_CLASS(k)->finalize = dk_engine_finalize;
     IBusEngineClass* c = IBUS_ENGINE_CLASS(k);
     c->process_key_event = dk_process_key_event; c->focus_in = dk_focus_in; c->focus_out = dk_focus_out; c->reset = dk_reset;
+    c->candidate_clicked = dk_candidate_clicked; c->page_up = dk_page_up; c->page_down = dk_page_down;
     c->enable = dk_enable; c->disable = dk_disable; c->set_content_type = dk_set_content_type; c->property_activate = dk_property_activate;
 }
 GType dk_engine_get_type(void) {

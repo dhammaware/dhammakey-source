@@ -708,8 +708,8 @@ static QLabel* iconLabel(const QString& name) {
     return l;
 }
 
-// Mục "Tiếng Hoa" chỉ có trên Windows; DK_HAN_PREVIEW để dựng thử trên Linux
-#if defined(_WIN32) || defined(DK_HAN_PREVIEW)
+// Mục "Tiếng Hoa" có trên Windows và Linux (macOS chưa có)
+#ifndef __APPLE__
 #define DK_HAN_UI
 #endif
 
@@ -1476,15 +1476,25 @@ private:
     // --- Trang: Tiếng Hoa (Beta) ---
     void buildHanPage() {
         QVBoxLayout* v = makePage(stack_, QStringLiteral("Tiếng Hoa (Beta)"));
-        // Chỉ Windows: hai khoá HanBeta, HanTraditional mà bộ gõ đọc mỗi khi đổi cửa sổ
+        // Hai khoá HanBeta, HanTraditional mà bộ gõ đọc mỗi khi đổi cửa sổ
         QVBoxLayout* body = makeCard(v);
+#ifdef __linux__
         addToggle(body, QStringLiteral("Gõ tiếng Hoa (Beta)"),
-                  QStringLiteral("Pinyin → chữ Hán. Bật xong, bấm biểu tượng khay: Việt → Hoa → Anh"),
+                  QStringLiteral("Pinyin → chữ Hán. Bật xong, chọn Hán (Pinyin) · Beta ở menu bộ gõ"),
                   L"HanBeta", 0, false,
-                  QStringLiteral("Tính năng thử nghiệm, chỉ có trên Windows. Bật rồi bấm trái biểu tượng khay để chuyển Việt → Hoa → Anh, hoặc bấm phải chọn <b>Hán (Pinyin) · Beta</b>.<br>"
+                  QStringLiteral("Tính năng thử nghiệm, có trên Windows và Linux. Bật rồi chọn <b>Hán (Pinyin) · Beta</b> ở menu bộ gõ trên thanh hệ thống.<br>"
                                  "Gõ pinyin không dấu thanh (ü gõ là <b>v</b>); bảng chọn chữ hiện ngay dưới chỗ gõ. "
                                  "<b>Dấu cách</b> hoặc <b>1–9</b>: chọn chữ · <b>Enter</b>: giữ nguyên chữ la-tinh · <b>Esc</b>: bỏ · "
                                  "<b>PgUp/PgDn</b> hoặc <b>- / =</b>: lật trang · dấu <b>'</b> tách âm tiết (xi'an)."));
+#else
+        addToggle(body, QStringLiteral("Gõ tiếng Hoa (Beta)"),
+                  QStringLiteral("Pinyin → chữ Hán. Bật xong, bấm biểu tượng khay: Việt → Hoa → Anh"),
+                  L"HanBeta", 0, false,
+                  QStringLiteral("Tính năng thử nghiệm, có trên Windows và Linux. Bật rồi bấm trái biểu tượng khay để chuyển Việt → Hoa → Anh, hoặc bấm phải chọn <b>Hán (Pinyin) · Beta</b>.<br>"
+                                 "Gõ pinyin không dấu thanh (ü gõ là <b>v</b>); bảng chọn chữ hiện ngay dưới chỗ gõ. "
+                                 "<b>Dấu cách</b> hoặc <b>1–9</b>: chọn chữ · <b>Enter</b>: giữ nguyên chữ la-tinh · <b>Esc</b>: bỏ · "
+                                 "<b>PgUp/PgDn</b> hoặc <b>- / =</b>: lật trang · dấu <b>'</b> tách âm tiết (xi'an)."));
+#endif
         QComboBox* han = new QComboBox;
         han->addItem(QStringLiteral("Giản thể  汉字"), 0);
         han->addItem(QStringLiteral("Phồn thể  漢字"), 1);
@@ -2764,9 +2774,10 @@ private:
 // Windows và macOS vẽ popup này ngay trong bộ gõ; trên Linux bộ gõ (IBus) gọi Bảng điều khiển để vẽ.
 static int hudToast(int argc, char* argv[], int method) {
     QApplication app(argc, argv);
-    const QString letter = method == DK_METHOD_OFF ? "E" : method == DK_METHOD_PALI_VELTHUIS ? "P" : "V";
+    const QString letter = method == DK_METHOD_OFF ? "E" : method == DK_METHOD_PALI_VELTHUIS ? "P" : method == DK_METHOD_HAN_PINYIN ? "H" : "V";
     const QString name = method == DK_METHOD_OFF ? lang(QStringLiteral("Tắt – gõ tiếng Anh"), QStringLiteral("Off – type English"))
                        : method == DK_METHOD_PALI_VELTHUIS ? "Pāli (Velthuis)"
+                       : method == DK_METHOD_HAN_PINYIN ? lang(QStringLiteral("Hán (Pinyin) · Beta"), QStringLiteral("Chinese (Pinyin) · Beta"))
                        : method == DK_METHOD_VNI ? "VNI" : method == DK_METHOD_VIQR ? "VIQR" : "Telex";
     QWidget* w = new QWidget;
     w->setWindowFlags(Qt::FramelessWindowHint | Qt::Tool | Qt::WindowStaysOnTopHint | Qt::WindowDoesNotAcceptFocus);

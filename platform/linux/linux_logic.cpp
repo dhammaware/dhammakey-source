@@ -4,14 +4,19 @@
  * Copyright (C) 2026 Ujudhammo. See LICENSE.
  */
 #include "linux_logic.hpp"
+#include <fstream>
+#include <iterator>
+#include <unistd.h>
 #include <cctype>
+#include <cstdlib>
 #include "dhammakey_pali_keys.h"
 #include "dk_store.hpp"
 
 namespace dklinux {
 namespace {
 const uint32_t XK_BackSpace = 0xff08, XK_Tab = 0xff09, XK_Return = 0xff0d, XK_Escape = 0xff1b, XK_Delete = 0xffff,
-               XK_Alt_L = 0xffe9, XK_Alt_R = 0xffea, XK_ISO_Level3 = 0xfe03, XK_ISO_Left_Tab = 0xfe20, XK_KP_Enter = 0xff8d;
+               XK_Alt_L = 0xffe9, XK_Alt_R = 0xffea, XK_ISO_Level3 = 0xfe03, XK_ISO_Left_Tab = 0xfe20, XK_KP_Enter = 0xff8d,
+               XK_Page_Up = 0xff55, XK_Page_Down = 0xff56, XK_KP_1 = 0xffb1;
 std::string utf8(uint32_t c) {
     std::string s;
     if (c < 0x80) s += (char)c;
@@ -34,12 +39,107 @@ bool isViet(int m) { return dk_method_is_viet(m); }
 }  // namespace
 
 Logic::Logic() : eng_(dk_engine_new()) { loadSettings(); }
-Logic::~Logic() { dk_engine_free(eng_); }
+Logic::~Logic() { if (han_) dk_han_close(han_); dk_engine_free(eng_); }
+
+// Bảng dữ liệu han.bin nằm cạnh tệp chạy của bộ gõ (gói cài chép vào bin/). DK_HAN_DATA đổi chỗ, dùng khi thử.
+static std::string hanDataPath() {
+    if (const char* e = getenv("DK_HAN_DATA")) return e;
+    char exe[4096];
+    ssize_t n = readlink("/proc/self/exe", exe, sizeof exe - 1);
+    if (n <= 0) return "";
+    std::string p(exe, (size_t)n);
+    return p.substr(0, p.rfind('/') + 1) + "han.bin";
+}
+
+bool Logic::hanEnsure() {
+    if (han_) return true;
+    std::ifstream f(hanDataPath(), std::ios::binary);
+    if (!f) return false;
+    hanData_.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+    if (hanData_.empty()) return false;
+    han_ = dk_han_open(hanData_.data(), hanData_.size());
+    if (han_) dk_han_set_option(han_, DK_HAN_OPT_TRADITIONAL, hanTrad_ ? 1 : 0);
+    return han_ != nullptr;
+}
+
+bool Logic::hanAvailable() { return hanBeta_ && hanEnsure(); }
+bool Logic::hanComposing() const { return han_ && *dk_han_preedit(han_) != '\0'; }
+
+Result Logic::hanState() {
+    Result o; o.handled = true; o.preeditChanged = true; o.candidatesChanged = true;
+    o.preedit = dk_han_preedit(han_);
+    for (int i = 0; i < dk_han_candidate_count(han_); ++i) o.candidates.push_back(dk_han_candidate(han_, i));
+    o.page = dk_han_page(han_); o.pages = dk_han_page_total(han_);
+    return o;
+}
+
+Result Logic::hanSelect(int index) {
+    Result none;
+    if (!hanComposing() || index < 0 || index >= dk_han_candidate_count(han_)) return none;
+    dk_han_result r;
+    if (!dk_han_select(han_, index, &r) || !r.consumed) return none;
+    std::string commit = r.commit;                 // sao chép trước khi gọi tiếp
+    Result o = hanState();                         // chọn một phần thì còn chữ la-tinh ở lại
+    o.commit = commit;
+    return o;
+}
+
+Result Logic::hanFlip(int delta) {
+    Result none;
+    if (!hanComposing() || !dk_han_flip(han_, delta)) return none;
+    return hanState();
+}
+
+Result Logic::hanCommitRaw() {
+    Result o;
+    if (!hanComposing()) return o;
+    dk_han_result r;
+    if (dk_han_commit_raw(han_, &r) && r.consumed) o.commit = r.commit;
+    o.preeditChanged = o.candidatesChanged = true;
+    dk_han_reset(han_);
+    return o;
+}
+
+// Phím khi đang ở kiểu Hán, theo đúng bản Windows.
+Result Logic::hanKey(uint32_t keyval, uint32_t state) {
+    Result none;
+    const bool mod = state & (CONTROL | ALT | SUPER);
+    const bool letter = keyval < 128 && isalpha((int)keyval);
+    if (keyval >= 0xffe1 && keyval <= 0xffee) return none;        // Shift, Ctrl, Caps… đứng một mình
+    if (!hanComposing()) {
+        if (mod || !letter || !hanEnsure()) return none;          // chưa gõ gì: chỉ nhận chữ cái
+        Result before = commitNow();                              // chữ đang soạn dở: chốt trước
+        dk_han_result r; dk_han_key(han_, keyval, &r);
+        Result o = hanState(); o.commit = before.commit; return o;
+    }
+    if (!mod) {
+        dk_han_result r;
+        switch (keyval) {
+            case XK_Escape: { dk_han_reset(han_); return hanState(); }
+            case XK_Return: case XK_KP_Enter: { Result o = hanCommitRaw(); o.handled = true; return o; }
+            case 0x20: {
+                if (dk_han_candidate_count(han_) > 0) return hanSelect(0);
+                return hanCommitRaw();                            // handled=false: dấu cách đi tiếp
+            }
+            case XK_Page_Up: case '-': { Result o = hanFlip(-1); o.handled = true; return o; }
+            case XK_Page_Down: case '=': { Result o = hanFlip(+1); o.handled = true; return o; }
+            case XK_BackSpace: { dk_han_key(han_, DK_KEY_BACKSPACE, &r); return hanState(); }
+        }
+        int d = -1;
+        if (keyval >= '1' && keyval <= '9') d = (int)keyval - '1';
+        else if (keyval >= XK_KP_1 && keyval <= XK_KP_1 + 8) d = (int)(keyval - XK_KP_1);
+        if (d >= 0) {
+            if (d < dk_han_candidate_count(han_)) return hanSelect(d);
+            Result o; o.handled = true; return o;                 // số ngoài danh sách: bỏ qua
+        }
+        if (letter || keyval == '\'') { dk_han_key(han_, keyval, &r); return hanState(); }
+    }
+    return hanCommitRaw();                                        // phím khác: chốt chữ la-tinh, phím đi tiếp
+}
 
 void Logic::loadSettings() {
     auto m = dkstore::load();
     auto g = [&](const char* k, int d) { auto it = m.find(k); return it == m.end() ? d : it->second; };
-    dk_set_option(eng_, DK_OPT_METHOD, g("Method", DK_METHOD_TELEX));
     dk_set_option(eng_, DK_OPT_TONE_NEW_STYLE, g("ToneNewStyle", 0));
     dk_set_option(eng_, DK_OPT_SPELL_CHECK, g("SpellCheck", 1));
     dk_set_option(eng_, DK_OPT_W_TO_U, g("WToU", 1));
@@ -47,11 +147,18 @@ void Logic::loadSettings() {
     dk_set_option(eng_, DK_OPT_PALI_M_DOT_ABOVE, g("PaliMDotAbove", 0));
     lastMethod_ = g("LastVietMethod", DK_METHOD_TELEX);
     if (!isViet(lastMethod_)) lastMethod_ = DK_METHOD_TELEX;
+    hanBeta_ = g("HanBeta", 0) != 0;
+    hanTrad_ = g("HanTraditional", 0) != 0;
+    // Kiểu Hán (5): lõi Việt không nhận số này nên giữ kiểu Việt cuối; việc gõ Hán do mô-đun Hán lo.
+    const int method = g("Method", DK_METHOD_TELEX);
+    hanOn_ = method == DK_METHOD_HAN_PINYIN && hanBeta_ && hanEnsure();
+    if (han_) dk_han_set_option(han_, DK_HAN_OPT_TRADITIONAL, hanTrad_ ? 1 : 0);
+    dk_set_option(eng_, DK_OPT_METHOD, method == DK_METHOD_HAN_PINYIN ? lastMethod_ : method);
     gPass_ = g("PasswordGuard", 1) != 0; gUrl_ = g("UrlGuard", 1) != 0;
     gConsole_ = g("ConsoleGuard", 1) != 0; gAscii_ = g("AsciiFieldGuard", 1) != 0;
 }
 
-int Logic::method() const { return dk_get_option(eng_, DK_OPT_METHOD); }
+int Logic::method() const { return hanOn_ ? DK_METHOD_HAN_PINYIN : dk_get_option(eng_, DK_OPT_METHOD); }
 
 bool Logic::guarded() const {
     switch (purpose_) {
@@ -63,7 +170,7 @@ bool Logic::guarded() const {
     }
 }
 
-void Logic::reset() { dk_reset(eng_); composing_ = false; }
+void Logic::reset() { dk_reset(eng_); composing_ = false; if (han_) dk_han_reset(han_); }
 
 Result Logic::consume(const dk_result& r) {
     Result o; o.handled = true; o.preedit = r.preedit ? r.preedit : ""; o.preeditChanged = true;
@@ -72,6 +179,7 @@ Result Logic::consume(const dk_result& r) {
 }
 
 Result Logic::commitNow() {
+    if (hanComposing()) return hanCommitRaw();
     Result o;
     if (!composing_) { dk_reset(eng_); return o; }
     dk_result c; dk_commit(eng_, &c);
@@ -80,9 +188,11 @@ Result Logic::commitNow() {
 }
 
 Result Logic::setMethod(int m) {
+    if (m == DK_METHOD_HAN_PINYIN && !hanAvailable()) return Result();   // chưa bật thử nghiệm, hoặc thiếu bảng
     Result o = commitNow();
     int old = method();
-    dk_set_option(eng_, DK_OPT_METHOD, m);
+    hanOn_ = m == DK_METHOD_HAN_PINYIN;
+    dk_set_option(eng_, DK_OPT_METHOD, hanOn_ ? lastMethod_ : m);
     if (isViet(m)) lastMethod_ = m;
     dkstore::set("Method", m); dkstore::set("LastVietMethod", lastMethod_);
     o.methodChanged = m != old;
@@ -107,6 +217,7 @@ Result Logic::key(uint32_t keyval, uint32_t keycode, uint32_t state) {
     }
     if (method() == DK_METHOD_OFF) return none;
     if (guarded()) { Result r = commitNow(); return r; }          // ô mật khẩu…: phím đi thẳng
+    if (hanOn_) return hanKey(keyval, state);
     if (ctrl || (state & (ALT | SUPER)) ) {
         // Phím tắt của hệ thống/ứng dụng. Riêng Alt (trái hoặc phải) + chữ Pāli (xử lý bên dưới)
         if (!(rightAlt_ && !ctrl && !(state & SUPER))) return commitNow();

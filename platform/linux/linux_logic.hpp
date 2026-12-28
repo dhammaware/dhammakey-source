@@ -6,10 +6,13 @@
 #pragma once
 // Luật xử lý phím của DhammaKey trên Linux, KHÔNG phụ thuộc IBus (để thử được bằng core/tests-linux).
 // Cùng hành vi với bản macOS/Windows: Ctrl+Shift+Space (hoặc Ctrl+`) chuyển Việt ↔ Anh, Ctrl+Shift+P bật/tắt Pāli,
+// Kiểu Hán (Pinyin, Beta) như bản Windows: gõ pinyin, chọn chữ bằng Cách hoặc 1–9 trong bảng của IBus.
 // Alt phải + chữ ra chữ Pāli, tự tắt ở ô mật khẩu/PIN, thanh địa chỉ, ô email/số, cửa sổ dòng lệnh.
 #include <cstdint>
 #include <string>
+#include <vector>
 #include "dhammakey.h"
+#include "dhammakey_han.h"
 
 namespace dklinux {
 // Mặt nạ trạng thái (giống IBus/X11)
@@ -23,6 +26,9 @@ struct Result {
     std::string preedit;            // chữ đang soạn (rỗng: xoá)
     std::string commit;             // chữ cần chốt vào ô nhập (trước khi phím đi tiếp)
     bool methodChanged = false;     // đổi kiểu gõ (để hiện thông báo/menu)
+    bool candidatesChanged = false; // vẽ lại (hoặc ẩn, khi rỗng) bảng chọn chữ Hán
+    std::vector<std::string> candidates;   // ứng viên của trang hiện tại
+    int page = 0, pages = 0;
 };
 
 class Logic {
@@ -38,9 +44,20 @@ public:
     Result commitNow();                  // chuyển ô, bấm chuột...: chốt chữ đang soạn
     void reset();
     bool composing() const { return composing_; }
+    bool hanAvailable();                 // đã bật thử nghiệm và có bảng dữ liệu
+    Result hanSelect(int index);         // bấm chuột vào ứng viên
+    Result hanFlip(int delta);           // nút lật trang của bảng chọn
     bool guarded() const;                // đang ở ô cần gõ nguyên chữ
 private:
     Result consume(const dk_result& r);
+    bool hanEnsure();                    // nạp bảng khi cần
+    bool hanComposing() const;
+    Result hanState();                   // chữ đang soạn và bảng chọn hiện tại
+    Result hanCommitRaw();
+    Result hanKey(uint32_t keyval, uint32_t state);   // phím khi đang ở kiểu Hán
+    dk_han* han_ = nullptr;
+    std::vector<char> hanData_;          // phải sống lâu hơn han_
+    bool hanOn_ = false, hanBeta_ = false, hanTrad_ = false;
     dk_engine* eng_;
     bool composing_ = false, rightAlt_ = false;
     int lastMethod_ = DK_METHOD_TELEX, purpose_ = FREE;

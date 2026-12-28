@@ -1,5 +1,5 @@
 ### 0.4.1
-- [Win] Chinese typing (Beta): type pinyin to get Chinese characters, Simplified or Traditional, processed on your computer. Off by default; turn it on in the control panel, "Chinese" section, then click the tray icon to switch Vietnamese → Chinese → English.
+- [Win] Chinese typing (Beta) on Windows and Linux: type pinyin to get Chinese characters, Simplified or Traditional, processed on your computer. Off by default; turn it on in the control panel, "Chinese" section, then click the tray icon (Windows) or pick it in the input method menu (Linux).
 - Step-by-step installer on Windows and Linux: Welcome, License, Installing, Done.
 - Text converter ("Convert text…" in the tray menu): paste a passage, pick the source and target among 10 charsets (Unicode, TCVN3, VNI, VPS, VISCII, VIQR, CP 1258, NCR…), click Convert, then copy the result. Pāli letters are kept.
 - A more compact control panel that fits the screen without scrolling, with one section each for General, Vietnamese, Chinese, and Pāli and Sanskrit.
