@@ -125,7 +125,7 @@ static void dk_engine_init(DkEngine* e) {
     const char* names[5] = {"Telex", "VNI", "VIQR", "Pāli (Velthuis)", "Hán (Pinyin) · Beta"};
     for (int i = 0; i < 5; ++i) {
         char key[4]; snprintf(key, sizeof key, "m%d", i + 1);
-        e->items[i] = mk(key, names[i], PROP_TYPE_RADIO, i == 0 ? "Ctrl+Shift+Space: Việt ↔ Anh" : names[i]);
+        e->items[i] = mk(key, names[i], PROP_TYPE_RADIO, i == 0 ? "Ctrl+Shift+Space: đổi kiểu gõ" : names[i]);
         g_object_ref_sink(e->items[i]);
         ibus_prop_list_append(e->props, e->items[i]);
     }

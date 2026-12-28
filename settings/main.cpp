@@ -719,7 +719,8 @@ static QString iconForRow(const QString& title) {
     static const QVector<QPair<QString, QString>> map = {
         {QStringLiteral("Kiểu gõ"), "keyboard"},
         {QStringLiteral("Cách gõ"), "keyboard"},
-        {QStringLiteral("Chuyển Việt ↔ Anh"), "keys"},
+        {QStringLiteral("Đổi kiểu gõ"), "keys"},
+        {QStringLiteral("Bật / tắt nhanh"), "keys"},
         {QStringLiteral("Biểu tượng khay"), "mouse"},
         {QStringLiteral("Bảng gõ Velthuis"), QStringLiteral("glyph:ā")},
         {QStringLiteral("Bỏ dấu kiểu mới"), QStringLiteral("glyph:à")},
@@ -1381,10 +1382,14 @@ private:
                               "khi cần, bấm <b>Win + Space</b> để chọn DhammaKey."));
 #endif
 
-        addRow(body, QStringLiteral("Chuyển Việt ↔ Anh"),
-               plat("Ctrl + ` cũng được", "Control + ` cũng được nếu bàn phím có phím này"),
+        addRow(body, QStringLiteral("Đổi kiểu gõ"),
+               plat("Việt → Pāli → Hoa → Anh", "Việt → Pāli → Anh"),
                keycap(plat("Ctrl + Shift + Space", "⌃ ⇧ Cách")), nullptr,
-               QStringLiteral("Chuyển qua lại giữa gõ tiếng Việt và gõ tiếng Anh. Bấm cùng lúc các phím ghi bên phải."));
+               plat("Mỗi lần bấm sang kiểu kế tiếp. Chưa bật gõ tiếng Hoa thì bỏ qua Hoa. Bấm trái biểu tượng khay cũng xoay theo thứ tự này.",
+                    "Mỗi lần bấm sang kiểu kế tiếp: tiếng Việt, Pāli, tiếng Anh."));
+        addRow(body, QStringLiteral("Bật / tắt nhanh"), QStringLiteral("Kiểu đang gõ ↔ tiếng Anh"),
+               keycap(plat("Ctrl + `", "⌃ `")), nullptr,
+               QStringLiteral("Chuyển sang tiếng Anh, bấm lần nữa thì trở về đúng kiểu vừa gõ."));
         addRow(body, QStringLiteral("Bật / tắt gõ Pāli"), QStringLiteral("Chế độ Pāli Velthuis"),
                keycap(plat("Ctrl + Shift + P", "⌃ ⇧ P")), nullptr,
                QStringLiteral("Vào hoặc ra chế độ Pāli. Bảng gõ ở mục <b>Pāli và Sanskrit</b>."));
@@ -1482,20 +1487,14 @@ private:
         QVBoxLayout* body = makeCard(v);
 #ifdef __linux__
         addToggle(body, QStringLiteral("Gõ tiếng Hoa (Beta)"),
-                  QStringLiteral("Pinyin → chữ Hán. Bật xong, chọn Hán (Pinyin) · Beta ở menu bộ gõ"),
+                  QStringLiteral("Pinyin → chữ Hán. Bật xong, bấm Ctrl + Shift + Space để chuyển sang Hoa"),
                   L"HanBeta", 0, false,
-                  QStringLiteral("Tính năng thử nghiệm, có trên Windows và Linux. Bật rồi chọn <b>Hán (Pinyin) · Beta</b> ở menu bộ gõ trên thanh hệ thống.<br>"
-                                 "Gõ pinyin không dấu thanh (ü gõ là <b>v</b>); bảng chọn chữ hiện ngay dưới chỗ gõ. "
-                                 "<b>Dấu cách</b> hoặc <b>1–9</b>: chọn chữ · <b>Enter</b>: giữ nguyên chữ la-tinh · <b>Esc</b>: bỏ · "
-                                 "<b>PgUp/PgDn</b> hoặc <b>- / =</b>: lật trang · dấu <b>'</b> tách âm tiết (xi'an)."));
+                  QStringLiteral("Tính năng thử nghiệm, có trên Windows và Linux. Bật rồi bấm <b>Ctrl + Shift + Space</b> để chuyển sang Hoa, hoặc chọn <b>Hán (Pinyin) · Beta</b> ở menu bộ gõ."));
 #else
         addToggle(body, QStringLiteral("Gõ tiếng Hoa (Beta)"),
-                  QStringLiteral("Pinyin → chữ Hán. Bật xong, bấm biểu tượng khay: Việt → Hoa → Anh"),
+                  QStringLiteral("Pinyin → chữ Hán. Bật xong, bấm Ctrl + Shift + Space để chuyển sang Hoa"),
                   L"HanBeta", 0, false,
-                  QStringLiteral("Tính năng thử nghiệm, có trên Windows và Linux. Bật rồi bấm trái biểu tượng khay để chuyển Việt → Hoa → Anh, hoặc bấm phải chọn <b>Hán (Pinyin) · Beta</b>.<br>"
-                                 "Gõ pinyin không dấu thanh (ü gõ là <b>v</b>); bảng chọn chữ hiện ngay dưới chỗ gõ. "
-                                 "<b>Dấu cách</b> hoặc <b>1–9</b>: chọn chữ · <b>Enter</b>: giữ nguyên chữ la-tinh · <b>Esc</b>: bỏ · "
-                                 "<b>PgUp/PgDn</b> hoặc <b>- / =</b>: lật trang · dấu <b>'</b> tách âm tiết (xi'an)."));
+                  QStringLiteral("Tính năng thử nghiệm, có trên Windows và Linux. Bật rồi bấm <b>Ctrl + Shift + Space</b> hoặc bấm trái biểu tượng khay để chuyển sang Hoa; bấm phải cũng chọn được <b>Hán (Pinyin) · Beta</b>."));
 #endif
         QComboBox* han = new QComboBox;
         han->addItem(QStringLiteral("Giản thể  汉字"), 0);
@@ -1508,10 +1507,30 @@ private:
                QStringLiteral("<b>Giản thể</b> là chữ đơn giản hoá (汉字, mặc định); <b>Phồn thể</b> là chữ truyền thống (漢字), "
                               "theo chuẩn Phồn thể trung tính. Đổi ở đây có hiệu lực khi bạn quay lại gõ."));
         body = makeCard(v);
-        addRow(body, QStringLiteral("Cách gõ"),
-               QStringLiteral("Gõ pinyin không dấu thanh, chữ ü gõ là v.\n"
-                              "Dấu cách hoặc 1–9: chọn chữ · Enter: giữ chữ la-tinh\n"
-                              "Esc: bỏ · PgUp/PgDn: lật trang · dấu ' tách âm tiết"), nullptr);
+        addRow(body, QStringLiteral("Cách gõ"), QStringLiteral("Gõ pinyin không dấu thanh, chữ Hán hiện ngay dưới chỗ gõ"), nullptr, nullptr,
+               QStringLiteral("Gõ cả từ hoặc từng âm tiết rồi chọn chữ. Chữ <b>ü</b> gõ là <b>v</b>; dấu <b>'</b> tách hai âm tiết dễ lẫn (xi'an)."));
+        auto grid = [body](const QStringList& items) {
+            QWidget* host = new QWidget;
+            QGridLayout* g = new QGridLayout(host);
+            g->setContentsMargins(0, 0, 0, 6);
+            g->setHorizontalSpacing(5);
+            g->setVerticalSpacing(5);
+            for (int i = 0; i < items.size(); ++i) {
+                QLabel* c = new QLabel(items[i]);
+                c->setObjectName("chip");
+                c->setAlignment(Qt::AlignCenter);
+                g->addWidget(c, i / 3, i % 3);
+            }
+            body->addWidget(host);
+        };
+        grid({QStringLiteral("nihao  →  你好"), QStringLiteral("zhongwen  →  中文"), QStringLiteral("xiexie  →  谢谢"),
+              QStringLiteral("xi'an  →  西安"), QStringLiteral("nv  →  女"), QStringLiteral("fofa  →  佛法")});
+        QLabel* keys = new QLabel(QStringLiteral("Trong khi bảng chọn chữ đang mở"));
+        keys->setObjectName("hint");
+        body->addWidget(keys);
+        body->addSpacing(4);
+        grid({QStringLiteral("Dấu cách  →  chữ đầu"), QStringLiteral("1 – 9  →  chọn chữ"), QStringLiteral("- =  →  lật trang"),
+              QStringLiteral("Enter  →  giữ La-tinh"), QStringLiteral("Esc  →  bỏ"), QStringLiteral("'  →  tách âm tiết")});
         v->addStretch(1);
     }
 #endif
@@ -3112,7 +3131,7 @@ private:
                 return;
             }
             const bool sys = !log_->toPlainText().contains(QStringLiteral("Còn một bước cần quyền quản trị"));
-            done_->setText(QStringLiteral("Chuyển Việt ↔ Anh: Ctrl + Shift + Cách\nPāli: Ctrl + Shift + P\n\n")
+            done_->setText(QStringLiteral("Đổi kiểu gõ: Ctrl + Shift + Cách\nBật / tắt nhanh: Ctrl + `\n\n")
                            + (sys ? QStringLiteral("Nếu chưa thấy DhammaKey: Cài đặt → Bàn phím → Nguồn nhập → Thêm → "
                                                    "Tiếng Việt → DhammaKey, rồi đăng xuất và đăng nhập lại.")
                                   : QStringLiteral("Còn một bước cần quyền quản trị: chạy lệnh in ở trang trước "

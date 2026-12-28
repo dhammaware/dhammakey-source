@@ -11,9 +11,12 @@ Quy tắc viết `whatsnew.md` (người dùng yêu cầu 15/11/2026): thay đ�
 
 ## 0.4.1 — đang làm (chưa phát hành)
 
+- Phím tắt (duyệt 28/12/2026): `Ctrl+Shift+Cách` và bấm trái biểu tượng khay xoay vòng Việt → Pāli → Hoa → Anh (`dk_method_next` ở `core/include/dhammakey.h`, dùng chung Windows, Linux, macOS; chưa bật tiếng Hoa thì bỏ qua Hoa). `Ctrl+\`` bật/tắt kiểu đang gõ, nhớ ở `LastOnMethod`.
+- Biểu tượng khay khi gõ tiếng Hoa: phím măng cụt chữ 中 (`key-han-*.ico`) thay chữ H; popup đổi kiểu gõ cũng dùng 中.
+- Mục "Tiếng Hoa" có bảng hướng dẫn gõ (ví dụ và phím trong bảng chọn chữ).
 - Linux: thêm gõ tiếng Hoa (Beta) trong bộ gõ IBus, cùng cách gõ với Windows: bảng chọn chữ của IBus, mục "Hán (Pinyin) · Beta" ở menu bộ gõ, mục "Tiếng Hoa · Beta" ở Bảng điều khiển. Bảng dữ liệu `han.bin` đi kèm trong gói cài.
 - Bảng điều khiển: bấm vào chỗ trống (kể cả đầu cột trái) rồi kéo để di chuyển cửa sổ.
-- Bảng điều khiển theo mẫu duyệt 28/12/2026: cửa sổ 800×592 (trước 960×706), chữ 11pt, không mục nào phải cuộn. Mục bên trái: Chung (khởi động cùng máy, phím tắt, biểu tượng khay; gộp mục "Phím tắt"), Tiếng Việt, Tiếng Hoa · Beta (chỉ Windows), Pāli và Sanskrit, rồi các mục cũ. Gõ tiếng Hoa đã bật thì bấm trái biểu tượng khay xoay vòng Việt → Hoa → Anh.
+- Bảng điều khiển theo mẫu duyệt 28/12/2026: cửa sổ 800×592 (trước 960×706), chữ 11pt, không mục nào phải cuộn. Mục bên trái: Chung (khởi động cùng máy, phím tắt, biểu tượng khay; gộp mục "Phím tắt"), Tiếng Việt, Tiếng Hoa · Beta, Pāli và Sanskrit, rồi các mục cũ.
 - Menu khay (Windows): kiểu gõ xếp theo nhóm có tiêu đề (Tiếng Việt, Tiếng Hoa, Pāli), bỏ chân menu có logo DhammaKey (xoá `res/menu-logo.png`). Menu trên macOS thêm cùng tiêu đề nhóm.
 - Giao diện thêm ngôn ngữ thứ ba: Hoa giản thể (`UiLang` = 2) cho Bảng điều khiển, menu khay, menu macOS và thông báo; bảng dịch `settings/i18n_zh.h` khoá theo câu tiếng Anh. Nhật ký "Có gì mới" có bản Hoa (`settings/whatsnew.zh.md`); bộ cài chưa có tiếng Hoa.
 - Sửa lỗi Windows: chọn "Hán (Pinyin) · Beta" ở menu bấm phải không đổi được kiểu gõ.

@@ -32,6 +32,8 @@ IDR_HAN_DATA RCDATA "han.bin"
 245 ICON "res/tray/key-off-dark.ico"
 246 ICON "res/tray/key-conflict-light.ico"
 247 ICON "res/tray/key-conflict-dark.ico"
+248 ICON "res/tray/key-han-light.ico"
+249 ICON "res/tray/key-han-dark.ico"
 
 // Thông tin tệp (chuột phải -> Properties -> Details), theo bảng trong doc "Ký số và thông tin tệp" (duyệt 15/11/2026).
 // Số phiên bản lấy từ CMakeLists.txt gốc (DK_VER_*, DK_VERSION) — không còn sửa tay ở đây.

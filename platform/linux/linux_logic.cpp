@@ -147,6 +147,7 @@ void Logic::loadSettings() {
     dk_set_option(eng_, DK_OPT_PALI_M_DOT_ABOVE, g("PaliMDotAbove", 0));
     lastMethod_ = g("LastVietMethod", DK_METHOD_TELEX);
     if (!isViet(lastMethod_)) lastMethod_ = DK_METHOD_TELEX;
+    lastOn_ = g("LastOnMethod", lastMethod_);
     hanBeta_ = g("HanBeta", 0) != 0;
     hanTrad_ = g("HanTraditional", 0) != 0;
     // Kiểu Hán (5): lõi Việt không nhận số này nên giữ kiểu Việt cuối; việc gõ Hán do mô-đun Hán lo.
@@ -194,6 +195,7 @@ Result Logic::setMethod(int m) {
     hanOn_ = m == DK_METHOD_HAN_PINYIN;
     dk_set_option(eng_, DK_OPT_METHOD, hanOn_ ? lastMethod_ : m);
     if (isViet(m)) lastMethod_ = m;
+    if (m == DK_METHOD_OFF && old != DK_METHOD_OFF) { lastOn_ = old; dkstore::set("LastOnMethod", old); }
     dkstore::set("Method", m); dkstore::set("LastVietMethod", lastMethod_);
     o.methodChanged = m != old;
     return o;
@@ -207,10 +209,14 @@ Result Logic::key(uint32_t keyval, uint32_t keycode, uint32_t state) {
     if (state & RELEASE) return none;
     const bool ctrl = state & CONTROL, shift = state & SHIFT, caps = state & LOCK;
 
-    // Chuyển kiểu gõ: Ctrl+Shift+Cách hoặc Ctrl+` (Việt ↔ Anh); Ctrl+Shift+P (Pāli)
+    // Đổi kiểu gõ: Ctrl+Shift+Cách xoay vòng; Ctrl+` bật/tắt kiểu đang gõ; Ctrl+Shift+P (Pāli)
     if (ctrl && !(state & (ALT | SUPER))) {
         bool sp = shift && keyval == 0x20, grave = !shift && (keyval == '`' || keyval == '~' || keycode == 41);
-        if (sp || grave) { Result r = setMethod(method() == DK_METHOD_OFF ? lastMethod_ : DK_METHOD_OFF); r.handled = true; return r; }
+        if (sp) { Result r = setMethod(dk_method_next(method(), lastMethod_, hanAvailable() ? 1 : 0)); r.handled = true; return r; }
+        if (grave) {
+            int back = lastOn_ == DK_METHOD_OFF || (lastOn_ == DK_METHOD_HAN_PINYIN && !hanAvailable()) ? lastMethod_ : lastOn_;
+            Result r = setMethod(method() == DK_METHOD_OFF ? back : DK_METHOD_OFF); r.handled = true; return r;
+        }
         if (shift && (keyval == 'P' || keyval == 'p' || keycode == 25)) {
             Result r = setMethod(method() == DK_METHOD_PALI_VELTHUIS ? lastMethod_ : DK_METHOD_PALI_VELTHUIS); r.handled = true; return r;
         }

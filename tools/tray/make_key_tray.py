@@ -4,7 +4,7 @@
 # Copyright (C) 2026 Ujudhammo. See LICENSE.
 #
 # Biểu tượng khay DhammaKey (đã duyệt 02/12/2026): khung phím ṃ, thay chữ m bằng chữ bản địa của bộ gõ
-# đang dùng — Vi (tiếng Việt), Pā (Pāli), EN (tắt / ô mật khẩu), Vi nền đỏ (xung đột) — chấm xanh dưới chữ.
+# đang dùng — Vi (tiếng Việt), Pā (Pāli), 中 (tiếng Hoa), EN (tắt / ô mật khẩu), Vi nền đỏ (xung đột) — chấm xanh dưới chữ.
 # Bánh xe Pháp cam để dành cho Hub DhammaWare. Cũng dựng lại dhammakey-indicator.ico (phím ṃ) cho hồ sơ bộ gõ.
 # Mỗi cỡ vẽ riêng (vẽ lớn gấp 8 rồi thu về đúng cỡ đó), không thu nhỏ từ một ảnh lớn.
 # Chạy: python3 tools/tray/make_key_tray.py <thư mục platform/windows/res>   (cần Pillow, phông Inter Bold)
@@ -13,6 +13,7 @@ import io, os, struct, sys
 from PIL import Image, ImageDraw, ImageFont
 
 FONT = os.environ.get('DK_INTER_BOLD', '/usr/share/fonts/opentype/inter/Inter-Bold.otf')
+CJK = os.environ.get('DK_CJK_BOLD', '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc')
 SIZES = [16, 20, 24, 32, 40, 48, 64, 256]
 MANGCUT, SUONG, COM, XANH = '#4B1E3F', '#D9C3D2', '#F8F4EE', '#8CB25A'
 STATES = [  # tên, chữ, nền, chấm
@@ -20,6 +21,7 @@ STATES = [  # tên, chữ, nền, chấm
     ('pali', 'Pā', MANGCUT, XANH),
     ('off', 'EN', '#6E6E6E', '#BDBDBD'),
     ('conflict', 'Vi', '#B3261E', COM),
+    ('han', '中', MANGCUT, XANH),   # tiếng Hoa (duyệt 28/12/2026)
 ]
 SS = 8
 
@@ -50,10 +52,14 @@ def key_image(size, glyph, bg, dot, outline=None):
     else:
         fs = int(S * (0.50 if len(glyph) > 1 else 0.62))
         f = ImageFont.truetype(FONT, fs)
+        if glyph == '中':   # Inter không có chữ Hán
+            f = ImageFont.truetype(CJK, int(S * 0.60), index=2)
         bb = d.textbbox((0, 0), glyph, font=f)
         tw, th = bb[2] - bb[0], bb[3] - bb[1]
         # chữ hơi cao hơn giữa để chừa chỗ cho chấm
         top = S * 0.44 - th / 2
+        if glyph == '中':
+            top = S * 0.42 - th / 2
         if glyph == 'Pā':   # dấu ngang của ā làm khối chữ cao hơn; canh theo thân chữ
             top = S * 0.46 - th / 2
         d.text((S / 2 - tw / 2 - bb[0], top - bb[1]), glyph, font=f, fill=COM)

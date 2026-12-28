@@ -49,6 +49,15 @@ static inline int dk_method_is_viet(int m) {
     return m == DK_METHOD_TELEX || m == DK_METHOD_VNI || m == DK_METHOD_VIQR;
 }
 
+/* Đổi kiểu gõ bằng Ctrl+Shift+Cách (và bấm trái biểu tượng khay): Việt → Pāli → Hoa → Anh → Việt.
+ * han != 0 khi gõ tiếng Hoa đang bật được; chưa bật thì bỏ qua Hoa. Ctrl+` riêng: bật/tắt nhanh kiểu đang gõ. */
+static inline int dk_method_next(int current, int lastViet, int han) {
+    if (dk_method_is_viet(current)) return DK_METHOD_PALI_VELTHUIS;
+    if (current == DK_METHOD_PALI_VELTHUIS) return han ? DK_METHOD_HAN_PINYIN : DK_METHOD_OFF;
+    if (current == DK_METHOD_HAN_PINYIN) return DK_METHOD_OFF;
+    return lastViet;
+}
+
 /* Tuỳ chọn */
 enum {
     DK_OPT_METHOD = 1,          /* một trong DK_METHOD_* */

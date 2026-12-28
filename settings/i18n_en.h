@@ -12,6 +12,33 @@
 
 static QString dkEnglish(const QString& vi) {
     static const QHash<QString, QString> kTable = {
+        {QStringLiteral(R"DK(Đổi kiểu gõ)DK"), QStringLiteral(R"DK(Switch typing mode)DK")},
+        {QStringLiteral(R"DK(Bật / tắt nhanh)DK"), QStringLiteral(R"DK(Quick on / off)DK")},
+        {QStringLiteral(R"DK(Kiểu đang gõ ↔ tiếng Anh)DK"), QStringLiteral(R"DK(Current mode ↔ English)DK")},
+        {QStringLiteral(R"DK(Việt → Pāli → Hoa → Anh)DK"), QStringLiteral(R"DK(Vietnamese → Pāli → Chinese → English)DK")},
+        {QStringLiteral(R"DK(Việt → Pāli → Anh)DK"), QStringLiteral(R"DK(Vietnamese → Pāli → English)DK")},
+        {QStringLiteral(R"DK(Mỗi lần bấm sang kiểu kế tiếp. Chưa bật gõ tiếng Hoa thì bỏ qua Hoa. Bấm trái biểu tượng khay cũng xoay theo thứ tự này.)DK"), QStringLiteral(R"DK(Each press moves to the next mode. Chinese is skipped until you turn it on. Left-clicking the tray icon follows the same order.)DK")},
+        {QStringLiteral(R"DK(Mỗi lần bấm sang kiểu kế tiếp: tiếng Việt, Pāli, tiếng Anh.)DK"), QStringLiteral(R"DK(Each press moves to the next mode: Vietnamese, Pāli, English.)DK")},
+        {QStringLiteral(R"DK(Chuyển sang tiếng Anh, bấm lần nữa thì trở về đúng kiểu vừa gõ.)DK"), QStringLiteral(R"DK(Switches to English; press again to return to the mode you were using.)DK")},
+        {QStringLiteral(R"DK(Pinyin → chữ Hán. Bật xong, bấm Ctrl + Shift + Space để chuyển sang Hoa)DK"), QStringLiteral(R"DK(Pinyin → Chinese characters. After turning it on, press Ctrl + Shift + Space to switch to Chinese)DK")},
+        {QStringLiteral(R"DK(Tính năng thử nghiệm, có trên Windows và Linux. Bật rồi bấm <b>Ctrl + Shift + Space</b> để chuyển sang Hoa, hoặc chọn <b>Hán (Pinyin) · Beta</b> ở menu bộ gõ.)DK"), QStringLiteral(R"DK(Experimental, on Windows and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> to switch to Chinese, or choose <b>Chinese (Pinyin) · Beta</b> in the input method menu.)DK")},
+        {QStringLiteral(R"DK(Tính năng thử nghiệm, có trên Windows và Linux. Bật rồi bấm <b>Ctrl + Shift + Space</b> hoặc bấm trái biểu tượng khay để chuyển sang Hoa; bấm phải cũng chọn được <b>Hán (Pinyin) · Beta</b>.)DK"), QStringLiteral(R"DK(Experimental, on Windows and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> or left-click the tray icon to switch to Chinese; you can also right-click and choose <b>Chinese (Pinyin) · Beta</b>.)DK")},
+        {QStringLiteral(R"DK(Gõ pinyin không dấu thanh, chữ Hán hiện ngay dưới chỗ gõ)DK"), QStringLiteral(R"DK(Type pinyin without tone marks; the characters appear right below the text)DK")},
+        {QStringLiteral(R"DK(Gõ cả từ hoặc từng âm tiết rồi chọn chữ. Chữ <b>ü</b> gõ là <b>v</b>; dấu <b>'</b> tách hai âm tiết dễ lẫn (xi'an).)DK"), QStringLiteral(R"DK(Type a whole word or one syllable, then pick the characters. Type <b>v</b> for <b>ü</b>; <b>'</b> separates two syllables that could run together (xi'an).)DK")},
+        {QStringLiteral(R"DK(Trong khi bảng chọn chữ đang mở)DK"), QStringLiteral(R"DK(While the candidate list is open)DK")},
+        {QStringLiteral(R"DK(Dấu cách  →  chữ đầu)DK"), QStringLiteral(R"DK(Space  →  first one)DK")},
+        {QStringLiteral(R"DK(1 – 9  →  chọn chữ)DK"), QStringLiteral(R"DK(1 – 9  →  pick)DK")},
+        {QStringLiteral(R"DK(- =  →  lật trang)DK"), QStringLiteral(R"DK(- =  →  turn page)DK")},
+        {QStringLiteral(R"DK(Enter  →  giữ La-tinh)DK"), QStringLiteral(R"DK(Enter  →  keep Latin)DK")},
+        {QStringLiteral(R"DK(Esc  →  bỏ)DK"), QStringLiteral(R"DK(Esc  →  cancel)DK")},
+        {QStringLiteral(R"DK('  →  tách âm tiết)DK"), QStringLiteral(R"DK('  →  split syllables)DK")},
+        {QStringLiteral(R"DK(Đổi kiểu gõ: Ctrl + Shift + Cách
+Bật / tắt nhanh: Ctrl + `
+
+)DK"), QStringLiteral(R"DK(Switch typing mode: Ctrl + Shift + Space
+Quick on / off: Ctrl + `
+
+)DK")},
         {QStringLiteral(R"DK(Chung)DK"), QStringLiteral(R"DK(General)DK")},
         {QStringLiteral(R"DK(Tiếng Việt)DK"), QStringLiteral(R"DK(Vietnamese)DK")},
         {QStringLiteral(R"DK(Tiếng Hoa (Beta))DK"), QStringLiteral(R"DK(Chinese (Beta))DK")},

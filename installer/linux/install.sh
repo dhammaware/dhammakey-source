@@ -89,6 +89,6 @@ if [ "$UPDATE" = 0 ]; then
   say ""
   say "Xong. DhammaKey $VER đã cài."
   say "Nếu chưa thấy DhammaKey: Cài đặt → Bàn phím → Nguồn nhập → Thêm → Tiếng Việt → DhammaKey (hoặc chạy ibus-setup)."
-  say "Chuyển Việt ↔ Anh: Ctrl+Shift+Cách.  Pāli: Ctrl+Shift+P.  Bảng điều khiển: dhammakey-settings"
+  say "Đổi kiểu gõ: Ctrl+Shift+Cách.  Pāli: Ctrl+Shift+P.  Bảng điều khiển: dhammakey-settings"
   say "Nếu ứng dụng nào không nhận bộ gõ, đặt GTK_IM_MODULE=ibus QT_IM_MODULE=ibus XMODIFIERS=@im=ibus rồi đăng nhập lại."
 fi
