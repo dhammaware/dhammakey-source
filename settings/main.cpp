@@ -115,6 +115,7 @@ static inline void dkHighDpi(bool pixmaps = true) {
 #include <QVBoxLayout>
 #include <QVector>
 #include <QWidget>
+#include <QWindow>
 #include <thread>
 
 #include "dhammakey.h"
@@ -1144,6 +1145,7 @@ public:
         nav_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         nav_->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         sv->addWidget(nav_, 1);
+        nav_->viewport()->installEventFilter(this);
         // Chân cột trái: logo mẹ DhammaWare (bánh xe Pháp rút gọn) + phiên bản
         QFrame* footSep = new QFrame;
         footSep->setObjectName("sep");
@@ -2096,6 +2098,22 @@ private slots:
     }
 
 protected:
+    // Bấm vào chỗ trống rồi kéo để di chuyển Bảng điều khiển. Nút, công tắc, ô chọn tự nhận cú bấm nên không tới đây.
+    void mousePressEvent(QMouseEvent* e) override {
+        if (e->button() == Qt::LeftButton) startDrag();
+        QWidget::mousePressEvent(e);
+    }
+    bool eventFilter(QObject* o, QEvent* e) override {
+        // Cột trái là QListWidget, tự nuốt cú bấm: chỉ kéo khi bấm vào chỗ không có mục
+        if (nav_ && o == nav_->viewport() && e->type() == QEvent::MouseButtonPress) {
+            QMouseEvent* m = static_cast<QMouseEvent*>(e);
+            if (m->button() == Qt::LeftButton && !nav_->itemAt(m->pos())) { startDrag(); return true; }
+        }
+        return QWidget::eventFilter(o, e);
+    }
+    void startDrag() {
+        if (windowHandle()) windowHandle()->startSystemMove();
+    }
 #ifdef _WIN32
     // Bỏ thanh tiêu đề của Windows nhưng giữ khung: Qt coi là cửa sổ không viền (FramelessWindowHint),
     // rồi trả lại các kiểu WS_THICKFRAME/WS_CAPTION để vẫn kéo giãn, Snap, thu nhỏ/phóng to có hiệu ứng.
