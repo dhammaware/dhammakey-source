@@ -96,8 +96,8 @@ Layout Measure(HDC dc, int dpi) {
     L.preedY = L.padY;
     L.candY = L.padY + hS + MulDiv(4, dpi, 96);
     bool anyCand = !t_view.cands.empty();
-    L.w = std::max(wPre, wCand) + 2 * L.padX;
-    L.w = std::max(L.w, MulDiv(120, dpi, 96));
+    L.w = (std::max)(wPre, wCand) + 2 * L.padX;
+    L.w = (std::max)(L.w, MulDiv(120, dpi, 96));
     L.h = L.candY + (anyCand ? hT : 0) + L.padY;
     if (!anyCand) L.h = L.preedY + hS + L.padY;
     return L;
