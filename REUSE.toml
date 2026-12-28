@@ -30,3 +30,10 @@ SPDX-FileCopyrightText = "2022 The Noto Project Authors (https://github.com/noto
 SPDX-License-Identifier = "OFL-1.1"
 
 # Thư mục LICENSES/ và tệp LICENSE: chuẩn REUSE tự bỏ qua (là văn bản giấy phép).
+
+# Bảng thử tự viết cho kiểm thử mô-đun Hán (không lấy từ nguồn ngoài)
+[[annotations]]
+path = ["tools/han/fixture/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Ujudhammo"
+SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"

@@ -1,0 +1,21 @@
+# Bảng thử rất nhỏ cho kiểm thử (tự viết, không lấy từ nguồn ngoài)
+---
+name: fixture
+...
+中	zhong	900
+钟	zhong	300
+种	zhong	500
+文	wen	800
+闻	wen	200
+中文	zhong wen	700
+中国	zhong guo	600
+国	guo	900
+西安	xi an	300
+先	xian	400
+发	fa	900
+发现	fa xian	500
+头发	tou fa	300
+女	nv	700
+你	ni	999
+好	hao	999
+你好	ni hao	999

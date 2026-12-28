@@ -36,6 +36,11 @@ target_include_directories(dkcore_shared PUBLIC core/include)
 set_target_properties(dkcore_shared PROPERTIES OUTPUT_NAME "DhammaKeyCore")
 target_compile_definitions(dkcore_shared PRIVATE DK_BUILD_SHARED)   # Windows: xuất các hàm dk_* ra DLL
 
+# ---- Mô-đun Hán (Pinyin → chữ Hán Giản/Phồn): thư viện riêng, KHÔNG nằm trong lõi Việt/Pāli (không đổi ABI) ----
+add_library(dkhan STATIC core/src/han/han.cpp)
+target_include_directories(dkhan PUBLIC core/include)
+set_target_properties(dkhan PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 # ---- Cập nhật vá: kiểm chữ ký Ed25519, đọc bản kê, dựng thư mục phiên bản (doc "DhammaKey — Cập nhật vá 1.0") ----
 add_library(dkpatch STATIC core/patch/dk_patch.cpp core/patch/monocypher.c core/patch/monocypher-ed25519.c)
 target_include_directories(dkpatch PUBLIC core/patch)
@@ -54,6 +59,21 @@ enable_testing()
 add_executable(dk_tests core/tests/test_main.cpp)
 target_link_libraries(dk_tests PRIVATE dkcore)
 add_test(NAME core COMMAND dk_tests)
+# Mô-đun Hán: dựng bảng thử bằng công cụ rồi chạy kiểm thử; thêm kiểm chặn mã mạng/ghi tệp trong core/src/han
+find_package(Python3 QUIET COMPONENTS Interpreter)
+add_executable(han_test core/tests/han/han_test.cpp)
+target_link_libraries(han_test PRIVATE dkhan)
+add_test(NAME han_sources COMMAND ${CMAKE_COMMAND} -DHAN_DIR=${CMAKE_SOURCE_DIR}/core/src/han -P ${CMAKE_SOURCE_DIR}/core/tests/han/check_han_sources.cmake)
+if(Python3_FOUND)
+  add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/han_fixture.bin
+    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/han/build_han_data.py
+            --rime ${CMAKE_SOURCE_DIR}/tools/han/fixture/fixture.dict.yaml
+            --opencc ${CMAKE_SOURCE_DIR}/tools/han/fixture --out ${CMAKE_BINARY_DIR}/han_fixture.bin
+    DEPENDS tools/han/build_han_data.py tools/han/fixture/fixture.dict.yaml tools/han/fixture/STCharacters.txt tools/han/fixture/STPhrases.txt)
+  add_custom_target(han_fixture ALL DEPENDS ${CMAKE_BINARY_DIR}/han_fixture.bin)
+  add_dependencies(han_test han_fixture)
+  add_test(NAME han COMMAND han_test ${CMAKE_BINARY_DIR}/han_fixture.bin)
+endif()
 # Thử cập nhật vá trọn vòng (cần python3 + cryptography): tools/release/test_patch.sh
 find_package(Python3 QUIET COMPONENTS Interpreter)
 if(Python3_FOUND AND NOT WIN32)
