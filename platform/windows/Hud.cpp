@@ -152,9 +152,10 @@ bool Render(int method, int w, int h, REAL s) {
         g.DrawPath(&border, &box);
 
         const bool en = ReadDword(DK_REG_KEY, L"UiLang", 0) == 1;
-        const wchar_t* letter = method == DK_METHOD_OFF ? L"E" : method == DK_METHOD_PALI_VELTHUIS ? L"P" : L"V";
+        const wchar_t* letter = method == DK_METHOD_OFF ? L"E" : method == DK_METHOD_PALI_VELTHUIS ? L"P" : method == DK_METHOD_HAN_PINYIN ? L"H" : L"V";
         const wchar_t* name = method == DK_METHOD_OFF ? (en ? L"Off – type English" : L"Tắt – gõ tiếng Anh")
                             : method == DK_METHOD_PALI_VELTHUIS ? L"Pāli (Velthuis)"
+                            : method == DK_METHOD_HAN_PINYIN ? (en ? L"Chinese (Pinyin) · Beta" : L"Hán (Pinyin) · Beta")
                             : method == DK_METHOD_VNI ? L"VNI" : method == DK_METHOD_VIQR ? L"VIQR" : L"Telex";
         FontFamily fam(L"Segoe UI");
         Font big(&fam, 36 * s, FontStyleBold, UnitPixel);

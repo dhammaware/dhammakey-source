@@ -49,6 +49,18 @@ converted to outlines (no font file is installed):
 Full text of the SIL Open Font License 1.1: licenses\OFL-1.1.txt
 
 ----------------------------------------------------------------------------
+4. Pinyin and Simplified-to-Traditional tables (Chinese input mode, Beta)
+----------------------------------------------------------------------------
+Embedded in DhammaKey.dll as read-only data, built from the files in data/han/:
+- pinyin_simp.dict.yaml from "rime-pinyin-simp" (https://github.com/rime/rime-pinyin-simp),
+  derived from the Android Open Source Project PinyinIME dictionary. Apache License 2.0.
+- STCharacters.txt and STPhrases.txt from Open Chinese Convert (OpenCC,
+  https://github.com/BYVoid/OpenCC), Copyright (c) the OpenCC contributors. Apache License 2.0.
+The files are included unmodified; DhammaKey only reads them when building. The Chinese mode does not
+learn from, store, or send anything you type.
+Full text of the Apache License 2.0: licenses\Apache-2.0.txt
+
+----------------------------------------------------------------------------
 https://dhammaware.org
 
 ----------------------------------------------------------------------------

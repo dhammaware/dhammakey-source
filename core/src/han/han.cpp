@@ -35,7 +35,7 @@ struct Cur {   // con trỏ đọc có kiểm biên
 
 struct Word { const uint8_t* key; uint8_t nKey; const uint8_t* text; uint8_t len; uint8_t weight; };
 struct Pair { const uint8_t* src; uint8_t sl; const uint8_t* dst; uint8_t dl; };
-struct Cand { const uint8_t* text; uint8_t len; int syl; uint8_t weight; };
+struct Cand { std::string text; int syl; uint8_t weight; };   // text: chữ đã đổi Giản/Phồn (nếu bật)
 
 inline uint32_t keyAt(const Word& w, int i) { return w.key[i * 2] | w.key[i * 2 + 1] << 8; }
 
@@ -64,7 +64,6 @@ struct dk_han {
     std::vector<Cand> cands;
     int page = 0;
     std::string preedit, out, convBuf;
-    std::vector<std::string> candText;   // chữ ứng viên đã đổi Giản/Phồn (cho trang hiện tại)
 
     int findSyl(const char* s, size_t n) const {
         int lo = 0, hi = (int)syl.size() - 1;
@@ -128,13 +127,14 @@ struct dk_han {
             std::vector<Cand> got;
             for (size_t i = lo; i < words.size() && cmpPrefix(words[i], sylIds.data(), j) == 0; ++i) {
                 bool exact = words[i].nKey == j;
-                if (exact == exactOnly) got.push_back({words[i].text, words[i].len, j, words[i].weight});
+                if (exact == exactOnly)
+                    got.push_back({convert(std::string((const char*)words[i].text, words[i].len)), j, words[i].weight});
             }
             std::stable_sort(got.begin(), got.end(), [](const Cand& a, const Cand& b) { return a.weight > b.weight; });
             for (auto& c : got) {
                 if (cands.size() >= kMaxCandidates) return;
-                bool dup = false;
-                for (auto& e : cands) if (e.len == c.len && !memcmp(e.text, c.text, c.len)) { dup = true; break; }
+                bool dup = false;   // so sau khi đổi Phồn: hai chữ Giản khác nhau có thể cùng một chữ Phồn
+                for (auto& e : cands) if (e.text == c.text) { dup = true; break; }
                 if (!dup) cands.push_back(c);
             }
         };
@@ -142,17 +142,9 @@ struct dk_han {
             addRange(j, true);
             if (j == k) addRange(j, false);   // từ dài hơn bắt đầu bằng đúng các âm tiết đã gõ (gợi ý)
         }
-        refreshPage();
     }
 
-    void refreshPage() {
-        candText.clear();
-        for (int i = 0; i < pageSize; ++i) {
-            size_t idx = (size_t)page * pageSize + i;
-            if (idx >= cands.size()) break;
-            candText.push_back(convert(std::string((const char*)cands[idx].text, cands[idx].len)));
-        }
-    }
+    int pageCount() const { return (int)std::min<size_t>(cands.size() - (size_t)page * pageSize, (size_t)pageSize); }
 
     static const Pair* find(const std::vector<Pair>& t, const uint8_t* s, size_t n) {
         size_t lo = 0, hi = t.size();
@@ -193,7 +185,7 @@ struct dk_han {
 
     void reparse() {
         segment(); buildPreedit();
-        if (sylIds.empty()) { cands.clear(); candText.clear(); page = 0; } else lookup();
+        if (sylIds.empty()) { cands.clear(); page = 0; } else lookup();
     }
 };
 
@@ -241,8 +233,8 @@ void dk_han_close(dk_han* h) { delete h; }
 
 int dk_han_set_option(dk_han* h, int option, int value) {
     if (!h) return 0;
-    if (option == DK_HAN_OPT_TRADITIONAL) { h->traditional = value != 0; h->refreshPage(); return 1; }
-    if (option == DK_HAN_OPT_PAGE_SIZE) { if (value < 1 || value > 9) return 0; h->pageSize = value; h->page = 0; h->refreshPage(); return 1; }
+    if (option == DK_HAN_OPT_TRADITIONAL) { h->traditional = value != 0; if (!h->sylIds.empty()) h->lookup(); return 1; }   // tra lại để loại chữ trùng sau khi đổi
+    if (option == DK_HAN_OPT_PAGE_SIZE) { if (value < 1 || value > 9) return 0; h->pageSize = value; h->page = 0; return 1; }
     return 0;
 }
 
@@ -268,9 +260,9 @@ int dk_han_key(dk_han* h, uint32_t ch, dk_han_result* out) {
 int dk_han_select(dk_han* h, int index, dk_han_result* out) {
     h->out.clear();
     if (out) { out->consumed = 0; out->commit = ""; }
-    if (index < 0 || index >= (int)h->candText.size()) return 0;
+    if (index < 0 || index >= h->pageCount()) return 0;
     const Cand& c = h->cands[(size_t)h->page * h->pageSize + index];
-    h->out = h->candText[index];
+    h->out = c.text;
     int j = std::min<int>(c.syl, (int)h->sylLen.size());
     size_t cut = j > 0 ? (size_t)h->sylLen[j - 1] : 0;
     h->letters.erase(0, cut);
@@ -293,14 +285,16 @@ int dk_han_commit_raw(dk_han* h, dk_han_result* out) {
 void dk_han_reset(dk_han* h) { h->letters.clear(); h->out.clear(); h->reparse(); }
 
 const char* dk_han_preedit(const dk_han* h) { return h->preedit.c_str(); }
-int dk_han_candidate_count(const dk_han* h) { return (int)h->candText.size(); }
-const char* dk_han_candidate(const dk_han* h, int i) { return i >= 0 && i < (int)h->candText.size() ? h->candText[i].c_str() : ""; }
+int dk_han_candidate_count(const dk_han* h) { return h->cands.empty() ? 0 : h->pageCount(); }
+const char* dk_han_candidate(const dk_han* h, int i) {
+    return i >= 0 && i < dk_han_candidate_count(h) ? h->cands[(size_t)h->page * h->pageSize + i].text.c_str() : "";
+}
 int dk_han_page(const dk_han* h) { return h->page; }
 int dk_han_page_total(const dk_han* h) { return h->cands.empty() ? 0 : ((int)h->cands.size() + h->pageSize - 1) / h->pageSize; }
 int dk_han_flip(dk_han* h, int delta) {
     int total = dk_han_page_total(h), np = h->page + (delta > 0 ? 1 : -1);
     if (total == 0 || np < 0 || np >= total) return 0;
-    h->page = np; h->refreshPage(); return 1;
+    h->page = np; return 1;
 }
 const char* dk_han_convert(dk_han* h, const char* s) { h->convBuf = h->convert(s ? s : ""); return h->convBuf.c_str(); }
 

@@ -9,6 +9,7 @@
 #include "Conflict.h"
 #include "Guard.h"
 #include "Hud.h"
+#include "HanWindow.h"
 #include <dhammakey_pali_keys.h>
 #include <inputscope.h>
 #include <memory>
@@ -161,6 +162,7 @@ TextService::TextService() {
 }
 
 TextService::~TextService() {
+    if (han_) dk_han_close(han_);
     dk_engine_free(eng_);
     DllRelease();
 }
@@ -230,6 +232,8 @@ STDMETHODIMP TextService::ActivateEx(ITfThreadMgr* tm, TfClientId cid, DWORD) {
 
 STDMETHODIMP TextService::Deactivate() {
     hud::Destroy();
+    hanwin::Destroy();
+    if (han_) dk_han_reset(han_);
     if (lb_) {
         ITfLangBarItemMgr* lbm = nullptr;
         if (tm_ && SUCCEEDED(tm_->QueryInterface(IID_ITfLangBarItemMgr, (void**)&lbm))) {
@@ -278,7 +282,15 @@ STDMETHODIMP TextService::Deactivate() {
 void TextService::LoadSettings() {
     HKEY k;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, DK_REG_KEY, 0, KEY_READ, &k) != ERROR_SUCCESS) return;
-    dk_set_option(eng_, DK_OPT_METHOD, (int)RegGet(k, L"Method", DK_METHOD_TELEX));
+    int method = (int)RegGet(k, L"Method", DK_METHOD_TELEX);
+    lastMethod_ = (int)RegGet(k, L"LastVietMethod", DK_METHOD_TELEX);
+    hanBeta_ = RegGet(k, L"HanBeta", 0) != 0;
+    hanTrad_ = RegGet(k, L"HanTraditional", 0) != 0;
+    // Kiểu Hán (5): lõi Việt không nhận số này, nên engine giữ kiểu Việt cuối cùng (để phím Alt Pāli vẫn dùng được)
+    // còn việc gõ Hán do mô-đun Hán lo. Chưa bật cờ thử nghiệm hoặc thiếu bảng dữ liệu thì coi như kiểu Việt.
+    hanOn_ = method == DK_METHOD_HAN_PINYIN && hanBeta_ && HanEnsure();
+    if (han_) dk_han_set_option(han_, DK_HAN_OPT_TRADITIONAL, hanTrad_ ? 1 : 0);
+    dk_set_option(eng_, DK_OPT_METHOD, method == DK_METHOD_HAN_PINYIN ? (dk_method_is_viet(lastMethod_) ? lastMethod_ : DK_METHOD_TELEX) : method);
     dk_set_option(eng_, DK_OPT_TONE_NEW_STYLE, (int)RegGet(k, L"ToneNewStyle", 0));
     dk_set_option(eng_, DK_OPT_SPELL_CHECK, (int)RegGet(k, L"SpellCheck", 1));
     dk_set_option(eng_, DK_OPT_W_TO_U, (int)RegGet(k, L"WToU", 1));
@@ -287,7 +299,6 @@ void TextService::LoadSettings() {
                   (int)RegGet(k, L"Charset", RegGet(k, L"OutputCombining", 0) ? DK_CHARSET_UNICODE_COMBINING
                                                                              : DK_CHARSET_UNICODE));
     dk_set_option(eng_, DK_OPT_PALI_M_DOT_ABOVE, (int)RegGet(k, L"PaliMDotAbove", 0));
-    lastMethod_ = (int)RegGet(k, L"LastVietMethod", DK_METHOD_TELEX);
     // Tự tắt gõ dấu (0.3.23), mặc định bật cả bốn
     guardPassword_ = RegGet(k, L"PasswordGuard", 1) != 0;
     guardUrl_ = RegGet(k, L"UrlGuard", 1) != 0;
@@ -299,7 +310,7 @@ void TextService::LoadSettings() {
 void TextService::SaveMethod() {
     HKEY k;
     if (RegCreateKeyExW(HKEY_CURRENT_USER, DK_REG_KEY, 0, nullptr, 0, KEY_WRITE, nullptr, &k, nullptr) != ERROR_SUCCESS) return;
-    DWORD m = (DWORD)dk_get_option(eng_, DK_OPT_METHOD), last = (DWORD)lastMethod_;
+    DWORD m = (DWORD)Method(), last = (DWORD)lastMethod_;
     RegSetValueExW(k, L"Method", 0, REG_DWORD, (const BYTE*)&m, sizeof(m));
     RegSetValueExW(k, L"LastVietMethod", 0, REG_DWORD, (const BYTE*)&last, sizeof(last));
     RegCloseKey(k);
@@ -338,6 +349,7 @@ STDMETHODIMP TextService::OnTestKeyDown(ITfContext* ctx, WPARAM wp, LPARAM lp, B
     if (IsModifierVk(wp)) return S_OK;
     if (comp_) { *eaten = TRUE; return S_OK; } // đang soạn: mọi phím đều qua OnKeyDown để chốt đúng lúc
     if (dk_get_option(eng_, DK_OPT_METHOD) == DK_METHOD_OFF) return S_OK;
+    if (hanOn_) return HanTestKey(ctx, wp, lp, eaten);
     uint32_t ch, fl;
     bool ok = TranslateKey(wp, lp, ch, fl);
     if (GetKeyState(VK_RMENU) & 0x8000)
@@ -364,6 +376,7 @@ STDMETHODIMP TextService::OnTestKeyDown(ITfContext* ctx, WPARAM wp, LPARAM lp, B
 STDMETHODIMP TextService::OnKeyDown(ITfContext* ctx, WPARAM wp, LPARAM lp, BOOL* eaten) {
     if (IsModifierVk(wp)) { *eaten = FALSE; return S_OK; }
     *eaten = TRUE;
+    if (hanOn_) return HanKeyDown(ctx, wp, lp, eaten);
     uint32_t ch, fl;
     // Một số ứng dụng (cửa sổ dòng lệnh) gọi thẳng OnKeyDown, bỏ qua OnTestKeyDown:
     // kiểm tra loại ô cả ở đây khi chưa soạn dở (0.3.25)
@@ -420,6 +433,7 @@ STDMETHODIMP TextService::OnPreservedKey(ITfContext* ctx, REFGUID guid, BOOL* ea
             if (!IsEqualGUID(guid, PaliAltGuid(i, s != 0, false)) && !IsEqualGUID(guid, PaliAltGuid(i, s != 0, true))) continue;
             if (m == DK_METHOD_OFF || !ctx) return S_OK;
             if (UpdateGuard(ctx, false) != guard::NONE) return S_OK;   // ô mật khẩu…: để phím đi thẳng
+            if (HanComposing()) HanCommitRaw(ctx);                      // Hán đang soạn dở: chốt chữ la-tinh trước khi chèn chữ Pāli
             bool upper = (s != 0) != ((GetKeyState(VK_CAPITAL) & 1) != 0);
             uint32_t ch = upper ? (uint32_t)PaliAltKey(i) : (uint32_t)(PaliAltKey(i) + 32);
             dk_result r;
@@ -449,15 +463,17 @@ STDMETHODIMP TextService::OnPreservedKey(ITfContext* ctx, REFGUID guid, BOOL* ea
 
 // ---------------- Kiểu gõ (phím tắt, biểu tượng khay hệ thống) ----------------
 
-int TextService::Method() { return dk_get_option(eng_, DK_OPT_METHOD); }
+int TextService::Method() { return hanOn_ ? DK_METHOD_HAN_PINYIN : dk_get_option(eng_, DK_OPT_METHOD); }
 
 static bool IsVietMethod(int m) { return dk_method_is_viet(m); }
 
 void TextService::ApplyMethod(int next) {
     int m = Method();
+    if (next == DK_METHOD_HAN_PINYIN && !(hanBeta_ && HanEnsure())) return;   // chưa bật thử nghiệm, hoặc thiếu bảng
     if (IsVietMethod(m)) lastMethod_ = m;       // nhớ kiểu gõ Việt cuối cùng để bật lại
     if (IsVietMethod(next)) lastMethod_ = next;
-    dk_set_option(eng_, DK_OPT_METHOD, next);
+    hanOn_ = next == DK_METHOD_HAN_PINYIN;
+    dk_set_option(eng_, DK_OPT_METHOD, hanOn_ ? lastMethod_ : next);
     SaveMethod();
     if (lb_) lb_->Refresh();
     if (next != m) hud::Show(next);   // popup V/P/E (26/11/2026)
@@ -466,7 +482,7 @@ void TextService::ApplyMethod(int next) {
 void TextService::ChooseMethod(int next) {
     ITfContext* ctx = FocusContext();
     if (ctx) { CommitFromUI(ctx); ctx->Release(); }
-    else dk_reset(eng_);
+    else { dk_reset(eng_); if (han_) dk_han_reset(han_); hanwin::Hide(); }
     ApplyMethod(next);
 }
 
@@ -511,6 +527,7 @@ void TextService::SyncMethodFromRegistry() {
 // ---------------- Composition ----------------
 
 void TextService::CommitIfComposing(ITfContext* ctx) {
+    if (HanComposing()) { HanCommitRaw(ctx); return; }   // Hán: chốt đúng chữ la-tinh đã gõ
     if (!comp_) { dk_reset(eng_); return; }
     dk_result r;
     dk_commit(eng_, &r);
@@ -520,10 +537,19 @@ void TextService::CommitIfComposing(ITfContext* ctx) {
 // Chốt từ khi bấm biểu tượng: ngoài lúc xử lý phím, Windows có thể chưa cho sửa
 // văn bản ngay, nên xin phiên sửa "không đồng bộ" (chạy ngay nếu được, nếu không thì chạy sau).
 void TextService::CommitFromUI(ITfContext* ctx) {
-    if (!comp_) { dk_reset(eng_); return; }
-    dk_result r;
-    dk_commit(eng_, &r);
-    std::wstring text = Widen(r.preedit);
+    std::wstring text;
+    if (HanComposing()) {
+        dk_han_result hr;
+        dk_han_commit_raw(han_, &hr);
+        text = Widen(hr.commit);
+        hanwin::Hide();
+    } else {
+        if (!comp_) { dk_reset(eng_); return; }
+        dk_result r;
+        dk_commit(eng_, &r);
+        text = Widen(r.preedit);
+    }
+    if (!comp_) return;
     ctx->AddRef();
     EditSession* es = new EditSession([this, ctx, text](TfEditCookie ec) {
         HRESULT hr = comp_ ? DoUpdate(ec, ctx, text, true) : S_OK;
@@ -607,6 +633,8 @@ STDMETHODIMP TextService::OnCompositionTerminated(TfEditCookie, ITfComposition*)
     // Ứng dụng tự kết thúc (bấm chuột, đổi ô nhập…) — chữ đã nằm trong văn bản
     if (comp_) { comp_->Release(); comp_ = nullptr; }
     dk_reset(eng_);
+    if (han_) dk_han_reset(han_);
+    hanwin::Hide();
     return S_OK;
 }
 
@@ -619,6 +647,8 @@ STDMETHODIMP TextService::OnSetFocus(ITfDocumentMgr*, ITfDocumentMgr* prev) {
         }
     }
     dk_reset(eng_);
+    if (han_) dk_han_reset(han_);
+    hanwin::Hide();
     SyncMethodFromRegistry();
     CheckConflict();
     guardCtx_ = nullptr;   // ô mới: hỏi lại ở phím đầu tiên
@@ -784,4 +814,187 @@ void TextService::CheckConflict() {
         if (lb_) lb_->Refresh();
     }
     if (!name.empty() && IsVietMethod(Method())) MaybeShowConflictNotice(name);
+}
+
+// ---------------- Bộ gõ Hán (Pinyin, Beta) ----------------
+// Cách làm: chữ la-tinh đang gõ hiện ngay trong văn bản như một vùng soạn (composition), cửa sổ chọn chữ nằm dưới.
+// Mọi phím của nhánh này đứng SAU kiểm tra ô mật khẩu (UpdateGuard) ở nhánh "chưa soạn": ô mật khẩu, thanh địa chỉ,
+// dòng lệnh vẫn nhận phím thẳng. Mô-đun Hán chỉ làm việc trong bộ nhớ, không học thói quen, không ghi gì.
+
+static bool IsAsciiLetter(uint32_t c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
+
+bool TextService::HanMenuVisible() const {
+#ifdef DK_HAS_HAN_DATA
+    return hanBeta_;
+#else
+    return false;
+#endif
+}
+
+// Nạp bảng từ tài nguyên của DLL (chỉ đọc, không mở tệp). Chỉ nạp khi cần: tiết kiệm bộ nhớ cho người không dùng.
+bool TextService::HanEnsure() {
+    if (han_) return true;
+#ifdef DK_HAS_HAN_DATA
+    HRSRC res = FindResourceW(g_hInst, MAKEINTRESOURCEW(IDR_HAN_DATA), RT_RCDATA);
+    if (!res) return false;
+    HGLOBAL mem = LoadResource(g_hInst, res);
+    const void* data = mem ? LockResource(mem) : nullptr;
+    DWORD size = SizeofResource(g_hInst, res);
+    if (!data || !size) return false;
+    han_ = dk_han_open(data, size);
+    if (han_) dk_han_set_option(han_, DK_HAN_OPT_TRADITIONAL, hanTrad_ ? 1 : 0);
+#endif
+    return han_ != nullptr;
+}
+
+bool TextService::HanComposing() const { return han_ && *dk_han_preedit(han_) != '\0'; }
+
+STDMETHODIMP TextService::HanTestKey(ITfContext* ctx, WPARAM wp, LPARAM lp, BOOL* eaten) {
+    *eaten = FALSE;
+    if (IsModifierVk(wp)) return S_OK;
+    if (HanComposing()) { *eaten = TRUE; return S_OK; }   // đang soạn: mọi phím qua OnKeyDown (chữ, chọn, hoặc chốt rồi gửi lại)
+    uint32_t ch, fl;
+    if (!TranslateKey(wp, lp, ch, fl) || (fl & DK_FLAG_ALTGR) || !IsAsciiLetter(ch)) return S_OK;
+    *eaten = TRUE;
+    if (UpdateGuard(ctx, false) != guard::NONE) *eaten = FALSE;   // ô mật khẩu…: phím đi thẳng
+    return S_OK;
+}
+
+STDMETHODIMP TextService::HanKeyDown(ITfContext* ctx, WPARAM wp, LPARAM lp, BOOL* eaten) {
+    *eaten = TRUE;
+    uint32_t ch = 0, fl = 0;
+    const bool haveChar = TranslateKey(wp, lp, ch, fl);
+    if (!HanComposing()) {
+        // Chưa gõ gì: chỉ nhận chữ cái; ô mật khẩu… để phím đi thẳng (một số ứng dụng gọi OnKeyDown bỏ qua OnTestKeyDown)
+        if (!haveChar || (fl & DK_FLAG_ALTGR) || !IsAsciiLetter(ch) || UpdateGuard(ctx, false) != guard::NONE) {
+            *eaten = FALSE;
+            return S_OK;
+        }
+        if (comp_) CommitIfComposing(ctx);   // chữ Pāli đang soạn dở (Alt + chữ): chốt trước
+        HanFeed(ctx, ch);
+        return S_OK;
+    }
+    const bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+    const bool ctrlAlt = (GetKeyState(VK_CONTROL) & 0x8000) != 0 || (GetKeyState(VK_MENU) & 0x8000) != 0;
+    if (!ctrlAlt) {
+        switch (wp) {
+            case VK_ESCAPE: HanCancel(ctx); return S_OK;
+            case VK_RETURN: HanCommitRaw(ctx); return S_OK;     // Enter: chốt chữ la-tinh đúng như gõ
+            case VK_SPACE:
+                if (dk_han_candidate_count(han_) > 0) HanSelect(ctx, 0);
+                else { HanCommitRaw(ctx); ReplayKey(wp, lp); }
+                return S_OK;
+            case VK_PRIOR: case VK_OEM_MINUS: HanFlip(ctx, -1); return S_OK;
+            case VK_NEXT: case VK_OEM_PLUS: HanFlip(ctx, +1); return S_OK;
+            case VK_BACK: HanFeed(ctx, DK_KEY_BACKSPACE); return S_OK;
+        }
+        if (!shift) {
+            int d = -1;
+            if (wp >= '1' && wp <= '9') d = (int)wp - '1';
+            else if (wp >= VK_NUMPAD1 && wp <= VK_NUMPAD9) d = (int)wp - VK_NUMPAD1;
+            if (d >= 0) {
+                if (d < dk_han_candidate_count(han_)) HanSelect(ctx, d);
+                return S_OK;   // số ngoài danh sách: bỏ qua, không chèn số vào chữ la-tinh
+            }
+        }
+        if (haveChar && !(fl & DK_FLAG_ALTGR) && (IsAsciiLetter(ch) || ch == '\'')) { HanFeed(ctx, ch); return S_OK; }
+    }
+    // Phím khác (mũi tên, Tab, Ctrl+…): chốt chữ la-tinh rồi gửi lại phím cho ứng dụng
+    HanCommitRaw(ctx);
+    ReplayKey(wp, lp);
+    return S_OK;
+}
+
+void TextService::HanFeed(ITfContext* ctx, uint32_t ch) {
+    dk_han_result r;
+    dk_han_key(han_, ch, &r);
+    HanRefresh(ctx);
+}
+
+void TextService::HanRefresh(ITfContext* ctx) {
+    const char* pre = dk_han_preedit(han_);
+    if (!*pre) { Update(ctx, "", true); hanwin::Hide(); return; }
+    Update(ctx, pre, false);
+    HanShowWindow(ctx);
+}
+
+void TextService::HanSelect(ITfContext* ctx, int index) {
+    dk_han_result r;
+    if (!dk_han_select(han_, index, &r) || !r.consumed) return;
+    std::string commit = r.commit;                 // sao chép trước khi gọi tiếp
+    std::string rest = dk_han_preedit(han_);       // chọn một phần thì còn chữ la-tinh ở lại
+    Update(ctx, commit.c_str(), true);
+    if (rest.empty()) { hanwin::Hide(); return; }
+    Update(ctx, rest.c_str(), false);
+    HanShowWindow(ctx);
+}
+
+void TextService::HanCommitRaw(ITfContext* ctx) {
+    dk_han_result r;
+    if (dk_han_commit_raw(han_, &r) && r.consumed) {
+        std::string text = r.commit;
+        Update(ctx, text.c_str(), true);
+    }
+    hanwin::Hide();
+}
+
+void TextService::HanCancel(ITfContext* ctx) {
+    dk_han_reset(han_);
+    Update(ctx, "", true);
+    hanwin::Hide();
+}
+
+void TextService::HanFlip(ITfContext* ctx, int delta) {
+    if (dk_han_flip(han_, delta)) HanShowWindow(ctx);
+}
+
+void TextService::HanShowWindow(ITfContext* ctx) {
+    hanwin::View v;
+    v.preedit = Widen(dk_han_preedit(han_));
+    for (int i = 0; i < dk_han_candidate_count(han_); ++i) v.cands.push_back(Widen(dk_han_candidate(han_, i)));
+    v.page = dk_han_page(han_);
+    v.pages = dk_han_page_total(han_);
+    v.traditional = hanTrad_;
+    RECT rc = {};
+    if (!CompositionRect(ctx, &rc)) {
+        // Dự phòng: dấu nháy của cửa sổ đang gõ, rồi vị trí chuột
+        GUITHREADINFO gi = {sizeof(gi)};
+        if (GetGUIThreadInfo(GetCurrentThreadId(), &gi) && gi.hwndCaret && gi.rcCaret.bottom > gi.rcCaret.top) {
+            rc = gi.rcCaret;
+            MapWindowPoints(gi.hwndCaret, nullptr, (POINT*)&rc, 2);
+        } else {
+            POINT pt = {};
+            GetCursorPos(&pt);
+            rc = {pt.x, pt.y, pt.x + 1, pt.y + 1};
+        }
+    }
+    hanwin::Show(v, rc);
+}
+
+// Vị trí chữ đang soạn trên màn hình (toạ độ màn hình), để đặt cửa sổ chọn chữ ngay dưới
+bool TextService::CompositionRect(ITfContext* ctx, RECT* out) {
+    bool ok = false;
+    auto* es = new EditSession([&](TfEditCookie ec) -> HRESULT {
+        ITfRange* range = nullptr;
+        if (comp_) comp_->GetRange(&range);
+        if (!range) {
+            TF_SELECTION sel = {};
+            ULONG got = 0;
+            if (SUCCEEDED(ctx->GetSelection(ec, TF_DEFAULT_SELECTION, 1, &sel, &got)) && got) range = sel.range;
+        }
+        if (!range) return S_OK;
+        ITfContextView* view = nullptr;
+        if (SUCCEEDED(ctx->GetActiveView(&view)) && view) {
+            RECT r = {};
+            BOOL clipped = FALSE;
+            if (SUCCEEDED(view->GetTextExt(ec, range, &r, &clipped)) && (r.right > r.left || r.bottom > r.top)) { *out = r; ok = true; }
+            view->Release();
+        }
+        range->Release();
+        return S_OK;
+    });
+    HRESULT hr = S_OK;
+    ctx->RequestEditSession(cid_, es, TF_ES_READ | TF_ES_SYNC, &hr);
+    es->Release();
+    return ok;
 }
