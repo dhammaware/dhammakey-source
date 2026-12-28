@@ -102,7 +102,7 @@ static int DefInt(NSUserDefaults* d, NSString* k, int def) {
     dk_set_option(eng_, DK_OPT_PALI_M_DOT_ABOVE, DefInt(d, @"PaliMDotAbove", 0));
     passwordGuard_ = DefInt(d, @"PasswordGuard", 1) != 0;
     lastMethod_ = DefInt(d, @"LastVietMethod", DK_METHOD_TELEX);
-    if (lastMethod_ == DK_METHOD_OFF || lastMethod_ == DK_METHOD_PALI_VELTHUIS) lastMethod_ = DK_METHOD_TELEX;
+    if (!dk_method_is_viet(lastMethod_)) lastMethod_ = DK_METHOD_TELEX;
 }
 
 - (int)method { return dk_get_option(eng_, DK_OPT_METHOD); }
@@ -111,7 +111,7 @@ static int DefInt(NSUserDefaults* d, NSString* k, int def) {
     const int old = [self method];
     [self commitComposing:sender];
     dk_set_option(eng_, DK_OPT_METHOD, m);
-    if (m != DK_METHOD_OFF && m != DK_METHOD_PALI_VELTHUIS) lastMethod_ = m;
+    if (dk_method_is_viet(m)) lastMethod_ = m;
     NSUserDefaults* d = Defs();
     [d setInteger:m forKey:@"Method"];
     [d setInteger:lastMethod_ forKey:@"LastVietMethod"];
@@ -150,7 +150,7 @@ static int DefInt(NSUserDefaults* d, NSString* k, int def) {
     }
     int m = [value isEqualToString:kModeOff] ? DK_METHOD_OFF
           : [value isEqualToString:kModePali] ? DK_METHOD_PALI_VELTHUIS : lastMethod_;
-    if ([value isEqualToString:kModeViet] && [self method] != DK_METHOD_OFF && [self method] != DK_METHOD_PALI_VELTHUIS)
+    if ([value isEqualToString:kModeViet] && dk_method_is_viet([self method]))
         return;  // đã là tiếng Việt (Telex/VNI/VIQR), giữ kiểu đang dùng
     const BOOL changed = m != [self method];
     if (changed) {

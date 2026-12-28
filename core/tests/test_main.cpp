@@ -291,6 +291,17 @@ int main() {
     conv("dòng 1\r\ndòng 2\tx", DK_CHARSET_UNICODE, DK_CHARSET_VNI, "doøng 1\r\ndoøng 2\tx");
     conv("doøng 1\r\ndoøng 2", DK_CHARSET_VNI, DK_CHARSET_UNICODE, "dòng 1\r\ndòng 2");
 
+    // Pha 1 gõ tiếng Hoa: kiểu 5 đã có số nhưng lõi chưa nhận; "kiểu Việt" chỉ gồm Telex, VNI, VIQR
+    {
+        dk_engine* e = dk_engine_new();
+        auto expect = [&](bool ok, const char* what) { ++g_total; if (!ok) { ++g_fail; std::printf("SAI: %s\n", what); } };
+        expect(dk_set_option(e, DK_OPT_METHOD, DK_METHOD_HAN_PINYIN) == 0, "lõi từ chối kiểu Hán khi chưa có mô-đun");
+        expect(dk_get_option(e, DK_OPT_METHOD) == DK_METHOD_TELEX, "kiểu gõ không đổi sau khi bị từ chối");
+        expect(dk_method_is_viet(DK_METHOD_TELEX) && dk_method_is_viet(DK_METHOD_VNI) && dk_method_is_viet(DK_METHOD_VIQR), "Telex/VNI/VIQR là Việt");
+        expect(!dk_method_is_viet(DK_METHOD_OFF) && !dk_method_is_viet(DK_METHOD_PALI_VELTHUIS) && !dk_method_is_viet(DK_METHOD_HAN_PINYIN) && !dk_method_is_viet(6) && !dk_method_is_viet(-1), "Tắt, Pāli, Hán, số lạ không phải Việt");
+        dk_engine_free(e);
+    }
+
     std::printf("\nKết quả: %d/%d đạt\n", g_total - g_fail, g_total);
     return g_fail ? 1 : 0;
 }

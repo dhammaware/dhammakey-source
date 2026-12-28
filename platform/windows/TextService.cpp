@@ -451,7 +451,7 @@ STDMETHODIMP TextService::OnPreservedKey(ITfContext* ctx, REFGUID guid, BOOL* ea
 
 int TextService::Method() { return dk_get_option(eng_, DK_OPT_METHOD); }
 
-static bool IsVietMethod(int m) { return m != DK_METHOD_OFF && m != DK_METHOD_PALI_VELTHUIS; }
+static bool IsVietMethod(int m) { return dk_method_is_viet(m); }
 
 void TextService::ApplyMethod(int next) {
     int m = Method();
