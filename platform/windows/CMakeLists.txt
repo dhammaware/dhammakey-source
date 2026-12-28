@@ -15,7 +15,7 @@ add_library(DhammaKey SHARED
   ${CMAKE_SOURCE_DIR}/core/loader/dk_core_loader.cpp
   DhammaKey.def
   DhammaKey.rc)
-target_link_libraries(DhammaKey PRIVATE dkcore dkpatch dkhan ole32 oleaut32 uuid advapi32 user32 gdi32 shell32 gdiplus oleacc uxtheme)
+target_link_libraries(DhammaKey PRIVATE dkcore dkpatch dkhan ole32 oleaut32 uuid advapi32 user32 gdi32 shell32 gdiplus oleacc)
 target_include_directories(DhammaKey PRIVATE ${CMAKE_SOURCE_DIR}/core/include ${CMAKE_SOURCE_DIR}/core/loader)
 set_target_properties(DhammaKey PROPERTIES OUTPUT_NAME "DhammaKey")
 # Số phiên bản cho thông tin tệp (DhammaKey.rc) lấy từ project VERSION ở CMakeLists.txt gốc

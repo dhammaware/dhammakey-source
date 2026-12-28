@@ -12,6 +12,29 @@
 
 static QString dkEnglish(const QString& vi) {
     static const QHash<QString, QString> kTable = {
+        {QStringLiteral(R"DK(Chung)DK"), QStringLiteral(R"DK(General)DK")},
+        {QStringLiteral(R"DK(Tiếng Việt)DK"), QStringLiteral(R"DK(Vietnamese)DK")},
+        {QStringLiteral(R"DK(Tiếng Hoa (Beta))DK"), QStringLiteral(R"DK(Chinese (Beta))DK")},
+        {QStringLiteral(R"DK(Cách gõ)DK"), QStringLiteral(R"DK(How to type)DK")},
+        {QStringLiteral(R"DK(Gõ pinyin không dấu thanh, chữ ü gõ là v.
+Dấu cách hoặc 1–9: chọn chữ · Enter: giữ chữ la-tinh
+Esc: bỏ · PgUp/PgDn: lật trang · dấu ' tách âm tiết)DK"), QStringLiteral(R"DK(Type pinyin without tone marks; type v for ü.
+Space or 1–9: pick a character · Enter: keep the Latin letters
+Esc: cancel · PgUp/PgDn: turn the page · ' separates syllables)DK")},
+        {QStringLiteral(R"DK(Chuyển Việt ↔ Anh)DK"), QStringLiteral(R"DK(Switch Vietnamese ↔ English)DK")},
+        {QStringLiteral(R"DK(Chuyển qua lại giữa gõ tiếng Việt và gõ tiếng Anh. Bấm cùng lúc các phím ghi bên phải.)DK"), QStringLiteral(R"DK(Switches between Vietnamese and English typing. Press the keys shown on the right together.)DK")},
+        {QStringLiteral(R"DK(Ctrl + ` cũng được)DK"), QStringLiteral(R"DK(Ctrl + ` works too)DK")},
+        {QStringLiteral(R"DK(Control + ` cũng được nếu bàn phím có phím này)DK"), QStringLiteral(R"DK(Control + ` works too if your keyboard has that key)DK")},
+        {QStringLiteral(R"DK(Vào hoặc ra chế độ Pāli. Bảng gõ ở mục <b>Pāli và Sanskrit</b>.)DK"), QStringLiteral(R"DK(Enters or leaves Pāli mode. The typing table is in the <b>Pāli and Sanskrit</b> section.)DK")},
+        {QStringLiteral(R"DK(Biểu tượng khay)DK"), QStringLiteral(R"DK(Tray icon)DK")},
+        {QStringLiteral(R"DK(Bấm trái để đổi kiểu gõ, bấm phải mở menu)DK"), QStringLiteral(R"DK(Left-click to switch, right-click for the menu)DK")},
+        {QStringLiteral(R"DK(Biểu tượng DhammaKey nằm ở góc phải thanh tác vụ, cạnh đồng hồ.)DK"), QStringLiteral(R"DK(The DhammaKey icon sits at the right end of the taskbar, near the clock.)DK")},
+        {QStringLiteral(R"DK(Bấm vào biểu tượng bàn phím trên thanh trạng thái, chọn DhammaKey)DK"), QStringLiteral(R"DK(Click the keyboard icon in the status bar and choose DhammaKey)DK")},
+        {QStringLiteral(R"DK(Ô viền đứt dùng cho Sanskrit)DK"), QStringLiteral(R"DK(Dashed boxes are for Sanskrit)DK")},
+        {QStringLiteral(R"DK(Bảng gõ Velthuis (Ctrl + Shift + P))DK"), QStringLiteral(R"DK(Velthuis table (Ctrl + Shift + P))DK")},
+        {QStringLiteral(R"DK(Bấm <b>Ctrl + Shift + P</b> để vào/ra chế độ Pāli. Gõ chữ La-tinh thường; hai chữ ghép lại thành một chữ có dấu: <b>nibbaana</b> → nibbāna, <b>~naa.na</b> → ñāṇa. Chữ hoa: <b>Aa</b> → Ā, <b>.T</b> → Ṭ.)DK"), QStringLiteral(R"DK(Press <b>Ctrl + Shift + P</b> to enter or leave Pāli mode. Type plain Latin letters; two of them join into one marked letter: <b>nibbaana</b> → nibbāna, <b>~naa.na</b> → ñāṇa. Capitals: <b>Aa</b> → Ā, <b>.T</b> → Ṭ.)DK")},
+        {QStringLiteral(R"DK(Bảng gõ Velthuis (Control + Shift + P))DK"), QStringLiteral(R"DK(Velthuis table (Control + Shift + P))DK")},
+        {QStringLiteral(R"DK(Bấm <b>Control + Shift + P</b> để vào/ra chế độ Pāli. Gõ chữ La-tinh thường; hai chữ ghép lại thành một chữ có dấu: <b>nibbaana</b> → nibbāna, <b>~naa.na</b> → ñāṇa. Chữ hoa: <b>Aa</b> → Ā, <b>.T</b> → Ṭ.)DK"), QStringLiteral(R"DK(Press <b>Control + Shift + P</b> to enter or leave Pāli mode. Type plain Latin letters; two of them join into one marked letter: <b>nibbaana</b> → nibbāna, <b>~naa.na</b> → ñāṇa. Capitals: <b>Aa</b> → Ā, <b>.T</b> → Ṭ.)DK")},
         {QStringLiteral(R"DK(Góp ý)DK"), QStringLiteral(R"DK(Feedback)DK")},
         {QStringLiteral(R"DK(Loại)DK"), QStringLiteral(R"DK(Type)DK")},
         {QStringLiteral(R"DK(Báo lỗi)DK"), QStringLiteral(R"DK(Report a bug)DK")},
@@ -99,11 +122,11 @@ static QString dkEnglish(const QString& vi) {
         {QStringLiteral(R"DK(NCR thập lục · &#x1EC7;)DK"), QStringLiteral(R"DK(NCR hexadecimal · &#x1EC7;)DK")},
         {QStringLiteral(R"DK(Gửi kèm phiên bản DhammaKey và Windows)DK"), QStringLiteral(R"DK(Include the DhammaKey and Windows versions)DK")},
         {QStringLiteral(R"DK(Chữ trên biểu tượng ở khay hệ thống)DK"), QStringLiteral(R"DK(Letter on the system tray icon)DK")},
-        {QStringLiteral(R"DK(Chỗ hiện thông báo đổi kiểu gõ)DK"), QStringLiteral(R"DK(Where to show the input mode notice)DK")},
-        {QStringLiteral(R"DK(Mỗi lần đổi giữa tiếng Việt (V), Pāli (P) và tiếng Anh (E), một ô nhỏ hiện lên khoảng một giây rồi tự tắt)DK"), QStringLiteral(R"DK(Each time you switch between Vietnamese (V), Pāli (P) and English (E), a small notice appears for about a second and then fades)DK")},
+        {QStringLiteral(R"DK(Chỗ hiện thông báo đổi kiểu gõ)DK"), QStringLiteral(R"DK(Mode notice position)DK")},
+        {QStringLiteral(R"DK(Mỗi lần đổi giữa tiếng Việt (V), Pāli (P) và tiếng Anh (E), một ô nhỏ hiện lên khoảng một giây rồi tự tắt)DK"), QStringLiteral(R"DK(A small notice shows briefly when you switch between V, P and E)DK")},
         {QStringLiteral(R"DK(Dưới bánh xe trên thanh menu)DK"), QStringLiteral(R"DK(Below the wheel in the menu bar)DK")},
         {QStringLiteral(R"DK(Gần chỗ đang gõ)DK"), QStringLiteral(R"DK(Near where you are typing)DK")},
-        {QStringLiteral(R"DK(Cạnh bánh xe ở khay hệ thống)DK"), QStringLiteral(R"DK(Next to the wheel in the system tray)DK")},
+        {QStringLiteral(R"DK(Cạnh bánh xe ở khay hệ thống)DK"), QStringLiteral(R"DK(Next to the tray wheel)DK")},
         {QStringLiteral(R"DK(Nhắc khi có bộ gõ khác đang chạy)DK"), QStringLiteral(R"DK(Remind me when another input method is running)DK")},
         {QStringLiteral(R"DK(Nhắc tối đa một lần mỗi ngày)DK"), QStringLiteral(R"DK(At most one reminder a day)DK")},
         {QStringLiteral(R"DK(Biểu tượng ở khay hệ thống hiện trạng thái tắt khi đang ở những ô này. Đổi ở đây có hiệu lực ngay khi bạn quay lại gõ.)DK"), QStringLiteral(R"DK(The system tray icon shows the off state while you are in these fields. Changes here take effect as soon as you return to typing.)DK")},

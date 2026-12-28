@@ -9,7 +9,6 @@
 
 #define IDI_DHAMMAKEY 101
 #define IDR_HAN_DATA 310    // bảng dữ liệu bộ gõ Hán (tools/han/build_han_data.py), nhúng lúc dựng
-#define IDR_MENU_LOGO 300   // logo DhammaKey kèm slogan, không chấm — chân menu khay (0.3.20)
 
 // Tray icon bánh xe Pháp (26/11/2026, thay bộ chữ V/P/E): IDI_WHEEL_BASE + trạng thái * 2 + nền
 //   trạng thái: 0 = đang gõ (Việt/Pāli, cam), 1 = tắt hoặc ô mật khẩu (xám), 2 = xung đột bộ gõ khác (đỏ)

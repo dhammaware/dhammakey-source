@@ -198,10 +198,10 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
     if (s.length) return s;
     return T(isEnglish_,
         @"DhammaKey — giấy phép PolyForm Noncommercial 1.0.0.\n"
-         "Phần mềm phi lợi nhuận, do DhammaWare phát triển và chia sẻ miễn phí cho mục đích phi thương mại.\n"
+         "Phần mềm phi lợi nhuận, do DhammaWare phát triển và chia sẻ cho mục đích phi thương mại.\n"
          "Xem đầy đủ điều khoản tại dhammaware.org.",
         @"DhammaKey — PolyForm Noncommercial License 1.0.0.\n"
-         "Noncommercial software, developed by DhammaWare and shared free of charge for noncommercial use.\n"
+         "Noncommercial software, developed by DhammaWare and shared for noncommercial use.\n"
          "See the full terms at dhammaware.org.");
 }
 - (void)onToggleAgree:(id)sender {

@@ -402,6 +402,12 @@ static NSImage* Sym(NSString* name) {
         {"Telex", "keyboard", DK_METHOD_TELEX}, {"VNI", "keyboard", DK_METHOD_VNI}, {"VIQR", "keyboard", DK_METHOD_VIQR},
         {"Pāli (Velthuis)", "book.closed", DK_METHOD_PALI_VELTHUIS}};   // bỏ mục "Tắt – gõ tiếng Anh" (28/11/2026): Control+Shift+Cách chuyển Việt ↔ Anh
     for (auto& it : items) {
+        // Tiêu đề nhóm nhỏ, không bấm được (mẫu menu duyệt 28/12/2026)
+        if (it.v == DK_METHOD_TELEX || it.v == DK_METHOD_PALI_VELTHUIS) {
+            if (it.v == DK_METHOD_PALI_VELTHUIS) [m addItem:[NSMenuItem separatorItem]];
+            NSString* head = it.v == DK_METHOD_PALI_VELTHUIS ? @"Pāli" : (en ? @"Vietnamese" : @"Tiếng Việt");
+            [m addItem:[[NSMenuItem alloc] initWithTitle:head action:nil keyEquivalent:@""]];
+        }
         NSMenuItem* mi = [self item:[NSString stringWithUTF8String:it.t]
                              symbol:[NSString stringWithUTF8String:it.sym] action:@selector(pickMethod:) tag:it.v];
         mi.state = ([self method] == it.v) ? NSControlStateValueOn : NSControlStateValueOff;

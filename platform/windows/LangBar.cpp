@@ -327,9 +327,8 @@ STDMETHODIMP LangBarButton::OnMenuSelect(UINT id) {
 }
 
 void LangBarButton::ShowMenu(POINT pt) {
-    // Menu khay (0.3.20, duyệt mẫu DhammaKey-0.3.20-xem-truoc-menu-khay*.png/mp4 15/11/2026):
-    // biểu tượng nét mảnh, mục "Bảng mã: …" mở danh sách bên cạnh, chân menu có logo kèm slogan
-    // với chấm xanh nảy (MenuArt.cpp) và © 2026 Ujudhammo.
+    // Menu khay (mẫu duyệt 28/12/2026): các kiểu gõ xếp theo nhóm có tiêu đề nhỏ, biểu tượng nét mảnh,
+    // mục "Bảng mã: …" mở danh sách bên cạnh.
     int m = ts_->Method();
     const bool en = UiEnglish();
     HMENU menu = CreatePopupMenu();
@@ -351,14 +350,21 @@ void LangBarButton::ShowMenu(POINT pt) {
     auto add = [&](UINT id, const wchar_t* text) {
         AppendMenuW(menu, MF_STRING | (((int)id - 1 == m) ? MF_CHECKED : 0), id, text);
     };
+    auto header = [&](const wchar_t* text) { AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, text); };
+    header(en ? L"Vietnamese" : L"Tiếng Việt");
     add(ID_TELEX, L"Telex\tCtrl+Shift+Space");   // phím tắt Việt ↔ Anh ghi ở nhóm gõ tiếng Việt
     add(ID_VNI, L"VNI");
     add(ID_VIQR, L"VIQR");
+    if (ts_->HanMenuVisible()) {   // Beta: chỉ hiện khi bật cờ HanBeta
+        AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+        header(en ? L"Chinese" : L"Tiếng Hoa");
+        add(ID_HAN, en ? L"Chinese (Pinyin) · Beta" : L"Hán (Pinyin) · Beta");
+        setIcon(ID_HAN, menuart::ICON_HAN);
+    }
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    header(L"Pāli");
     add(ID_PALI, L"Pāli (Velthuis)\tCtrl+Shift+P");
     setIcon(ID_PALI, menuart::ICON_PALI);
-    if (ts_->HanMenuVisible())   // Beta: chỉ hiện khi bật cờ HanBeta
-        add(ID_HAN, en ? L"Chinese (Pinyin) · Beta" : L"Hán (Pinyin) · Beta");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     int cur = ts_->Charset();
     for (const auto& c : kCharsets) {
@@ -389,22 +395,14 @@ void LangBarButton::ShowMenu(POINT pt) {
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);  // ngăn "Về DhammaKey" với Bảng điều khiển (0.3.15)
     AppendMenuW(menu, MF_STRING, ID_ABOUT, en ? L"About DhammaKey" : L"Về DhammaKey");  // đổi từ "Về chúng tôi" (0.3.19)
     setIcon(ID_ABOUT, menuart::ICON_ABOUT);
-    if (art) {   // chân menu: logo + chấm nảy + ©
-        AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(menu, MF_OWNERDRAW | MF_DISABLED, menuart::ID_FOOTER, nullptr);
-    }
-
-    // Menu cần một cửa sổ chủ; cửa sổ ẩn này còn vẽ chân menu và chạy hoạt cảnh
+    // Menu cần một cửa sổ chủ
     HWND prev = GetForegroundWindow();
-    HWND owner = art ? menuart::CreateOwner(pt)
-                     : CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"", WS_POPUP,
-                                       pt.x, pt.y, 0, 0, nullptr, nullptr, nullptr, nullptr);
+    HWND owner = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"", WS_POPUP,
+                                 pt.x, pt.y, 0, 0, nullptr, nullptr, nullptr, nullptr);
     if (owner) SetForegroundWindow(owner);
-    // Có chân menu tự vẽ thì không dùng TPM_NONOTIFY, để chắc cửa sổ chủ nhận WM_MEASUREITEM/WM_DRAWITEM
-    UINT flags = TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_BOTTOMALIGN | (art ? 0 : TPM_NONOTIFY);
-    UINT cmd = (UINT)TrackPopupMenuEx(menu, flags,
+    UINT cmd = (UINT)TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_BOTTOMALIGN | TPM_NONOTIFY,
                                       pt.x, pt.y, owner, nullptr);
-    if (owner) { if (art) menuart::DestroyOwner(owner); else DestroyWindow(owner); }
+    if (owner) DestroyWindow(owner);
     DestroyMenu(menu);   // huỷ luôn menu con csMenu
     for (HBITMAP b : bitmaps) DeleteObject(b);
     if (art) menuart::End();
@@ -414,7 +412,7 @@ void LangBarButton::ShowMenu(POINT pt) {
     else if (cmd == ID_ABOUT) LaunchSettings(L"--about");
     else if (cmd == ID_CONVERT) LaunchSettings(L"--convert");
     else if (cmd >= ID_CHARSET && cmd < (UINT)(ID_CHARSET + DK_CHARSET_COUNT) && ts_) ts_->ChooseCharset((int)cmd - ID_CHARSET);
-    else if (cmd && cmd <= 5 && ts_) ts_->ChooseMethod((int)cmd - 1);
+    else if (cmd && cmd <= ID_HAN && ts_) ts_->ChooseMethod((int)cmd - 1);
 }
 
 STDMETHODIMP LangBarButton::AdviseSink(REFIID riid, IUnknown* punk, DWORD* cookie) {
