@@ -17,5 +17,7 @@
   <file alias="whatsnew.md">whatsnew.md</file>
   <!-- Bản tiếng Anh (0.4.0 trở đi): mỗi bản mới thêm mục lên đầu cả hai tệp -->
   <file alias="whatsnew.en.md">whatsnew.en.md</file>
+  <!-- Bản tiếng Hoa (giản thể): mỗi bản mới thêm mục lên đầu cả ba tệp -->
+  <file alias="whatsnew.zh.md">whatsnew.zh.md</file>
 </qresource>
 </RCC>

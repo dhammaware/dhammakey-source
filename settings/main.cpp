@@ -323,9 +323,10 @@ static QString whatsNewForPlatform(const QString& md) {
     return out.join(QLatin1Char('\n'));
 }
 
-// Nhật ký "Có gì mới" theo ngôn ngữ giao diện: whatsnew.en.md khi chọn English (chỉ từ 0.4.0), còn lại whatsnew.md
+// Nhật ký "Có gì mới" theo ngôn ngữ giao diện: mỗi ngôn ngữ một tệp
 static void loadWhatsNew(QTextBrowser* log) {
-    QFile f(uiLang() == 0 ? QStringLiteral(":/whatsnew.md") : QStringLiteral(":/whatsnew.en.md"));   // nhật ký tiếng Hoa chưa có: dùng bản Anh
+    const int l = uiLang();
+    QFile f(l == 0 ? QStringLiteral(":/whatsnew.md") : l == 1 ? QStringLiteral(":/whatsnew.en.md") : QStringLiteral(":/whatsnew.zh.md"));
     if (f.open(QIODevice::ReadOnly)) log->setMarkdown(whatsNewForPlatform(QString::fromUtf8(f.readAll())));
 }
 

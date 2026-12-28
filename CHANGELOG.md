@@ -3,7 +3,7 @@
 Mỗi lần đổi số phiên bản, sửa đủ 2 chỗ (từ 0.3.18): `CMakeLists.txt` (project VERSION — Bảng điều khiển,
 thông tin tệp của DhammaKey.dll và DhammaKeySettings.exe đều lấy từ đây) và `installer/windows/DhammaKey.wxs`
 (dòng `<?define DkVersion = "x.y.z" ?>`).
-Đồng thời thêm một mục lên ĐẦU `settings/whatsnew.md` và bản tiếng Anh `settings/whatsnew.en.md` (cùng các mục phiên bản, dịch đủ; dòng đầu `[Win]`/`[Mac]` chỉ hiện trên nền tảng đó) — nhật ký "Có gì mới" hiện ở trang Cập nhật, viết lời dễ hiểu cho người dùng
+Đồng thời thêm một mục lên ĐẦU `settings/whatsnew.md` và bản tiếng Anh `settings/whatsnew.en.md` và bản tiếng Hoa `settings/whatsnew.zh.md` (cùng các mục phiên bản, dịch đủ; dòng đầu `[Win]`/`[Mac]` chỉ hiện trên nền tảng đó) — nhật ký "Có gì mới" hiện ở trang Cập nhật, viết lời dễ hiểu cho người dùng
 (tệp này là chi tiết kỹ thuật cho người làm).
 Quy tắc viết `whatsnew.md` (người dùng yêu cầu 15/11/2026): thay đổi chỉ về giao diện ghi đúng một dòng "Tinh chỉnh giao diện."
 (các bản liền nhau chỉ có tinh chỉnh giao diện thì gộp một mục, vd "0.3.14 – 0.3.16"); tính năng kỹ thuật ghi rõ, dòng
@@ -13,7 +13,7 @@ Quy tắc viết `whatsnew.md` (người dùng yêu cầu 15/11/2026): thay đ�
 
 - Bảng điều khiển theo mẫu duyệt 28/12/2026: cửa sổ 800×592 (trước 960×706), chữ 11pt, không mục nào phải cuộn. Mục bên trái: Chung (khởi động cùng máy, phím tắt, biểu tượng khay; gộp mục "Phím tắt"), Tiếng Việt, Tiếng Hoa · Beta (chỉ Windows), Pāli và Sanskrit, rồi các mục cũ. Gõ tiếng Hoa đã bật thì bấm trái biểu tượng khay xoay vòng Việt → Hoa → Anh.
 - Menu khay (Windows): kiểu gõ xếp theo nhóm có tiêu đề (Tiếng Việt, Tiếng Hoa, Pāli), bỏ chân menu có logo DhammaKey (xoá `res/menu-logo.png`). Menu trên macOS thêm cùng tiêu đề nhóm.
-- Giao diện thêm ngôn ngữ thứ ba: Hoa giản thể (`UiLang` = 2) cho Bảng điều khiển, menu khay, menu macOS và thông báo; bảng dịch `settings/i18n_zh.h` khoá theo câu tiếng Anh. Nhật ký "Có gì mới" ở bản Hoa hiện tiếng Anh; bộ cài chưa có tiếng Hoa.
+- Giao diện thêm ngôn ngữ thứ ba: Hoa giản thể (`UiLang` = 2) cho Bảng điều khiển, menu khay, menu macOS và thông báo; bảng dịch `settings/i18n_zh.h` khoá theo câu tiếng Anh. Nhật ký "Có gì mới" có bản Hoa (`settings/whatsnew.zh.md`); bộ cài chưa có tiếng Hoa.
 - Sửa lỗi Windows: chọn "Hán (Pinyin) · Beta" ở menu bấm phải không đổi được kiểu gõ.
 - Lời giới thiệu trong Bảng điều khiển và bộ cài bỏ các chữ "miễn phí", "không thu phí".
 - Gõ tiếng Hoa (Beta, Windows), chuẩn bị đăng: tên kiểu gõ ở popup đổi chế độ ghi "Hán · Beta"; "Có gì mới" (Việt, Anh) có mục riêng. `publish_website.py` chuyển bản vừa bị thay vào `dhammakeyPrevious` của `config.js` (giữ hai bản mỗi loại máy) để trang Tải về còn liên kết bản trước.
