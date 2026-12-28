@@ -197,10 +197,10 @@ static int UiLangNow() { return (int)ReadDword(HKEY_CURRENT_USER, DK_REG_KEY, L"
 
 // Nạp tray icon phím ṃ mang chữ bộ gõ theo trạng thái và màu thanh tác vụ (02/12/2026; bánh xe cam để dành cho Hub).
 // Tệp .ico có sẵn 16/20/24/32/40/48/64 px nên ở 100–400% Windows lấy đúng cỡ, không phải co giãn.
-HICON LoadTrayIcon(int state, bool pali) {
+HICON LoadTrayIcon(int state, bool pali, bool han = false) {
     int sz = GetSystemMetrics(SM_CXSMICON);
     if (sz <= 0) sz = 16;
-    const int glyph = state == 1 ? 2 : state == 2 ? 3 : (pali ? 1 : 0);
+    const int glyph = state == 1 ? 2 : state == 2 ? 3 : han ? 4 : (pali ? 1 : 0);
     int id = DK_KEY_ID(glyph, TaskbarIsLight() ? 0 : 1);
     return (HICON)LoadImageW(g_hInst, MAKEINTRESOURCEW(id), IMAGE_ICON, sz, sz, LR_DEFAULTCOLOR);
 }
@@ -286,12 +286,11 @@ STDMETHODIMP LangBarButton::GetIcon(HICON* icon) {
     int state = 0;
     if (m == DK_METHOD_OFF || (ts_ && ts_->Guard())) state = 1;
     else if (ts_ && ts_->HasConflict()) state = 2;
-    *icon = m == DK_METHOD_HAN_PINYIN && state == 0 ? MakeIcon(L'H', RGB(0x4B, 0x1E, 0x3F))   // kiểu Hán (Beta): chưa có biểu tượng riêng
-                                                    : LoadTrayIcon(state, m == DK_METHOD_PALI_VELTHUIS);
+    *icon = LoadTrayIcon(state, m == DK_METHOD_PALI_VELTHUIS, m == DK_METHOD_HAN_PINYIN);
     if (!*icon) {
         static const wchar_t letters[] = {L'V', L'E', L'V'};
         static const COLORREF colors[] = {RGB(0x4B, 0x1E, 0x3F), RGB(110, 110, 110), RGB(0xB3, 0x26, 0x1E)};
-        *icon = MakeIcon(m == DK_METHOD_PALI_VELTHUIS && state == 0 ? L'P' : letters[state], colors[state]);
+        *icon = MakeIcon(state ? letters[state] : m == DK_METHOD_PALI_VELTHUIS ? L'P' : m == DK_METHOD_HAN_PINYIN ? L'中' : letters[0], colors[state]);
     }
     return *icon ? S_OK : E_FAIL;
 }
@@ -381,7 +380,7 @@ void LangBarButton::ShowMenu(POINT pt) {
     };
     auto header = [&](const wchar_t* text) { AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, text); };
     header(Tr(L"Tiếng Việt", L"Vietnamese", L"越南语"));
-    add(ID_TELEX, L"Telex\tCtrl+Shift+Space");   // phím tắt Việt ↔ Anh ghi ở nhóm gõ tiếng Việt
+    add(ID_TELEX, L"Telex");
     add(ID_VNI, L"VNI");
     add(ID_VIQR, L"VIQR");
     if (ts_->HanMenuVisible()) {   // Beta: chỉ hiện khi bật cờ HanBeta

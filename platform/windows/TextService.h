@@ -58,7 +58,8 @@ public:
     void ChooseMethod(int method);
     int Charset();                 // bảng mã đang dùng (DK_CHARSET_*) — 0.3.20
     void ChooseCharset(int cs);    // đổi bảng mã từ menu khay, lưu registry cho mọi ứng dụng
-    void ToggleOnOff();
+    int ResumeMethod();     // kiểu sẽ trở về khi đang gõ tiếng Anh
+    int NextMethod();       // kiểu kế tiếp trong vòng Việt → Pāli → Hoa → Anh
     void CycleFromTray();   // bấm trái biểu tượng khay
     bool HasConflict() const { return !conflictName_.empty(); }
     bool HanMenuVisible() const;   // mục "Hán (Pinyin) · Beta" chỉ hiện khi bật cờ thử nghiệm và có bảng dữ liệu
@@ -73,6 +74,7 @@ private:
     ITfComposition* comp_ = nullptr;
     dk_engine* eng_ = nullptr;
     int lastMethod_ = DK_METHOD_TELEX;
+    int lastOn_ = DK_METHOD_TELEX;   // kiểu đang gõ trước khi chuyển sang Anh (Ctrl+` bật lại đúng kiểu này)
     LangBarButton* lb_ = nullptr;
     std::wstring conflictName_;          // bộ gõ khác đang chạy (UniKey…), "" nếu không có
     ULONGLONG lastConflictCheck_ = 0;

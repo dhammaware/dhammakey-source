@@ -5,7 +5,7 @@
  */
 #pragma once
 // Luật xử lý phím của DhammaKey trên Linux, KHÔNG phụ thuộc IBus (để thử được bằng core/tests-linux).
-// Cùng hành vi với bản macOS/Windows: Ctrl+Shift+Space (hoặc Ctrl+`) chuyển Việt ↔ Anh, Ctrl+Shift+P bật/tắt Pāli,
+// Cùng hành vi với bản macOS/Windows: Ctrl+Shift+Space xoay vòng Việt → Pāli → Hoa → Anh, Ctrl+` bật/tắt kiểu đang gõ, Ctrl+Shift+P bật/tắt Pāli,
 // Kiểu Hán (Pinyin, Beta) như bản Windows: gõ pinyin, chọn chữ bằng Cách hoặc 1–9 trong bảng của IBus.
 // Alt phải + chữ ra chữ Pāli, tự tắt ở ô mật khẩu/PIN, thanh địa chỉ, ô email/số, cửa sổ dòng lệnh.
 #include <cstdint>
@@ -60,7 +60,7 @@ private:
     bool hanOn_ = false, hanBeta_ = false, hanTrad_ = false;
     dk_engine* eng_;
     bool composing_ = false, rightAlt_ = false;
-    int lastMethod_ = DK_METHOD_TELEX, purpose_ = FREE;
+    int lastMethod_ = DK_METHOD_TELEX, lastOn_ = DK_METHOD_TELEX, purpose_ = FREE;
     bool gPass_ = true, gUrl_ = true, gConsole_ = true, gAscii_ = true;
 };
 }  // namespace dklinux

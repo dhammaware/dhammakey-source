@@ -1,14 +1,14 @@
 ### 0.4.1
-- [Win] Chinese typing (Beta) on Windows and Linux: type pinyin to get Chinese characters, Simplified or Traditional, processed on your computer. Off by default; turn it on in the control panel, "Chinese" section, then click the tray icon (Windows) or pick it in the input method menu (Linux).
+- [Win] Chinese typing (Beta) on Windows and Linux: type pinyin to get Chinese characters, Simplified or Traditional, processed on your computer. Off by default; turn it on in the control panel, "Chinese" section, then press Control + Shift + Space to switch to Chinese.
 - Control panel: drag any empty area to move the window.
-- [Win] Chinese typing (Beta): type pinyin to get Chinese characters, Simplified or Traditional, processed on your computer. Off by default; turn it on in the control panel, "Chinese" section, then click the tray icon to switch Vietnamese → Chinese → English.
 - Step-by-step installer on Windows and Linux: Welcome, License, Installing, Done.
 - Text converter ("Convert text…" in the tray menu): paste a passage, pick the source and target among 10 charsets (Unicode, TCVN3, VNI, VPS, VISCII, VIQR, CP 1258, NCR…), click Convert, then copy the result. Pāli letters are kept.
 - A more compact control panel that fits the screen without scrolling, with one section each for General, Vietnamese, Chinese, and Pāli and Sanskrit.
 - [Win] The tray menu is now arranged in groups and is shorter.
 - The interface is now also available in Chinese (Simplified), besides Vietnamese and English: choose "中文" in the "Appearance" section.
 - When "Check for updates" in the tray menu finds a new version, the notice now says "Click to update": clicking it opens the control panel and downloads the installer right away.
-- Control + Shift + Space now switches between Vietnamese and English typing, the same on Windows and macOS (Control + ` still works). The shortcut is named in the "General" section. The tray menu no longer has "Off – type English".
+- Control + Shift + Space cycles the typing mode: Vietnamese → Pāli → Chinese → English (Chinese is skipped until you turn it on; not yet on macOS); left-clicking the tray icon on Windows follows the same order. Control + ` turns the current mode on or off. The shortcuts are named in the "General" section. The tray menu no longer has "Off – type English".
+- The tray icon shows 中 while typing Chinese; the "Chinese" section has a typing guide.
 - [Win] The tray icon is the ṃ key showing the current input: Vi (Vietnamese), Pā (Pāli), EN (English), and a red Vi when another keyboard conflicts. The orange Dhamma wheel is kept for the DhammaWare Hub.
 - The typing-mode popup and the "Check for updates" notice share one position and one look: frosted purple glass with four rounded corners.
 - "About DhammaKey": smaller logo; the footer is only "Copyright © 2026 Ujudhammo", with no member names. The ™ marks are gone everywhere; the Control Panel footer is also just the copyright line; the eight-letter Dhamma wheel stays still.

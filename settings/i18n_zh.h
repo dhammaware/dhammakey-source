@@ -12,6 +12,33 @@
 
 static QString dkChinese(const QString& en) {
     static const QHash<QString, QString> kTable = {
+        {QStringLiteral(R"DK(Switch typing mode)DK"), QStringLiteral(R"DK(切换输入方式)DK")},
+        {QStringLiteral(R"DK(Quick on / off)DK"), QStringLiteral(R"DK(快速开关)DK")},
+        {QStringLiteral(R"DK(Current mode ↔ English)DK"), QStringLiteral(R"DK(当前方式 ↔ 英文)DK")},
+        {QStringLiteral(R"DK(Vietnamese → Pāli → Chinese → English)DK"), QStringLiteral(R"DK(越南语 → 巴利语 → 中文 → 英语)DK")},
+        {QStringLiteral(R"DK(Vietnamese → Pāli → English)DK"), QStringLiteral(R"DK(越南语 → 巴利语 → 英语)DK")},
+        {QStringLiteral(R"DK(Each press moves to the next mode. Chinese is skipped until you turn it on. Left-clicking the tray icon follows the same order.)DK"), QStringLiteral(R"DK(每按一次切换到下一种方式。未开启中文输入时跳过中文。左键单击托盘图标按同样的顺序切换。)DK")},
+        {QStringLiteral(R"DK(Each press moves to the next mode: Vietnamese, Pāli, English.)DK"), QStringLiteral(R"DK(每按一次切换到下一种方式：越南语、巴利语、英语。)DK")},
+        {QStringLiteral(R"DK(Switches to English; press again to return to the mode you were using.)DK"), QStringLiteral(R"DK(切换到英文；再按一次回到刚才使用的方式。)DK")},
+        {QStringLiteral(R"DK(Pinyin → Chinese characters. After turning it on, press Ctrl + Shift + Space to switch to Chinese)DK"), QStringLiteral(R"DK(拼音 → 汉字。开启后，按 Ctrl + Shift + Space 切换到中文)DK")},
+        {QStringLiteral(R"DK(Experimental, on Windows and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> to switch to Chinese, or choose <b>Chinese (Pinyin) · Beta</b> in the input method menu.)DK"), QStringLiteral(R"DK(试验功能，支持 Windows 和 Linux。开启后，按 <b>Ctrl + Shift + Space</b> 切换到中文，或在输入法菜单中选择<b>中文（拼音）· Beta</b>。)DK")},
+        {QStringLiteral(R"DK(Experimental, on Windows and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> or left-click the tray icon to switch to Chinese; you can also right-click and choose <b>Chinese (Pinyin) · Beta</b>.)DK"), QStringLiteral(R"DK(试验功能，支持 Windows 和 Linux。开启后，按 <b>Ctrl + Shift + Space</b> 或左键单击托盘图标切换到中文；也可以右键选择<b>中文（拼音）· Beta</b>。)DK")},
+        {QStringLiteral(R"DK(Type pinyin without tone marks; the characters appear right below the text)DK"), QStringLiteral(R"DK(输入不带声调的拼音，汉字显示在输入位置下方)DK")},
+        {QStringLiteral(R"DK(Type a whole word or one syllable, then pick the characters. Type <b>v</b> for <b>ü</b>; <b>'</b> separates two syllables that could run together (xi'an).)DK"), QStringLiteral(R"DK(输入整个词或单个音节，然后选字。<b>ü</b> 用 <b>v</b> 输入；<b>'</b> 分隔容易混淆的音节（xi'an）。)DK")},
+        {QStringLiteral(R"DK(While the candidate list is open)DK"), QStringLiteral(R"DK(候选窗口打开时)DK")},
+        {QStringLiteral(R"DK(Space  →  first one)DK"), QStringLiteral(R"DK(空格  →  第一个)DK")},
+        {QStringLiteral(R"DK(1 – 9  →  pick)DK"), QStringLiteral(R"DK(1 – 9  →  选字)DK")},
+        {QStringLiteral(R"DK(- =  →  turn page)DK"), QStringLiteral(R"DK(- =  →  翻页)DK")},
+        {QStringLiteral(R"DK(Enter  →  keep Latin)DK"), QStringLiteral(R"DK(Enter  →  保留字母)DK")},
+        {QStringLiteral(R"DK(Esc  →  cancel)DK"), QStringLiteral(R"DK(Esc  →  取消)DK")},
+        {QStringLiteral(R"DK('  →  split syllables)DK"), QStringLiteral(R"DK('  →  分隔音节)DK")},
+        {QStringLiteral(R"DK(Switch typing mode: Ctrl + Shift + Space
+Quick on / off: Ctrl + `
+
+)DK"), QStringLiteral(R"DK(切换输入方式：Ctrl + Shift + Space
+快速开关：Ctrl + `
+
+)DK")},
         {QStringLiteral(R"DK(There is no information about a new version on the server yet. DhammaKey will try again later.)DK"), QStringLiteral(R"DK(服务器上暂无新版本信息。DhammaKey 会稍后再试。)DK")},
         {QStringLiteral(R"DK(Could not reach the update server. Please check the Internet connection and try again.)DK"), QStringLiteral(R"DK(无法连接更新服务器。请检查网络连接后再试。)DK")},
         {QStringLiteral(R"DK(The update server has a problem (code %1). Please try again later.)DK"), QStringLiteral(R"DK(更新服务器出现问题（代码 %1）。请稍后再试。)DK")},

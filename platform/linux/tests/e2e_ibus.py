@@ -25,11 +25,12 @@ def check(cond, msg):
     if not cond: print("SAI:", msg); fails += 1
 for c in "Vieejt ": key(c, 1 if c.isupper() else 0)
 check("".join(out) == "Việt ", f"Telex ra {out}")
-check(key(0x20, 4 | 1, 65), "Ctrl+Shift+Space phải được bộ gõ nhận")      # tắt
+check(key(0x20, 4 | 1, 65), "Ctrl+Shift+Space phải được bộ gõ nhận")      # Việt → Pāli
+key(0x20, 4 | 1, 65)                                                         # Pāli → Anh
 out.clear(); pre[0] = ''
 check(all(not key(c) for c in "aa "), "đã tắt thì phím đi thẳng")
 check(out == [] and pre[0] == '', "đã tắt thì bộ gõ không chèn chữ")
-key(0x20, 4 | 1, 65)                                                         # bật lại
+key(0x20, 4 | 1, 65)                                                         # Anh → Việt
 out.clear()
 for c in "aa ": key(c)
 check("".join(out) == "â ", f"bật lại, Telex aa → â ({out})")
