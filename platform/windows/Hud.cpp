@@ -151,11 +151,12 @@ bool Render(int method, int w, int h, REAL s) {
         Pen border(Color(150, 0x8C, 0x5A, 0x7C), 1.2f);
         g.DrawPath(&border, &box);
 
-        const bool en = ReadDword(DK_REG_KEY, L"UiLang", 0) == 1;
+        const DWORD ui = ReadDword(DK_REG_KEY, L"UiLang", 0);   // 0 Việt, 1 Anh, 2 Hoa
+        auto tr = [ui](const wchar_t* vi, const wchar_t* en, const wchar_t* zh) { return ui == 2 ? zh : ui == 1 ? en : vi; };
         const wchar_t* letter = method == DK_METHOD_OFF ? L"E" : method == DK_METHOD_PALI_VELTHUIS ? L"P" : method == DK_METHOD_HAN_PINYIN ? L"H" : L"V";
-        const wchar_t* name = method == DK_METHOD_OFF ? (en ? L"Off – type English" : L"Tắt – gõ tiếng Anh")
+        const wchar_t* name = method == DK_METHOD_OFF ? tr(L"Tắt – gõ tiếng Anh", L"Off – type English", L"关闭 – 输入英文")
                             : method == DK_METHOD_PALI_VELTHUIS ? L"Pāli (Velthuis)"
-                            : method == DK_METHOD_HAN_PINYIN ? (en ? L"Chinese (Pinyin) · Beta" : L"Hán (Pinyin) · Beta")
+                            : method == DK_METHOD_HAN_PINYIN ? tr(L"Hán (Pinyin) · Beta", L"Chinese (Pinyin) · Beta", L"中文（拼音）· Beta")
                             : method == DK_METHOD_VNI ? L"VNI" : method == DK_METHOD_VIQR ? L"VIQR" : L"Telex";
         FontFamily fam(L"Segoe UI");
         Font big(&fam, 36 * s, FontStyleBold, UnitPixel);

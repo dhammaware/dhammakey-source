@@ -6,8 +6,8 @@
 
 #include "net.h"
 
-bool dkUiEnglish();  // main.cpp
-static QString tl(const QString& vi, const QString& en) { return dkUiEnglish() ? en : vi; }
+QString dkLoc(const QString& vi, const QString& en);  // main.cpp
+static QString tl(const QString& vi, const QString& en) { return dkLoc(vi, en); }
 
 #include "config.h"   // DK_UPDATE_CURRENT
 #include <QRegularExpression>

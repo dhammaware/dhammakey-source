@@ -395,8 +395,9 @@ static NSImage* Sym(NSString* name) {
 }
 
 - (NSMenu*)menu {
-    // Ngôn ngữ menu theo trang Giao diện của Bảng điều khiển (UiLang: 0 Việt, 1 Anh); chữ giống menu khay Windows
-    const bool en = DefInt(Defs(), @"UiLang", 0) == 1;
+    // Ngôn ngữ menu theo trang Giao diện của Bảng điều khiển (UiLang: 0 Việt, 1 Anh, 2 Hoa); chữ giống menu khay Windows
+    const int ui = DefInt(Defs(), @"UiLang", 0);
+    auto tr = [ui](NSString* vi, NSString* en, NSString* zh) { return ui == 2 ? zh : ui == 1 ? en : vi; };
     NSMenu* m = [[NSMenu alloc] initWithTitle:@"DhammaKey"];
     struct { const char* t; const char* sym; int v; } items[] = {
         {"Telex", "keyboard", DK_METHOD_TELEX}, {"VNI", "keyboard", DK_METHOD_VNI}, {"VIQR", "keyboard", DK_METHOD_VIQR},
@@ -405,7 +406,7 @@ static NSImage* Sym(NSString* name) {
         // Tiêu đề nhóm nhỏ, không bấm được (mẫu menu duyệt 28/12/2026)
         if (it.v == DK_METHOD_TELEX || it.v == DK_METHOD_PALI_VELTHUIS) {
             if (it.v == DK_METHOD_PALI_VELTHUIS) [m addItem:[NSMenuItem separatorItem]];
-            NSString* head = it.v == DK_METHOD_PALI_VELTHUIS ? @"Pāli" : (en ? @"Vietnamese" : @"Tiếng Việt");
+            NSString* head = it.v == DK_METHOD_PALI_VELTHUIS ? @"Pāli" : tr(@"Tiếng Việt", @"Vietnamese", @"越南语");
             [m addItem:[[NSMenuItem alloc] initWithTitle:head action:nil keyEquivalent:@""]];
         }
         NSMenuItem* mi = [self item:[NSString stringWithUTF8String:it.t]
@@ -414,14 +415,14 @@ static NSImage* Sym(NSString* name) {
         [m addItem:mi];
     }
     [m addItem:[NSMenuItem separatorItem]];
-    [m addItem:[self item:(en ? @"Convert text…" : @"Chuyển mã văn bản…")
+    [m addItem:[self item:tr(@"Chuyển mã văn bản…", @"Convert text…", @"文字编码转换…")
                    symbol:@"arrow.left.arrow.right" action:@selector(openConvert:) tag:0]];
-    [m addItem:[self item:(en ? @"DhammaKey control panel…" : @"Bảng điều khiển DhammaKey…")
+    [m addItem:[self item:tr(@"Bảng điều khiển DhammaKey…", @"DhammaKey control panel…", @"DhammaKey 控制面板…")
                    symbol:@"gearshape" action:@selector(openSettings:) tag:0]];
-    [m addItem:[self item:(en ? @"Check for updates" : @"Kiểm tra cập nhật")
+    [m addItem:[self item:tr(@"Kiểm tra cập nhật", @"Check for updates", @"检查更新")
                    symbol:@"arrow.triangle.2.circlepath" action:@selector(checkUpdate:) tag:0]];
     [m addItem:[NSMenuItem separatorItem]];
-    [m addItem:[self item:(en ? @"About DhammaKey" : @"Về DhammaKey") symbol:@"info.circle" action:@selector(openAbout:) tag:0]];
+    [m addItem:[self item:tr(@"Về DhammaKey", @"About DhammaKey", @"关于 DhammaKey") symbol:@"info.circle" action:@selector(openAbout:) tag:0]];
     return m;
 }
 
@@ -596,9 +597,9 @@ static NSPoint HudOrigin(id client) {
 static void DkHudShow(int m, id client) {
     dispatch_async(dispatch_get_main_queue(), ^{
         HudBuild();
-        const bool en = DefInt(Defs(), @"UiLang", 0) == 1;
+        const int ui = DefInt(Defs(), @"UiLang", 0);
         NSString* letter = m == DK_METHOD_OFF ? @"E" : (m == DK_METHOD_PALI_VELTHUIS ? @"P" : @"V");
-        NSString* name = m == DK_METHOD_OFF ? (en ? @"Off – type English" : @"Tắt – gõ tiếng Anh")
+        NSString* name = m == DK_METHOD_OFF ? (ui == 2 ? @"关闭 – 输入英文" : ui == 1 ? @"Off – type English" : @"Tắt – gõ tiếng Anh")
                        : m == DK_METHOD_PALI_VELTHUIS ? @"Pāli (Velthuis)"
                        : m == DK_METHOD_VNI ? @"VNI" : m == DK_METHOD_VIQR ? @"VIQR" : @"Telex";
         gHudLetter.stringValue = letter; [gHudLetter sizeToFit];
