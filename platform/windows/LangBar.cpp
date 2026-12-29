@@ -10,6 +10,7 @@
 #include "TextService.h"
 #include "MenuArt.h"
 #include "UiText.h"
+#include "UiLangText.h"
 #include <olectl.h>
 #include <shellapi.h>
 #include <string>
@@ -46,8 +47,7 @@ static const CharsetItem kCharsets[] = {
 // "&#7879;" biến mất); nhãn nhóm đứng sau dấu Tab nên căn sang phải như cột phím tắt.
 static int UiLangNow();   // 0 Việt, 1 Anh, 2 Hoa (định nghĩa bên dưới)
 static const wchar_t* Tr(const wchar_t* vi, const wchar_t* en, const wchar_t* zh) {
-    const int l = UiLangNow();
-    return l == 2 ? zh : l == 1 ? en : vi;
+    return DkPickText(UiLangNow(), vi, en, zh);
 }
 // Phần chữ tiếng Việt trong tên và nhãn nhóm của bảng mã, đổi theo ngôn ngữ giao diện
 static std::wstring CharsetWords(std::wstring t) {

@@ -9,6 +9,7 @@
 #include <QHash>
 #include <QString>
 #include "strings.h"
+#include "lang/lang_all.h"
 
 // Việt → Anh: chỉ chữ cố định trên các trang
 static QString dkEnglish(const QString& vi) {
@@ -31,23 +32,35 @@ static QString dkEnglish(const QString& vi) {
     return it == kTable.constEnd() ? vi : it.value();
 }
 
-// Anh → Hoa (giản thể): cả hai bảng
-static QString dkChinese(const QString& en) {
-    static const QHash<QString, QString> kTable = [] {
+// Anh → ngôn ngữ giao diện ui (2 trở lên). Hoa giản thể lấy ở strings.h, ngôn ngữ Beta ở lang/.
+// Câu không có thì giữ tiếng Anh.
+static QString dkTranslate(int ui, const QString& en) {
+    static const QHash<QString, QString> kZh = [] {
         QHash<QString, QString> t;
         for (const DkText& r : kDkPageTexts) t.insert(QString::fromUtf8(r.en), QString::fromUtf8(r.zh));
         for (const DkText& r : kDkRuntimeTexts) t.insert(QString::fromUtf8(r.en), QString::fromUtf8(r.zh));
         return t;
     }();
+    auto find = [ui](const QString& key, QString* out) {
+        if (ui == 2) {
+            const auto it = kZh.constFind(key);
+            if (it == kZh.constEnd()) return false;
+            *out = it.value();
+            return true;
+        }
+        const char* t = dkExtraText(ui, key.toUtf8().constData());
+        if (t) *out = QString::fromUtf8(t);
+        return t != nullptr;
+    };
+    QString out;
     // Chú thích (i) được bọc trong <div style='white-space:normal'>…</div>: tra phần bên trong rồi bọc lại
     static const QString pre = QStringLiteral("<div style='white-space:normal'>"), post = QStringLiteral("</div>");
     if (en.startsWith(pre) && en.endsWith(post)) {
         const QString inner = en.mid(pre.size(), en.size() - pre.size() - post.size());
-        const auto it = kTable.constFind(inner);
-        return it == kTable.constEnd() ? en : pre + it.value() + post;
+        return find(inner, &out) ? pre + out + post : en;
     }
     // Dòng phiên bản ở trang Cập nhật: "Using DhammaKey 0.4.1"
     static const QString using_ = QStringLiteral("Using DhammaKey ");
-    if (en.startsWith(using_)) return kTable.value(using_, using_) + en.mid(using_.size());
-    return kTable.value(en, en);
+    if (en.startsWith(using_)) return (find(using_, &out) ? out : using_) + en.mid(using_.size());
+    return find(en, &out) ? out : en;
 }

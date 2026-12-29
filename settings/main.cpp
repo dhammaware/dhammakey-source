@@ -176,22 +176,32 @@ void set(const wchar_t* name, int value) { dkstore::set(QString::fromWCharArray(
 #endif
 } // namespace store
 
-// Ngôn ngữ giao diện (UiLang): 0 = Tiếng Việt, 1 = English, 2 = 中文 (giản thể, 28/12/2026).
-static int uiLang() { const int v = store::get(L"UiLang", 0); return v == 1 || v == 2 ? v : 0; }
-// Chuỗi theo ngôn ngữ đang chọn (dùng cho lời báo hiện ra lúc chạy, có %1). Tiếng Hoa tra theo câu tiếng Anh (strings.h).
+// Ngôn ngữ giao diện (UiLang): 0 = Tiếng Việt, 1 = English, 2 = 中文 (giản thể), 3–7 = bản Beta (lang/lang_all.h).
+static int uiLang() { const int v = store::get(L"UiLang", 0); return v >= 0 && v <= kDkUiLangLast ? v : 0; }
+// Chuỗi theo ngôn ngữ đang chọn (dùng cho lời báo hiện ra lúc chạy, có %1). Từ Hoa trở đi tra theo câu tiếng Anh.
 static QString lang(const QString& vi, const QString& en) {
     const int l = uiLang();
-    return l == 0 ? vi : l == 1 ? en : dkChinese(en);
+    return l == 0 ? vi : l == 1 ? en : dkTranslate(l, en);
 }
 QString dkLoc(const QString& vi, const QString& en) { return lang(vi, en); }  // dùng ở net.cpp cho lời báo lỗi mạng
-// Đặt chữ cho nhãn/nút đổi lúc chạy, nhớ đủ ba bản để translatePages đổi lại khi đổi ngôn ngữ; arg thay cho %1
+// Ghép các cặp (câu tiếng Anh, chữ thay cho %1) theo ngôn ngữ đang chọn
+static QString translateParts(const QStringList& parts) {
+    QStringList out;
+    for (int i = 0; i + 1 < parts.size(); i += 2) {
+        const QString t = dkTranslate(uiLang(), parts[i]);
+        out << (parts[i + 1].isNull() ? t : t.arg(parts[i + 1]));
+    }
+    const bool noSpace = uiLang() == 2 || uiLang() == 6 || uiLang() == 7;  // Hoa, Nhật viết liền câu
+    return out.join(noSpace ? QString() : QStringLiteral(" "));
+}
+// Đặt chữ cho nhãn/nút đổi lúc chạy, nhớ bản Việt, Anh và câu khoá để translatePages đổi lại khi đổi ngôn ngữ
 static void setTr(QWidget* w, const QString& vi, const QString& en, const QString& arg = QString()) {
     auto fill = [&](const QString& t) { return arg.isNull() ? t : t.arg(arg); };
     w->setProperty("dkVi", fill(vi));
     w->setProperty("dkViEn", fill(en));
-    w->setProperty("dkViZh", fill(dkChinese(en)));
+    w->setProperty("dkViParts", QStringList{en, arg});
     const int l = uiLang();
-    const QString t = w->property(l == 0 ? "dkVi" : l == 1 ? "dkViEn" : "dkViZh").toString();
+    const QString t = l == 0 ? fill(vi) : l == 1 ? fill(en) : translateParts({en, arg});
     if (QLabel* lb = qobject_cast<QLabel*>(w)) lb->setText(t);
     else if (QAbstractButton* b = qobject_cast<QAbstractButton*>(w)) b->setText(t);
 }
@@ -247,6 +257,17 @@ static Theme makeTheme(int i) {
 #ifndef DK_SLOGAN
 #define DK_SLOGAN "Breaking barriers \u2013 typing beyond"
 #endif
+// Windows: chữ Hán theo đúng vùng (Nhật, Phồn thể) và chữ Miến, Thái, Hàn lấy phông đúng của hệ; phông thiếu thì Qt tự thay
+static Theme themeForUi(int i) {
+    Theme t = makeTheme(i);
+#ifdef _WIN32
+    static const char* const kFont[] = {"Myanmar Text", "Leelawadee UI", "Malgun Gothic", "Yu Gothic UI", "Microsoft JhengHei UI"};
+    const int l = uiLang();
+    if (l >= 3 && QFontDatabase().families().contains(QLatin1String(kFont[l - 3])))
+        t.font = t.titleFont = QLatin1String(kFont[l - 3]);
+#endif
+    return t;
+}
 static Theme g_theme = makeTheme(0);
 // Bản tiếng Anh của lời giới thiệu, bản quyền và dòng phiên bản. Dùng khi giao diện là tiếng Anh. Giữ đồng bộ với bản tiếng Việt trong AboutWindow (duyệt 08/12/2026).
 #define DK_ABOUT_EN_TEXT \
@@ -326,14 +347,16 @@ static QString whatsNewForPlatform(const QString& md) {
 // Nhật ký "Có gì mới" theo ngôn ngữ giao diện: mỗi ngôn ngữ một tệp
 static void loadWhatsNew(QTextBrowser* log) {
     const int l = uiLang();
-    QFile f(l == 0 ? QStringLiteral(":/whatsnew.md") : l == 1 ? QStringLiteral(":/whatsnew.en.md") : QStringLiteral(":/whatsnew.zh.md"));
+    // Nhật ký chưa có bản Miến, Thái, Hàn, Nhật: hiện tiếng Anh
+    QFile f(l == 0 ? QStringLiteral(":/whatsnew.md") : l == 2 ? QStringLiteral(":/whatsnew.zh.md")
+            : l == 7 ? QStringLiteral(":/whatsnew.zht.md") : QStringLiteral(":/whatsnew.en.md"));
     if (f.open(QIODevice::ReadOnly)) log->setMarkdown(whatsNewForPlatform(QString::fromUtf8(f.readAll())));
 }
 
 static QString styleSheetFor(const Theme& t) {
     QString s = QStringLiteral(R"(
         /* Cỡ chữ (mẫu 800×592 duyệt 28/12/2026): chữ thường 11pt, không chữ nào dưới 10pt, không trang nào phải cuộn */
-        QWidget { font-family: "${font}"; font-size: 11pt; color: ${text}; }
+        QWidget { font-family: "${font}"; font-size: ${size}; color: ${text}; }
         #root, #page, QStackedWidget, QScrollArea, #scrollBody { background: ${bg}; border: none; }
         #nav { background: ${nav}; border: none; outline: none; padding: 6px; }
         QListWidget#nav { padding: 0; font-size: 10.5pt; }
@@ -381,7 +404,9 @@ static QString styleSheetFor(const Theme& t) {
         QProgressBar::chunk { background: ${accent}; border-radius: 2px; }
     )");
     QMap<QString, QString> v = {
-        {"font", t.font}, {"titleFont", t.titleFont}, {"bg", t.bg.name()}, {"nav", t.nav.name()},
+        {"font", t.font}, {"titleFont", t.titleFont},
+        // Chữ Miến cao dòng hơn: thu nhỏ một chút để trang không phải cuộn
+        {"size", uiLang() == 3 ? QStringLiteral("9.5pt") : QStringLiteral("11pt")}, {"bg", t.bg.name()}, {"nav", t.nav.name()},
         {"card", t.card.name()}, {"border", t.border.name()}, {"sep", t.sep.name()}, {"text", t.text.name()},
         {"hint", t.hint.name()}, {"accent", t.accent.name()}, {"accentText", t.accentText.name()},
         {"ctrl", t.ctrl.name()}, {"ctrlHover", t.ctrlHover.name()}, {"ctrlBorder", t.ctrlBorder.name()},
@@ -792,6 +817,7 @@ static QWidget* addRow(QVBoxLayout* body, const QString& title, const QString& h
     QHBoxLayout* h = new QHBoxLayout(row);
     h->setContentsMargins(0, 7, 0, 7);
     h->setSpacing(12);
+    row->setProperty("dkRow", true);
     QString icon = iconForRow(title);
     if (!icon.isEmpty()) h->addWidget(iconLabel(icon), 0, Qt::AlignVCenter);
     QVBoxLayout* text = new QVBoxLayout;
@@ -1207,7 +1233,7 @@ public:
     }
 
     void applySkin(int skin) {
-        g_theme = makeTheme(skin);
+        g_theme = themeForUi(skin);
         qApp->setStyleSheet(styleSheetFor(g_theme));
         QPalette pal = qApp->palette();
         pal.setColor(QPalette::Window, g_theme.bg);
@@ -1219,6 +1245,10 @@ public:
         pal.setColor(QPalette::Highlight, g_theme.accent);
         pal.setColor(QPalette::HighlightedText, g_theme.accentText);
         qApp->setPalette(pal);
+        // Chữ Miến cao dòng hơn: thu lề dòng để trang đỡ phải cuộn
+        const int rowPad = uiLang() == 3 ? 2 : 7;
+        for (QWidget* w : findChildren<QWidget*>())
+            if (w->property("dkRow").toBool()) w->layout()->setContentsMargins(0, rowPad, 0, rowPad);
 #ifdef _WIN32
         // Thanh tiêu đề tối theo skin (Windows 10 1809+; máy cũ bỏ qua)
         BOOL dark = g_theme.dark ? TRUE : FALSE;
@@ -1298,8 +1328,8 @@ public:
                 if (!vi.isEmpty() && !dump->contains(vi)) dump->append(vi);
                 return cur;
             }
-            const QVariant zhFixed = o->property((QByteArray(prop) + "Zh").constData());
-            if (uiLang() == 2 && zhFixed.isValid()) return zhFixed.toString();
+            const QVariant parts = o->property((QByteArray(prop) + "Parts").constData());
+            if (uiLang() >= 2 && parts.isValid()) return translateParts(parts.toStringList());
             if (en && enFixed.isValid()) return lang(vi, enFixed.toString());
             return en ? lang(vi, dkEnglish(vi)) : vi;
         };
@@ -1727,10 +1757,16 @@ private:
             lang->addItem(QStringLiteral("Tiếng Việt"), 0);
             lang->addItem(QStringLiteral("English"), 1);
             lang->addItem(QStringLiteral("中文"), 2);
+            lang->addItem(QStringLiteral("繁體中文 · Beta"), 7);
+            lang->addItem(QStringLiteral("日本語 · Beta"), 6);
+            lang->addItem(QStringLiteral("한국어 · Beta"), 5);
+            lang->addItem(QStringLiteral("ไทย · Beta"), 4);
+            lang->addItem(QStringLiteral("မြန်မာ · Beta"), 3);
             lang->setProperty("dkNoTr", true);
-            lang->setCurrentIndex(::uiLang());
+            lang->setCurrentIndex(lang->findData(::uiLang()));
             connect(lang, QOverload<int>::of(&QComboBox::currentIndexChanged), [this, lang](int) {
                 store::set(L"UiLang", lang->currentData().toInt());
+                applySkin(store::get(L"Skin", 0));   // đổi phông theo chữ viết
                 retranslateNav();
             });
             addRow(lb, QStringLiteral("Language"),
@@ -2030,21 +2066,23 @@ private slots:
             conflictLabel_->setObjectName("");
             conflictBtn_->hide();
         } else {
-            QStringList vi, en, zh;
+            QStringList vi, en, parts;
             if (!apps.isEmpty()) {
-                vi << QStringLiteral("%1 đang chạy, có thể làm gõ sai dấu.").arg(apps.join(QStringLiteral(", ")));
-                en << QStringLiteral("%1 is running and may cause wrong marks.").arg(apps.join(QStringLiteral(", ")));
-                zh << dkChinese(QStringLiteral("%1 is running and may cause wrong marks.")).arg(apps.join(QStringLiteral(", ")));
+                const QString list = apps.join(QStringLiteral(", "));
+                vi << QStringLiteral("%1 đang chạy, có thể làm gõ sai dấu.").arg(list);
+                en << QStringLiteral("%1 is running and may cause wrong marks.").arg(list);
+                parts << QStringLiteral("%1 is running and may cause wrong marks.") << list;
             }
             if (!src.isEmpty()) {
-                vi << QStringLiteral("Bộ gõ của macOS đang có trong danh sách nguồn nhập: %1.").arg(src.join(QStringLiteral(", ")));
-                en << QStringLiteral("macOS input methods in the input source list: %1.").arg(src.join(QStringLiteral(", ")));
-                zh << dkChinese(QStringLiteral("macOS input methods in the input source list: %1.")).arg(src.join(QStringLiteral(", ")));
+                const QString list = src.join(QStringLiteral(", "));
+                vi << QStringLiteral("Bộ gõ của macOS đang có trong danh sách nguồn nhập: %1.").arg(list);
+                en << QStringLiteral("macOS input methods in the input source list: %1.").arg(list);
+                parts << QStringLiteral("macOS input methods in the input source list: %1.") << list;
             }
             setTr(conflictLabel_, vi.join(QLatin1Char(' ')), en.join(QLatin1Char(' ')));
-            // Câu ghép không tra được trong bảng dịch: đặt riêng bản Hoa
-            conflictLabel_->setProperty("dkViZh", zh.join(QString()));
-            if (uiLang() == 2) conflictLabel_->setText(zh.join(QString()));
+            // Câu ghép không tra được nguyên câu: nhớ từng câu khoá để dịch riêng
+            conflictLabel_->setProperty("dkViParts", parts);
+            if (uiLang() >= 2) conflictLabel_->setText(translateParts(parts));
             conflictLabel_->setObjectName("warn");
             setTr(conflictBtn_, QStringLiteral("Tắt"), QStringLiteral("Turn off"));
             conflictBtn_->show();
@@ -2484,7 +2522,7 @@ static int runAbout(int argc, char* argv[]) {
 #endif
     QApplication app(argc, argv);
     app.setStyle("Fusion");
-    g_theme = makeTheme(store::get(L"Skin", 0));
+    g_theme = themeForUi(store::get(L"Skin", 0));
 #ifndef _WIN32
     // macOS/Linux: chỉ một cửa sổ Về. Lần mở thứ hai nhắn cho bản đang chạy hiện lên rồi thoát
     // (như Bảng điều khiển; Windows đã làm bằng mutex ở trên).
@@ -2668,7 +2706,7 @@ static int runConvert(int argc, char* argv[]) {
 #endif
     QApplication app(argc, argv);
     app.setStyle("Fusion");
-    g_theme = makeTheme(store::get(L"Skin", 0));
+    g_theme = themeForUi(store::get(L"Skin", 0));
     app.setStyleSheet(styleSheetFor(g_theme));
     QPalette pal = app.palette();
     pal.setColor(QPalette::Window, g_theme.bg);
@@ -3299,6 +3337,13 @@ int main(int argc, char* argv[]) {
     for (int i = 1; i < argc; ++i)
         if (QString::fromLocal8Bit(argv[i]) == QStringLiteral("--en")) {
             store::set(L"UiLang", 1);
+            w.retranslateNav();
+        }
+    // --ui <số>: xem trước một ngôn ngữ giao diện khi chụp ảnh (0–7)
+    for (int i = 1; i + 1 < argc; ++i)
+        if (QString::fromLocal8Bit(argv[i]) == QStringLiteral("--ui")) {
+            store::set(L"UiLang", QString::fromLocal8Bit(argv[i + 1]).toInt());
+            w.applySkin(store::get(L"Skin", 0));
             w.retranslateNav();
         }
     // Chụp ảnh từng trang để xem trước giao diện: DhammaKeySettings --shots <thư mục> [skin]

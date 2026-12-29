@@ -18,6 +18,15 @@
 #include "dhammakey_pali_keys.h"
 #include "MacConflict.h"
 #import "DKUiText.h"
+#include "../../settings/lang/lang_all.h"
+
+// Chữ theo ngôn ngữ giao diện: ba ngôn ngữ đủ chữ, còn lại là Beta (thiếu thì tiếng Anh)
+static NSString* PickText(int ui, NSString* vi, NSString* en, NSString* zh) {
+    if (ui == 2) return zh;
+    if (ui == 0) return vi;
+    const char* t = dkExtraText(ui, en.UTF8String);
+    return t ? [NSString stringWithUTF8String:t] : en;
+}
 
 static NSString* const kSuite = @"org.dhammaware.dhammakey";
 
@@ -408,7 +417,7 @@ static NSImage* Sym(NSString* name) {
 - (NSMenu*)menu {
     // Ngôn ngữ menu theo trang Giao diện của Bảng điều khiển (UiLang: 0 Việt, 1 Anh, 2 Hoa); chữ giống menu khay Windows
     const int ui = DefInt(Defs(), @"UiLang", 0);
-    auto tr = [ui](NSString* vi, NSString* en, NSString* zh) { return ui == 2 ? zh : ui == 1 ? en : vi; };
+    auto tr = [ui](NSString* vi, NSString* en, NSString* zh) { return PickText(ui, vi, en, zh); };
     NSMenu* m = [[NSMenu alloc] initWithTitle:@"DhammaKey"];
     struct { const char* t; const char* sym; int v; } items[] = {
         {"Telex", "keyboard", DK_METHOD_TELEX}, {"VNI", "keyboard", DK_METHOD_VNI}, {"VIQR", "keyboard", DK_METHOD_VIQR},
@@ -609,7 +618,7 @@ static void DkHudShow(int m, id client) {
     dispatch_async(dispatch_get_main_queue(), ^{
         HudBuild();
         const int ui = DefInt(Defs(), @"UiLang", 0);
-        auto tr = [ui](NSString* vi, NSString* en, NSString* zh) { return ui == 2 ? zh : ui == 1 ? en : vi; };
+        auto tr = [ui](NSString* vi, NSString* en, NSString* zh) { return PickText(ui, vi, en, zh); };
         NSString* letter = m == DK_METHOD_OFF ? @"E" : (m == DK_METHOD_PALI_VELTHUIS ? @"P" : @"V");
         NSString* name = m == DK_METHOD_OFF ? tr(DK_TXT_OFF_TYPE_ENGLISH)
                        : m == DK_METHOD_PALI_VELTHUIS ? @"Pāli (Velthuis)"

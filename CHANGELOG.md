@@ -11,6 +11,7 @@ Quy tắc viết `whatsnew.md` (người dùng yêu cầu 15/11/2026): thay đ�
 
 ## 0.4.1 — đang làm (chưa phát hành)
 
+- Giao diện thêm Miến, Thái, Hàn, Nhật, Hoa phồn thể (Beta, `UiLang` 3–7, `settings/lang/`); bản dịch máy soạn, chờ người bản ngữ rà; câu thiếu hiện tiếng Anh.
 - Mã: gom chữ giao diện về bảng theo ngôn ngữ (`settings/strings.h`, `platform/windows/UiText.h`, `platform/macos/DKUiText.h`), thêm phép thử `strings`; chữ hiển thị giữ nguyên.
 - Phím tắt (duyệt 28/12/2026): `Ctrl+Shift+Cách` và bấm trái biểu tượng khay xoay vòng Việt → Pāli → Hoa → Anh (`dk_method_next` ở `core/include/dhammakey.h`, dùng chung Windows, Linux, macOS; chưa bật tiếng Hoa thì bỏ qua Hoa). `Ctrl+\`` bật/tắt kiểu đang gõ, nhớ ở `LastOnMethod`.
 - Biểu tượng khay khi gõ tiếng Hoa: phím măng cụt chữ 中 (`key-han-*.ico`) thay chữ H; popup đổi kiểu gõ cũng dùng 中.

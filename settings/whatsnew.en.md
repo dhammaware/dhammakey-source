@@ -1,4 +1,5 @@
 ### 0.4.1
+- The interface now also comes in Burmese, Thai, Korean, Japanese and Traditional Chinese (Beta): choose it in the "Appearance" section.
 - [Win] Chinese typing (Beta) on Windows and Linux: type pinyin to get Chinese characters, Simplified or Traditional, processed on your computer. Off by default; turn it on in the control panel, "Chinese" section, then press Control + Shift + Space to switch to Chinese.
 - Control panel: drag any empty area to move the window.
 - Step-by-step installer on Windows and Linux: Welcome, License, Installing, Done.
