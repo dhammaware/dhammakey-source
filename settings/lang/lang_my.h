@@ -574,4 +574,6 @@ Update now?)DK",
      R"DK(ဘာသာစကားနှင့် ရိုက်နည်းသို့ ပြန်ရန်)DK"},
     {R"DK(Open)DK",
      R"DK(ဖွင့်ရန်)DK"},
+    {R"DK(Typing style: )DK",
+     R"DK(ရိုက်ပုံစံ: )DK"},
 };

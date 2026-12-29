@@ -574,4 +574,6 @@ Update now?)DK",
      R"DK(กลับไปที่ ภาษาและการพิมพ์)DK"},
     {R"DK(Open)DK",
      R"DK(เปิด)DK"},
+    {R"DK(Typing style: )DK",
+     R"DK(รูปแบบการพิมพ์: )DK"},
 };

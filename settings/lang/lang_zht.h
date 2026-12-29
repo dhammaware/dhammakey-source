@@ -574,4 +574,6 @@ Update now?)DK",
      R"DK(返回語言和輸入法)DK"},
     {R"DK(Open)DK",
      R"DK(開啟)DK"},
+    {R"DK(Typing style: )DK",
+     R"DK(輸入方式：)DK"},
 };

@@ -38,6 +38,8 @@ public:
     void loadSettings();                 // đọc ~/.config/dhammakey/settings.ini
     int method() const;
     int lastViet() const { return lastMethod_; }
+    bool hanTraditional() const { return hanTrad_; }
+    void setHanTraditional(bool on);    // Giản thể / Phồn thể từ menu; lưu lại
     void setPurpose(int purpose) { purpose_ = purpose; }
     Result setMethod(int m);             // lưu lại; chốt chữ đang soạn
     Result key(uint32_t keyval, uint32_t keycode, uint32_t state);

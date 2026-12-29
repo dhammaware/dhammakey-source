@@ -1,5 +1,6 @@
 ### 0.4.1
 - Bảng điều khiển gom các ngôn ngữ vào một mục "Ngôn ngữ & Bộ gõ"; bấm "Cài" để chỉnh từng ngôn ngữ. Cửa sổ "Về DhammaKey" mở thêm được ở mục "Cập nhật".
+- Menu khay gọn hơn: mỗi ngôn ngữ một dòng, bấm là chọn; "Kiểu gõ" mở các kiểu của ngôn ngữ đang chọn. "Kiểm tra cập nhật" và "Về DhammaKey" nằm ở Bảng điều khiển, mục "Cập nhật".
 - Giao diện có thêm tiếng Miến, Thái, Hàn, Nhật và Hoa phồn thể (Beta): chọn ở mục "Giao diện".
 - [Win] Gõ tiếng Hoa (Beta) trên Windows và Linux: gõ pinyin ra chữ Hán, chọn Giản thể hoặc Phồn thể, xử lý ngay trên máy. Mặc định đang tắt; bật ở Bảng điều khiển, mục "Ngôn ngữ & Bộ gõ", rồi bấm Control + Shift + Cách để chuyển sang Hoa.
 - Bảng điều khiển: bấm vào chỗ trống rồi kéo để di chuyển.

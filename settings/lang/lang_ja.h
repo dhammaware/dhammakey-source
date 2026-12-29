@@ -574,4 +574,6 @@ Update now?)DK",
      R"DK(言語と入力に戻る)DK"},
     {R"DK(Open)DK",
      R"DK(開く)DK"},
+    {R"DK(Typing style: )DK",
+     R"DK(入力方式：)DK"},
 };

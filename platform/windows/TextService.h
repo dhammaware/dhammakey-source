@@ -57,6 +57,9 @@ public:
     int Method();
     void ChooseMethod(int method);
     int Charset();                 // bảng mã đang dùng (DK_CHARSET_*) — 0.3.20
+    bool HanTraditional() const { return hanTrad_; }
+    void ChooseHanScript(bool traditional);   // Giản thể / Phồn thể từ menu khay
+    int LastVietMethod() const { return lastMethod_; }
     void ChooseCharset(int cs);    // đổi bảng mã từ menu khay, lưu registry cho mọi ứng dụng
     int ResumeMethod();     // kiểu sẽ trở về khi đang gõ tiếng Anh
     int NextMethod();       // kiểu kế tiếp trong vòng Việt → Pāli → Hoa → Anh
