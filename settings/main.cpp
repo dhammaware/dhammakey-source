@@ -384,6 +384,7 @@ static QString styleSheetFor(const Theme& t) {
                     padding: 4px 10px; min-width: 180px; }
         QComboBox:hover { background: ${ctrlHover}; }
         QComboBox::drop-down { border: none; width: 28px; }
+        QComboBox:disabled { color: ${hint}; }
         QComboBox::down-arrow { image: url(${arrow}); width: 12px; height: 12px; }
         QComboBox QAbstractItemView { background: ${card}; color: ${text}; border: 1px solid ${ctrlBorder};
                                       outline: none; selection-background-color: ${navSel};
