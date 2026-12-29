@@ -9,6 +9,7 @@
 #include "Guard.h"
 #include "TextService.h"
 #include "MenuArt.h"
+#include "UiText.h"
 #include <olectl.h>
 #include <shellapi.h>
 #include <string>
@@ -51,13 +52,13 @@ static const wchar_t* Tr(const wchar_t* vi, const wchar_t* en, const wchar_t* zh
 // Phần chữ tiếng Việt trong tên và nhãn nhóm của bảng mã, đổi theo ngôn ngữ giao diện
 static std::wstring CharsetWords(std::wstring t) {
     static const wchar_t* const kWords[][3] = {
-        {L"Unicode dựng sẵn", L"Unicode precomposed", L"Unicode 预组合"},
-        {L"Unicode tổ hợp", L"Unicode combining", L"Unicode 组合"},
-        {L"NCR thập phân", L"NCR decimal", L"NCR 十进制"},
-        {L"NCR thập lục", L"NCR hexadecimal", L"NCR 十六进制"},
-        {L"Mặc định", L"Default", L"默认"},
-        {L"Phông cũ", L"Old fonts", L"旧字体"},
-        {L"Chữ thường", L"Plain text", L"纯文本"}};
+        {DK_TXT_UNICODE_PRECOMPOSED},
+        {DK_TXT_UNICODE_COMBINING},
+        {DK_TXT_NCR_DECIMAL},
+        {DK_TXT_NCR_HEXADECIMAL},
+        {DK_TXT_DEFAULT},
+        {DK_TXT_OLD_FONTS},
+        {DK_TXT_PLAIN_TEXT}};
     for (const auto& w : kWords) {
         const size_t at = t.find(w[0]);
         if (at != std::wstring::npos) t.replace(at, wcslen(w[0]), Tr(w[0], w[1], w[2]));
@@ -75,8 +76,8 @@ static std::wstring CharsetMenuText(const CharsetItem& c, bool withTag) {
 
 static std::wstring CharsetLabel(int cs) {
     for (const auto& c : kCharsets)
-        if (c.id == cs) return std::wstring(Tr(L"Bảng mã: ", L"Charset: ", L"字符编码：")) + CharsetWords(c.shortName);
-    return Tr(L"Bảng mã", L"Charset", L"字符编码");
+        if (c.id == cs) return std::wstring(Tr(DK_TXT_CHARSET)) + CharsetWords(c.shortName);
+    return Tr(DK_TXT_CHARSET2);
 }
 
 // Mở cửa sổ cài đặt: DhammaKeySettings.exe nằm cạnh DLL 64-bit (C:\Program Files\DhammaKey).
@@ -114,9 +115,9 @@ const wchar_t* MethodName(int m) {
         case DK_METHOD_VNI: return L"VNI";
         case DK_METHOD_VIQR: return L"VIQR";
         case DK_METHOD_PALI_VELTHUIS: return L"Pāli";
-        case DK_METHOD_HAN_PINYIN: return Tr(L"Hán · Beta", L"Chinese · Beta", L"中文 · Beta");
+        case DK_METHOD_HAN_PINYIN: return Tr(DK_TXT_CHINESE_BETA);
     }
-    return Tr(L"Tắt", L"Off", L"关闭");
+    return Tr(DK_TXT_OFF);
 }
 
 // Dự phòng khi không nạp được tray icon từ tài nguyên: vẽ phím vuông màu có một chữ trắng
@@ -257,17 +258,17 @@ STDMETHODIMP LangBarButton::GetTooltipString(BSTR* tip) {
     if (ts_ && ts_->Guard() && m != DK_METHOD_OFF)
         {
         const int k = ts_->Guard();
-        const wchar_t* where = k == guard::PASSWORD ? Tr(guard::KindName(k), L"Password field", L"密码框")
-                             : k == guard::URL ? Tr(guard::KindName(k), L"Address bar", L"地址栏")
-                             : k == guard::CONSOLE ? Tr(guard::KindName(k), L"Command line", L"命令行")
-                             : Tr(guard::KindName(k), L"Email or number field", L"邮箱或数字框");
-        s += std::wstring(L"\n") + where + Tr(L" — tạm tắt gõ dấu", L" — diacritics off for now", L" — 暂时关闭加符号");
+        const wchar_t* where = k == guard::PASSWORD ? Tr(guard::KindName(k), DK_TXT_FIELD_PASSWORD)
+                             : k == guard::URL ? Tr(guard::KindName(k), DK_TXT_FIELD_URL)
+                             : k == guard::CONSOLE ? Tr(guard::KindName(k), DK_TXT_FIELD_CONSOLE)
+                             : Tr(guard::KindName(k), DK_TXT_FIELD_EMAIL_NUMBER);
+        s += std::wstring(L"\n") + where + Tr(DK_TXT_DIACRITICS_OFF_FOR_NOW);
     }
     else if (ts_ && ts_->HasConflict() && m != DK_METHOD_OFF)
-        s += std::wstring(L"\n") + Tr(L"Cảnh báo: ", L"Warning: ", L"注意：") + ts_->ConflictName() +
-             Tr(L" đang chạy, có thể gõ sai. Hãy thoát chương trình ấy.", L" is running and may cause wrong typing. Please quit it.", L" 正在运行，可能导致输入错误。请退出该程序。");
+        s += std::wstring(L"\n") + Tr(DK_TXT_WARNING) + ts_->ConflictName() +
+             Tr(DK_TXT_IS_RUNNING_AND_MAY_CAUSE_WRONG_TYP);
     else
-        s += Tr(L" (bấm chuột phải để chọn kiểu gõ)", L" (right-click to choose a mode)", L"（右键选择输入方式）");
+        s += Tr(DK_TXT_RIGHT_CLICK_TO_CHOOSE_A_MODE);
     *tip = SysAllocString(s.c_str());
     return *tip ? S_OK : E_OUTOFMEMORY;
 }
@@ -308,8 +309,8 @@ STDMETHODIMP LangBarButton::InitMenu(ITfMenu* menu) {
     int m = ts_->Method();
     struct { UINT id; const wchar_t* text; } items[] = {
         {ID_TELEX, L"Telex"}, {ID_VNI, L"VNI"}, {ID_VIQR, L"VIQR"},
-        {ID_PALI, L"Pāli (Velthuis)"}, {ID_OFF, Tr(L"Tắt – gõ tiếng Anh", L"Off – type English", L"关闭 – 输入英文")},
-        {ID_HAN, Tr(L"Hán (Pinyin) · Beta", L"Chinese (Pinyin) · Beta", L"中文（拼音）· Beta")},
+        {ID_PALI, L"Pāli (Velthuis)"}, {ID_OFF, Tr(DK_TXT_OFF_TYPE_ENGLISH)},
+        {ID_HAN, Tr(DK_TXT_CHINESE_PINYIN_BETA)},
     };
     for (auto& it : items) {
         if (it.id == ID_HAN && !ts_->HanMenuVisible()) continue;
@@ -333,14 +334,14 @@ STDMETHODIMP LangBarButton::InitMenu(ITfMenu* menu) {
         }
         menu->AddMenuItem(0, TF_LBMENUF_SEPARATOR, nullptr, nullptr, nullptr, 0, nullptr);
     }
-    std::wstring convert = Tr(L"Chuyển mã văn bản…", L"Convert text…", L"文字编码转换…");
+    std::wstring convert = Tr(DK_TXT_CONVERT_TEXT);
     menu->AddMenuItem(ID_CONVERT, 0, nullptr, nullptr, convert.c_str(), (ULONG)convert.size(), nullptr);
-    std::wstring settings = Tr(L"Bảng điều khiển DhammaKey…", L"DhammaKey control panel…", L"DhammaKey 控制面板…");
+    std::wstring settings = Tr(DK_TXT_DHAMMAKEY_CONTROL_PANEL);
     menu->AddMenuItem(ID_SETTINGS, 0, nullptr, nullptr, settings.c_str(), (ULONG)settings.size(), nullptr);
-    std::wstring update = Tr(L"Kiểm tra cập nhật", L"Check for updates", L"检查更新");
+    std::wstring update = Tr(DK_TXT_CHECK_FOR_UPDATES);
     menu->AddMenuItem(ID_UPDATE, 0, nullptr, nullptr, update.c_str(), (ULONG)update.size(), nullptr);
     menu->AddMenuItem(0, TF_LBMENUF_SEPARATOR, nullptr, nullptr, nullptr, 0, nullptr);  // ngăn "Về chúng tôi" (0.3.15)
-    std::wstring about = Tr(L"Về DhammaKey", L"About DhammaKey", L"关于 DhammaKey");  // đổi từ "Về chúng tôi" (yêu cầu 15/11/2026, bản 0.3.19)
+    std::wstring about = Tr(DK_TXT_ABOUT_DHAMMAKEY);  // đổi từ "Về chúng tôi" (yêu cầu 15/11/2026, bản 0.3.19)
     menu->AddMenuItem(ID_ABOUT, 0, nullptr, nullptr, about.c_str(), (ULONG)about.size(), nullptr);
     return S_OK;
 }
@@ -379,14 +380,14 @@ void LangBarButton::ShowMenu(POINT pt) {
         AppendMenuW(menu, MF_STRING | (((int)id - 1 == m) ? MF_CHECKED : 0), id, text);
     };
     auto header = [&](const wchar_t* text) { AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, text); };
-    header(Tr(L"Tiếng Việt", L"Vietnamese", L"越南语"));
+    header(Tr(DK_TXT_VIETNAMESE));
     add(ID_TELEX, L"Telex");
     add(ID_VNI, L"VNI");
     add(ID_VIQR, L"VIQR");
     if (ts_->HanMenuVisible()) {   // Beta: chỉ hiện khi bật cờ HanBeta
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-        header(Tr(L"Tiếng Hoa", L"Chinese", L"中文"));
-        add(ID_HAN, Tr(L"Hán (Pinyin) · Beta", L"Chinese (Pinyin) · Beta", L"中文（拼音）· Beta"));
+        header(Tr(DK_TXT_CHINESE));
+        add(ID_HAN, Tr(DK_TXT_CHINESE_PINYIN_BETA));
         setIcon(ID_HAN, menuart::ICON_HAN);
     }
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
@@ -414,14 +415,14 @@ void LangBarButton::ShowMenu(POINT pt) {
     std::wstring csLabel = CharsetLabel(cur);
     AppendMenuW(menu, MF_POPUP, (UINT_PTR)csMenu, csLabel.c_str());
     setIcon(GetMenuItemCount(menu) - 1, menuart::ICON_CHARSET, true);
-    AppendMenuW(menu, MF_STRING, ID_CONVERT, Tr(L"Chuyển mã văn bản…", L"Convert text…", L"文字编码转换…"));   // giai đoạn 1 (02/12/2026)
+    AppendMenuW(menu, MF_STRING, ID_CONVERT, Tr(DK_TXT_CONVERT_TEXT));   // giai đoạn 1 (02/12/2026)
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, MF_STRING, ID_SETTINGS, Tr(L"Bảng điều khiển DhammaKey…", L"DhammaKey control panel…", L"DhammaKey 控制面板…"));
+    AppendMenuW(menu, MF_STRING, ID_SETTINGS, Tr(DK_TXT_DHAMMAKEY_CONTROL_PANEL));
     setIcon(ID_SETTINGS, menuart::ICON_SETTINGS);
-    AppendMenuW(menu, MF_STRING, ID_UPDATE, Tr(L"Kiểm tra cập nhật", L"Check for updates", L"检查更新"));
+    AppendMenuW(menu, MF_STRING, ID_UPDATE, Tr(DK_TXT_CHECK_FOR_UPDATES));
     setIcon(ID_UPDATE, menuart::ICON_UPDATE);
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);  // ngăn "Về DhammaKey" với Bảng điều khiển (0.3.15)
-    AppendMenuW(menu, MF_STRING, ID_ABOUT, Tr(L"Về DhammaKey", L"About DhammaKey", L"关于 DhammaKey"));  // đổi từ "Về chúng tôi" (0.3.19)
+    AppendMenuW(menu, MF_STRING, ID_ABOUT, Tr(DK_TXT_ABOUT_DHAMMAKEY));  // đổi từ "Về chúng tôi" (0.3.19)
     setIcon(ID_ABOUT, menuart::ICON_ABOUT);
     // Menu cần một cửa sổ chủ
     HWND prev = GetForegroundWindow();

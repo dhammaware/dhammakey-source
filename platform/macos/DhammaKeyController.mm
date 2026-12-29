@@ -17,6 +17,7 @@
 #include "dk_core_shim.h"
 #include "dhammakey_pali_keys.h"
 #include "MacConflict.h"
+#import "DKUiText.h"
 
 static NSString* const kSuite = @"org.dhammaware.dhammakey";
 
@@ -416,7 +417,7 @@ static NSImage* Sym(NSString* name) {
         // Tiêu đề nhóm nhỏ, không bấm được (mẫu menu duyệt 28/12/2026)
         if (it.v == DK_METHOD_TELEX || it.v == DK_METHOD_PALI_VELTHUIS) {
             if (it.v == DK_METHOD_PALI_VELTHUIS) [m addItem:[NSMenuItem separatorItem]];
-            NSString* head = it.v == DK_METHOD_PALI_VELTHUIS ? @"Pāli" : tr(@"Tiếng Việt", @"Vietnamese", @"越南语");
+            NSString* head = it.v == DK_METHOD_PALI_VELTHUIS ? @"Pāli" : tr(DK_TXT_VIETNAMESE);
             [m addItem:[[NSMenuItem alloc] initWithTitle:head action:nil keyEquivalent:@""]];
         }
         NSMenuItem* mi = [self item:[NSString stringWithUTF8String:it.t]
@@ -425,14 +426,14 @@ static NSImage* Sym(NSString* name) {
         [m addItem:mi];
     }
     [m addItem:[NSMenuItem separatorItem]];
-    [m addItem:[self item:tr(@"Chuyển mã văn bản…", @"Convert text…", @"文字编码转换…")
+    [m addItem:[self item:tr(DK_TXT_CONVERT_TEXT)
                    symbol:@"arrow.left.arrow.right" action:@selector(openConvert:) tag:0]];
-    [m addItem:[self item:tr(@"Bảng điều khiển DhammaKey…", @"DhammaKey control panel…", @"DhammaKey 控制面板…")
+    [m addItem:[self item:tr(DK_TXT_DHAMMAKEY_CONTROL_PANEL)
                    symbol:@"gearshape" action:@selector(openSettings:) tag:0]];
-    [m addItem:[self item:tr(@"Kiểm tra cập nhật", @"Check for updates", @"检查更新")
+    [m addItem:[self item:tr(DK_TXT_CHECK_FOR_UPDATES)
                    symbol:@"arrow.triangle.2.circlepath" action:@selector(checkUpdate:) tag:0]];
     [m addItem:[NSMenuItem separatorItem]];
-    [m addItem:[self item:tr(@"Về DhammaKey", @"About DhammaKey", @"关于 DhammaKey") symbol:@"info.circle" action:@selector(openAbout:) tag:0]];
+    [m addItem:[self item:tr(DK_TXT_ABOUT_DHAMMAKEY) symbol:@"info.circle" action:@selector(openAbout:) tag:0]];
     return m;
 }
 
@@ -608,8 +609,9 @@ static void DkHudShow(int m, id client) {
     dispatch_async(dispatch_get_main_queue(), ^{
         HudBuild();
         const int ui = DefInt(Defs(), @"UiLang", 0);
+        auto tr = [ui](NSString* vi, NSString* en, NSString* zh) { return ui == 2 ? zh : ui == 1 ? en : vi; };
         NSString* letter = m == DK_METHOD_OFF ? @"E" : (m == DK_METHOD_PALI_VELTHUIS ? @"P" : @"V");
-        NSString* name = m == DK_METHOD_OFF ? (ui == 2 ? @"关闭 – 输入英文" : ui == 1 ? @"Off – type English" : @"Tắt – gõ tiếng Anh")
+        NSString* name = m == DK_METHOD_OFF ? tr(DK_TXT_OFF_TYPE_ENGLISH)
                        : m == DK_METHOD_PALI_VELTHUIS ? @"Pāli (Velthuis)"
                        : m == DK_METHOD_VNI ? @"VNI" : m == DK_METHOD_VIQR ? @"VIQR" : @"Telex";
         gHudLetter.stringValue = letter; [gHudLetter sizeToFit];

@@ -59,6 +59,9 @@ enable_testing()
 add_executable(dk_tests core/tests/test_main.cpp)
 target_link_libraries(dk_tests PRIVATE dkcore)
 add_test(NAME core COMMAND dk_tests)
+# Bảng chữ giao diện: đủ mọi ngôn ngữ
+add_executable(strings_test core/tests/strings_test.cpp)
+add_test(NAME strings COMMAND strings_test)
 # Mô-đun Hán: dựng bảng thử bằng công cụ rồi chạy kiểm thử; thêm kiểm chặn mã mạng/ghi tệp trong core/src/han
 find_package(Python3 QUIET COMPONENTS Interpreter)
 add_executable(han_test core/tests/han/han_test.cpp)
