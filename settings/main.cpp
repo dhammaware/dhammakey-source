@@ -390,6 +390,7 @@ static QString styleSheetFor(const Theme& t) {
                                       selection-color: ${text}; padding: 4px; }
         QPushButton { background: ${ctrl}; border: 1px solid ${ctrlBorder}; border-radius: 4px; padding: 5px 16px; }
         QPushButton:hover { background: ${ctrlHover}; }
+        QPushButton#back { padding: 0 9px 3px 9px; font-size: 14pt; }
         QPushButton#accent { background: ${accent}; color: ${accentText}; border: 1px solid ${accent}; }
         QScrollBar:vertical { background: transparent; width: 8px; }
         QScrollBar::handle:vertical { background: ${ctrlBorder}; border-radius: 4px; min-height: 30px; }
@@ -742,6 +743,11 @@ static QLabel* iconLabel(const QString& name) {
 static QString iconForRow(const QString& title) {
     static const QVector<QPair<QString, QString>> map = {
         {QStringLiteral("Kiểu gõ"), "keyboard"},
+        // Các dòng ở trang danh sách Ngôn ngữ & Bộ gõ
+        {QStringLiteral("Tiếng Việt"), QStringLiteral("glyph:à")},
+        {QStringLiteral("Tiếng Hoa · Beta"), QStringLiteral("glyph:中")},
+        {QStringLiteral("Pāli và Sanskrit"), QStringLiteral("glyph:ā")},
+        {QStringLiteral("Về DhammaKey"), "chat"},
         {QStringLiteral("Cách gõ"), "keyboard"},
         {QStringLiteral("Đổi kiểu gõ"), "keys"},
         {QStringLiteral("Bật / tắt nhanh"), "keys"},
@@ -1198,22 +1204,14 @@ public:
         main->addWidget(stack_, 1);
 
         buildGeneralPage();
-        buildVietPage();
-#ifdef DK_HAN_UI
-        buildHanPage();
-#endif
-        buildPaliPage();
+        buildLanguagesPage();
         buildGuardPage();
         buildConflictPage();
         buildSkinPage();
         buildUpdatePage();
         buildFeedbackPage();
 
-        static const char* kNavIcons[] = {"keys", "keyboard",
-#ifdef DK_HAN_UI
-                                          "glyph:中",
-#endif
-                                          "glyph:ā", "power", "shield", "palette", "refresh", "chat"};
+        static const char* kNavIcons[] = {"keys", "keyboard", "power", "shield", "palette", "refresh", "chat"};
         const QStringList navLabels = navTexts();
         nav_->setIconSize(QSize(18, 18));
         for (int i = 0; i < navLabels.size(); ++i) {
@@ -1221,6 +1219,9 @@ public:
             it->setData(Qt::UserRole, QString::fromUtf8(kNavIcons[i]));
         }
         connect(nav_, &QListWidget::currentRowChanged, stack_, &QStackedWidget::setCurrentIndex);
+        // Vào (hoặc bấm lại) mục Ngôn ngữ & Bộ gõ thì về trang danh sách
+        connect(nav_, &QListWidget::currentRowChanged, this, [this](int i) { if (i == PAGE_LANGUAGES) openLanguage(LANG_LIST); });
+        connect(nav_, &QListWidget::itemClicked, this, [this] { if (nav_->currentRow() == PAGE_LANGUAGES) openLanguage(LANG_LIST); });
         nav_->setCurrentRow(0);
         if (uiLang() != 0) translatePages();
 
@@ -1279,11 +1280,17 @@ public:
         refreshConflict();
     }
 
+    enum { PAGE_LANGUAGES = 1, PAGE_UPDATE = 5, PAGE_FEEDBACK = 6, PAGE_COUNT = 7 };
+    // Các trang trong mục Ngôn ngữ & Bộ gõ: 0 là danh sách, còn lại là trang chi tiết
 #ifdef DK_HAN_UI
-    enum { PAGE_UPDATE = 7, PAGE_FEEDBACK = 8, PAGE_COUNT = 9 };
+    enum { LANG_LIST = 0, LANG_VIET = 1, LANG_HAN = 2, LANG_PALI = 3, LANG_COUNT = 4 };
 #else
-    enum { PAGE_UPDATE = 6, PAGE_FEEDBACK = 7, PAGE_COUNT = 8 };
+    enum { LANG_LIST = 0, LANG_VIET = 1, LANG_PALI = 2, LANG_COUNT = 3 };
 #endif
+    void openLanguage(int i) {
+        if (i == LANG_LIST) refreshLanguageList();
+        langStack_->setCurrentIndex(i);
+    }
     void openPage(int i) { nav_->setCurrentRow(i); }
     void checkUpdateNow() { checkUpdate(); }
 
@@ -1292,11 +1299,8 @@ public:
     // vẫn là bước 2 chưa làm).
     static QStringList navTexts() {
         auto T = [](const char* vi, const char* e) { return lang(QString::fromUtf8(vi), QString::fromUtf8(e)); };
-        return {T("Chung", "General"), T("Tiếng Việt", "Vietnamese"),
-#ifdef DK_HAN_UI
-                T("Tiếng Hoa · Beta", "Chinese · Beta"),
-#endif
-                T("Pāli và Sanskrit", "Pāli and Sanskrit"), T("Tự tắt gõ dấu", "Auto-off diacritics"),
+        return {T("Chung", "General"), T("Ngôn ngữ & Bộ gõ", "Languages & input"),
+                T("Tự tắt gõ dấu", "Auto-off diacritics"),
                 T("Bộ gõ khác", "Other keyboards"), T("Giao diện", "Appearance"),
                 T("Cập nhật", "Updates"), T("Góp ý", "Feedback")};
     }
@@ -1383,6 +1387,96 @@ public:
     }
 
 private:
+    // --- Trang: Ngôn ngữ & Bộ gõ (danh sách, bấm "Cài" để mở trang chi tiết) ---
+    void buildLanguagesPage() {
+        langStack_ = new QStackedWidget;
+        stack_->addWidget(langStack_);
+        QVBoxLayout* v = makePage(langStack_, QStringLiteral("Ngôn ngữ & Bộ gõ"));
+        QLabel* lead = new QLabel(QStringLiteral("Chọn một ngôn ngữ để chỉnh cách gõ"));
+        lead->setObjectName("hint");
+        lead->setWordWrap(true);
+        v->addWidget(lead);
+        v->addSpacing(8);
+        QVBoxLayout* body = makeCard(v);
+        addLanguageRow(body, QStringLiteral("Tiếng Việt"), QStringLiteral("Telex"), nullptr, LANG_VIET, &vietMethod_);
+#ifdef DK_HAN_UI
+        hanSwitch_ = new Toggle;
+        hanSwitch_->setCheckedNoAnim(store::get(L"HanBeta", 0) != 0);
+        connect(hanSwitch_, &QAbstractButton::toggled, this, [this](bool on) { setHanEnabled(on); });
+        addLanguageRow(body, QStringLiteral("Tiếng Hoa · Beta"), QStringLiteral("Pinyin"), hanSwitch_, LANG_HAN, nullptr);
+#endif
+        addLanguageRow(body, QStringLiteral("Pāli và Sanskrit"), QStringLiteral("Velthuis"), nullptr, LANG_PALI, nullptr);
+        v->addStretch(1);
+        buildVietPage();
+#ifdef DK_HAN_UI
+        buildHanPage();
+#endif
+        buildPaliPage();
+    }
+
+    void addLanguageRow(QVBoxLayout* body, const QString& name, const QString& method, QWidget* toggle, int page,
+                        QLabel** methodOut) {
+        QWidget* right = new QWidget;
+        QHBoxLayout* h = new QHBoxLayout(right);
+        h->setContentsMargins(0, 0, 0, 0);
+        h->setSpacing(12);
+        if (toggle) h->addWidget(toggle);
+        QPushButton* open = new QPushButton(QStringLiteral("Cài ›"));
+        connect(open, &QPushButton::clicked, this, [this, page] { openLanguage(page); });
+        h->addWidget(open);
+        QWidget* row = addRow(body, name, method, right);
+        if (methodOut) *methodOut = row->findChild<QLabel*>(QStringLiteral("hint"));
+    }
+
+    void refreshLanguageList() {
+        if (!vietMethod_) return;
+        const int m = store::get(L"LastVietMethod", DK_METHOD_TELEX);
+        vietMethod_->setText(m == DK_METHOD_VNI ? "VNI" : m == DK_METHOD_VIQR ? "VIQR" : "Telex");
+        vietMethod_->setProperty("dkVi", vietMethod_->text());
+    }
+
+#ifdef DK_HAN_UI
+    // Công tắc tiếng Hoa có ở trang danh sách và trang chi tiết: đổi một nơi thì nơi kia theo
+    void setHanEnabled(bool on) {
+        store::set(L"HanBeta", on ? 1 : 0);
+        for (Toggle* t : {hanSwitch_, hanDetailSwitch_}) {
+            if (!t || t->isChecked() == on) continue;
+            const QSignalBlocker block(t);
+            t->setCheckedNoAnim(on);
+        }
+        updateRotationHint();
+    }
+#endif
+
+    // Dòng mô tả vòng xoay ở trang Chung theo các bộ gõ đang bật
+    void updateRotationHint() {
+        if (!rotationHint_) return;
+        bool han = false;
+#ifdef DK_HAN_UI
+        han = store::get(L"HanBeta", 0) != 0;
+#endif
+        setTr(rotationHint_, han ? QStringLiteral("Việt → Pāli → Hoa → Anh") : QStringLiteral("Việt → Pāli → Anh"),
+              han ? QStringLiteral("Vietnamese → Pāli → Chinese → English") : QStringLiteral("Vietnamese → Pāli → English"));
+    }
+
+    // Trang chi tiết: tên ngôn ngữ kèm nút quay lại cùng một dòng (không tốn thêm chiều cao)
+    QVBoxLayout* makeDetailPage(const QString& title) {
+        QVBoxLayout* v = makePage(langStack_, title);
+        QLabel* t = qobject_cast<QLabel*>(v->itemAt(0)->widget());
+        v->removeWidget(t);
+        QHBoxLayout* h = new QHBoxLayout;
+        h->setContentsMargins(0, 0, 0, 0);
+        h->setSpacing(10);
+        QPushButton* back = new QPushButton(QStringLiteral("‹"));
+        back->setObjectName("back");
+        back->setToolTip(QStringLiteral("Quay lại Ngôn ngữ & Bộ gõ"));
+        connect(back, &QPushButton::clicked, this, [this] { openLanguage(LANG_LIST); });
+        h->addWidget(back, 0, Qt::AlignVCenter);
+        h->addWidget(t, 1);
+        v->insertLayout(0, h);
+        return v;
+    }
+
     // --- Trang: Chung (khởi động, phím tắt, biểu tượng) ---
     void buildGeneralPage() {
         QVBoxLayout* v = makePage(stack_, QStringLiteral("Chung"));
@@ -1411,11 +1505,13 @@ private:
                               "khi cần, bấm <b>Win + Space</b> để chọn DhammaKey."));
 #endif
 
-        addRow(body, QStringLiteral("Đổi kiểu gõ"),
+        QWidget* rotationRow = addRow(body, QStringLiteral("Đổi kiểu gõ"),
                plat("Việt → Pāli → Hoa → Anh", "Việt → Pāli → Anh"),
                keycap(plat("Ctrl + Shift + Space", "⌃ ⇧ Cách")), nullptr,
                plat("Mỗi lần bấm sang kiểu kế tiếp. Chưa bật gõ tiếng Hoa thì bỏ qua Hoa. Bấm trái biểu tượng khay cũng xoay theo thứ tự này.",
                     "Mỗi lần bấm sang kiểu kế tiếp: tiếng Việt, Pāli, tiếng Anh."));
+        rotationHint_ = rotationRow->findChild<QLabel*>(QStringLiteral("hint"));
+        updateRotationHint();
         addRow(body, QStringLiteral("Bật / tắt nhanh"), QStringLiteral("Kiểu đang gõ ↔ tiếng Anh"),
                keycap(plat("Ctrl + `", "⌃ `")), nullptr,
                QStringLiteral("Chuyển sang tiếng Anh, bấm lần nữa thì trở về đúng kiểu vừa gõ."));
@@ -1438,7 +1534,7 @@ private:
 
     // --- Trang: Tiếng Việt ---
     void buildVietPage() {
-        QVBoxLayout* v = makePage(stack_, QStringLiteral("Tiếng Việt"));
+        QVBoxLayout* v = makeDetailPage(QStringLiteral("Tiếng Việt"));
         QVBoxLayout* body = makeCard(v);
         QComboBox* method = new QComboBox;
         method->addItem(QStringLiteral("Telex"), DK_METHOD_TELEX);
@@ -1511,7 +1607,7 @@ private:
 #ifdef DK_HAN_UI
     // --- Trang: Tiếng Hoa (Beta) ---
     void buildHanPage() {
-        QVBoxLayout* v = makePage(stack_, QStringLiteral("Tiếng Hoa (Beta)"));
+        QVBoxLayout* v = makeDetailPage(QStringLiteral("Tiếng Hoa (Beta)"));
         // Hai khoá HanBeta, HanTraditional mà bộ gõ đọc mỗi khi đổi cửa sổ
         QVBoxLayout* body = makeCard(v);
 #ifdef __linux__
@@ -1525,6 +1621,8 @@ private:
                   L"HanBeta", 0, false,
                   QStringLiteral("Tính năng thử nghiệm, có trên Windows và Linux. Bật rồi bấm <b>Ctrl + Shift + Space</b> hoặc bấm trái biểu tượng khay để chuyển sang Hoa; bấm phải cũng chọn được <b>Hán (Pinyin) · Beta</b>."));
 #endif
+        hanDetailSwitch_ = body->parentWidget()->findChild<Toggle*>();
+        connect(hanDetailSwitch_, &QAbstractButton::toggled, this, [this](bool on) { setHanEnabled(on); });
         QComboBox* han = new QComboBox;
         han->addItem(QStringLiteral("Giản thể  汉字"), 0);
         han->addItem(QStringLiteral("Phồn thể  漢字"), 1);
@@ -1566,7 +1664,7 @@ private:
 
     // --- Trang 2: Pāli và Sanskrit ---
     void buildPaliPage() {
-        QVBoxLayout* v = makePage(stack_, QStringLiteral("Pāli và Sanskrit"));
+        QVBoxLayout* v = makeDetailPage(QStringLiteral("Pāli và Sanskrit"));
         QVBoxLayout* body = makeCard(v);
         QComboBox* mdot = new QComboBox;
         mdot->addItem(QStringLiteral("ṃ  chấm dưới (VRI)"), 0);
@@ -1841,6 +1939,12 @@ private:
         addToggle(body, QStringLiteral("Tự cập nhật"),
                   QStringLiteral("Tải và đặt bản vá nhỏ ở nền, không hỏi; có hiệu lực khi mở lại ứng dụng"), L"AutoPatchUpdate", 1);
 #endif
+
+        // Lối mở cửa sổ "Về DhammaKey" (chạy riêng bằng --about như mục ở menu bộ gõ)
+        QPushButton* about = new QPushButton(QStringLiteral("Mở"));
+        connect(about, &QPushButton::clicked, this,
+                [] { QProcess::startDetached(QCoreApplication::applicationFilePath(), {QStringLiteral("--about")}); });
+        addRow(body, QStringLiteral("Về DhammaKey"), QString(), about);
 
         // Có gì mới: nhật ký từng phiên bản (settings/whatsnew.md, nhúng trong tài nguyên), cuộn trong thẻ
         v->addSpacing(18);
@@ -2267,6 +2371,13 @@ protected:
 private:
     QListWidget* nav_ = nullptr;
     QStackedWidget* stack_ = nullptr;
+    QStackedWidget* langStack_ = nullptr;
+    QLabel* vietMethod_ = nullptr;
+    QLabel* rotationHint_ = nullptr;
+#ifdef DK_HAN_UI
+    Toggle* hanSwitch_ = nullptr;
+    Toggle* hanDetailSwitch_ = nullptr;
+#endif
     QLabel* conflictLabel_ = nullptr;
     QPushButton* conflictBtn_ = nullptr;
     QTimer* conflictTimer_ = nullptr;
@@ -3356,6 +3467,12 @@ int main(int argc, char* argv[]) {
                 w.openPage(p);
                 qApp->processEvents();
                 w.grab().save(QStringLiteral("%1/page%2.png").arg(dir).arg(p));
+            }
+            w.openPage(SettingsWindow::PAGE_LANGUAGES);
+            for (int p = 1; p < SettingsWindow::LANG_COUNT; ++p) {
+                w.openLanguage(p);
+                qApp->processEvents();
+                w.grab().save(QStringLiteral("%1/page%2-%3.png").arg(dir).arg(SettingsWindow::PAGE_LANGUAGES).arg(p));
             }
             return 0;
         }

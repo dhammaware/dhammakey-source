@@ -1,15 +1,16 @@
 ### 0.4.1
+- Bảng điều khiển gom các ngôn ngữ vào một mục "Ngôn ngữ & Bộ gõ"; bấm "Cài" để chỉnh từng ngôn ngữ. Cửa sổ "Về DhammaKey" mở thêm được ở mục "Cập nhật".
 - Giao diện có thêm tiếng Miến, Thái, Hàn, Nhật và Hoa phồn thể (Beta): chọn ở mục "Giao diện".
-- [Win] Gõ tiếng Hoa (Beta) trên Windows và Linux: gõ pinyin ra chữ Hán, chọn Giản thể hoặc Phồn thể, xử lý ngay trên máy. Mặc định đang tắt; bật ở Bảng điều khiển, mục "Tiếng Hoa", rồi bấm Control + Shift + Cách để chuyển sang Hoa.
+- [Win] Gõ tiếng Hoa (Beta) trên Windows và Linux: gõ pinyin ra chữ Hán, chọn Giản thể hoặc Phồn thể, xử lý ngay trên máy. Mặc định đang tắt; bật ở Bảng điều khiển, mục "Ngôn ngữ & Bộ gõ", rồi bấm Control + Shift + Cách để chuyển sang Hoa.
 - Bảng điều khiển: bấm vào chỗ trống rồi kéo để di chuyển.
 - Bộ cài từng bước trên Windows và Linux: Chào, Giấy phép, Đang cài, Xong.
 - Công cụ chuyển mã văn bản (mục "Chuyển mã văn bản…" ở menu khay): chép đoạn văn, chọn bảng mã nguồn và đích trong 10 bảng mã (Unicode, TCVN3, VNI, VPS, VISCII, VIQR, CP 1258, NCR…), bấm Chuyển rồi chép kết quả. Chữ Pāli giữ nguyên.
-- Bảng điều khiển gọn lại cho vừa màn hình, không phải cuộn; mỗi loại chữ một mục: Chung, Tiếng Việt, Tiếng Hoa, Pāli và Sanskrit.
+- Bảng điều khiển gọn lại cho vừa màn hình, không phải cuộn.
 - [Win] Menu khay xếp thành từng nhóm, gọn hơn.
 - Giao diện có thêm tiếng Hoa (Giản thể) bên cạnh tiếng Việt và tiếng Anh: chọn "中文" ở mục Giao diện.
 - Thông báo "Kiểm tra cập nhật" ở menu khay nay có dòng "Bấm để cập nhật" khi có bản mới: bấm vào khung thông báo thì Bảng điều khiển mở ra và tải bộ cài ngay, không phải tự tìm nút.
 - Control + Shift + Cách đổi kiểu gõ theo vòng Việt → Pāli → Hoa → Anh (chưa bật tiếng Hoa thì bỏ qua Hoa; macOS chưa có tiếng Hoa); bấm trái biểu tượng khay trên Windows xoay cùng thứ tự. Control + ` bật/tắt nhanh kiểu đang gõ. Tên phím tắt ghi ở mục "Chung". Menu khay bỏ mục "Tắt – gõ tiếng Anh".
-- Biểu tượng khay khi gõ tiếng Hoa mang chữ 中; mục "Tiếng Hoa" có bảng hướng dẫn gõ.
+- Biểu tượng khay khi gõ tiếng Hoa mang chữ 中; trang Tiếng Hoa có bảng hướng dẫn gõ.
 - [Win] Biểu tượng khay là phím ṃ mang chữ của bộ gõ đang dùng: Vi (tiếng Việt), Pā (Pāli), EN (gõ tiếng Anh), Vi nền đỏ khi có bộ gõ khác xung đột. Bánh xe Pháp cam để dành cho Hub DhammaWare.
 - Popup báo đổi kiểu gõ và thông báo "Kiểm tra cập nhật" cùng một vị trí và một kiểu: kính mờ tím, bo bốn góc.
 - Hộp "Về DhammaKey": logo nhỏ lại cho cân đối; chân hộp chỉ còn dòng Copyright © 2026 Ujudhammo, không ghi tên thành viên. Bỏ ký hiệu ™ ở mọi nơi; chân Bảng điều khiển cũng chỉ còn dòng Copyright; bánh xe Pháp tám chữ đứng yên.
