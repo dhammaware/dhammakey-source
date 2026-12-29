@@ -11,6 +11,7 @@ Quy tắc viết `whatsnew.md` (người dùng yêu cầu 15/11/2026): thay đ�
 
 ## 0.4.1 — đang làm (chưa phát hành)
 
+- Bảng điều khiển: cột trái 7 mục; Tiếng Việt, Tiếng Hoa, Pāli gom vào "Ngôn ngữ & Bộ gõ" (trang danh sách và trang chi tiết, `langStack_` ở `settings/main.cpp`); công tắc chỉ có ở tiếng Hoa; thêm lối mở "Về DhammaKey" ở trang Cập nhật. CI Windows chụp ảnh Bảng điều khiển (artifact `shots-windows`).
 - Menu khay (Windows, macOS, Linux): mỗi ngôn ngữ một dòng; kiểu gõ phụ gom vào "Kiểu gõ: …" theo ngôn ngữ đang chọn; bỏ "Kiểm tra cập nhật", "Về DhammaKey" khỏi menu (ở Bảng điều khiển, trang Cập nhật).
 - Windows, biểu tượng trạng thái ở khay (29/12/2026): chữ trơn không nền (Vi, Pā, 中, EN; xung đột chữ đỏ), để phân biệt với ô ṃ do Windows vẽ cho bộ gõ (`tools/tray/make_key_tray.py`).
 
