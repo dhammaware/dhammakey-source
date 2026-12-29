@@ -193,7 +193,8 @@ STDMETHODIMP TextService::ActivateEx(ITfThreadMgr* tm, TfClientId cid, DWORD) {
     cid_ = cid;
     LoadSettings();
 
-    static const wchar_t kToggleDesc[] = L"DhammaKey: Việt / Tắt";
+    static const wchar_t kToggleDesc[] = L"DhammaKey: bật / tắt";
+    static const wchar_t kCycleDesc[] = L"DhammaKey: đổi kiểu gõ";
     static const wchar_t kPaliDesc[] = L"DhammaKey: Pāli";
     ITfKeystrokeMgr* km = nullptr;
     if (SUCCEEDED(tm_->QueryInterface(IID_ITfKeystrokeMgr, (void**)&km))) {
@@ -202,7 +203,7 @@ STDMETHODIMP TextService::ActivateEx(ITfThreadMgr* tm, TfClientId cid, DWORD) {
         TF_PRESERVEDKEY pali = {'P', TF_MOD_CONTROL | TF_MOD_SHIFT};     // Ctrl + Shift + P
         TF_PRESERVEDKEY toggle2 = {VK_SPACE, TF_MOD_CONTROL | TF_MOD_SHIFT};   // Ctrl + Shift + Space
         km->PreserveKey(cid_, GUID_PreservedKey_Toggle, &toggle, kToggleDesc, (ULONG)wcslen(kToggleDesc));
-        km->PreserveKey(cid_, GUID_PreservedKey_Toggle2, &toggle2, kToggleDesc, (ULONG)wcslen(kToggleDesc));
+        km->PreserveKey(cid_, GUID_PreservedKey_Toggle2, &toggle2, kCycleDesc, (ULONG)wcslen(kCycleDesc));
         km->PreserveKey(cid_, GUID_PreservedKey_Pali, &pali, kPaliDesc, (ULONG)wcslen(kPaliDesc));
         for (int i = 0; PaliAltKey(i); ++i)
             for (int s = 0; s < 2; ++s)
@@ -284,6 +285,7 @@ void TextService::LoadSettings() {
     if (RegOpenKeyExW(HKEY_CURRENT_USER, DK_REG_KEY, 0, KEY_READ, &k) != ERROR_SUCCESS) return;
     int method = (int)RegGet(k, L"Method", DK_METHOD_TELEX);
     lastMethod_ = (int)RegGet(k, L"LastVietMethod", DK_METHOD_TELEX);
+    lastOn_ = (int)RegGet(k, L"LastOnMethod", lastMethod_);
     hanBeta_ = RegGet(k, L"HanBeta", 0) != 0;
     hanTrad_ = RegGet(k, L"HanTraditional", 0) != 0;
     // Kiểu Hán (5): lõi Việt không nhận số này, nên engine giữ kiểu Việt cuối cùng (để phím Alt Pāli vẫn dùng được)
@@ -313,6 +315,8 @@ void TextService::SaveMethod() {
     DWORD m = (DWORD)Method(), last = (DWORD)lastMethod_;
     RegSetValueExW(k, L"Method", 0, REG_DWORD, (const BYTE*)&m, sizeof(m));
     RegSetValueExW(k, L"LastVietMethod", 0, REG_DWORD, (const BYTE*)&last, sizeof(last));
+    DWORD on = (DWORD)lastOn_;
+    RegSetValueExW(k, L"LastOnMethod", 0, REG_DWORD, (const BYTE*)&on, sizeof(on));
     RegCloseKey(k);
 }
 
@@ -447,13 +451,16 @@ STDMETHODIMP TextService::OnPreservedKey(ITfContext* ctx, REFGUID guid, BOOL* ea
             return S_OK;
         }
     int next;
-    if (IsEqualGUID(guid, GUID_PreservedKey_Toggle) || IsEqualGUID(guid, GUID_PreservedKey_Toggle2)) {
-        next = (m == DK_METHOD_OFF) ? lastMethod_ : DK_METHOD_OFF;
+    if (IsEqualGUID(guid, GUID_PreservedKey_Toggle)) {          // Ctrl + `: kiểu đang gõ ↔ Anh
+        next = (m == DK_METHOD_OFF) ? ResumeMethod() : DK_METHOD_OFF;
+    } else if (IsEqualGUID(guid, GUID_PreservedKey_Toggle2)) {  // Ctrl + Shift + Cách: xoay vòng
+        next = NextMethod();
     } else if (IsEqualGUID(guid, GUID_PreservedKey_Pali)) {
         next = (m == DK_METHOD_PALI_VELTHUIS) ? lastMethod_ : DK_METHOD_PALI_VELTHUIS;
     } else {
         return S_OK;
     }
+    if (HanComposing()) HanCommitRaw(ctx);
     CommitIfComposing(ctx);
     ApplyMethod(next);
     MessageBeep(next == DK_METHOD_OFF ? MB_ICONASTERISK : MB_OK);
@@ -472,6 +479,7 @@ void TextService::ApplyMethod(int next) {
     if (next == DK_METHOD_HAN_PINYIN && !(hanBeta_ && HanEnsure())) return;   // chưa bật thử nghiệm, hoặc thiếu bảng
     if (IsVietMethod(m)) lastMethod_ = m;       // nhớ kiểu gõ Việt cuối cùng để bật lại
     if (IsVietMethod(next)) lastMethod_ = next;
+    if (next == DK_METHOD_OFF && m != DK_METHOD_OFF) lastOn_ = m;
     hanOn_ = next == DK_METHOD_HAN_PINYIN;
     dk_set_option(eng_, DK_OPT_METHOD, hanOn_ ? lastMethod_ : next);
     SaveMethod();
@@ -484,6 +492,17 @@ void TextService::ChooseMethod(int next) {
     if (ctx) { CommitFromUI(ctx); ctx->Release(); }
     else { dk_reset(eng_); if (han_) dk_han_reset(han_); hanwin::Hide(); }
     ApplyMethod(next);
+}
+
+void TextService::ChooseHanScript(bool traditional) {
+    hanTrad_ = traditional;
+    if (han_) dk_han_set_option(han_, DK_HAN_OPT_TRADITIONAL, hanTrad_ ? 1 : 0);
+    HKEY k;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, DK_REG_KEY, 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr) == ERROR_SUCCESS) {
+        DWORD v = traditional ? 1 : 0;
+        RegSetValueExW(k, L"HanTraditional", 0, REG_DWORD, (const BYTE*)&v, sizeof(v));
+        RegCloseKey(k);
+    }
 }
 
 int TextService::Charset() { return dk_get_option(eng_, DK_OPT_CHARSET); }
@@ -503,16 +522,17 @@ void TextService::ChooseCharset(int cs) {
     }
 }
 
-void TextService::ToggleOnOff() {
-    ChooseMethod(Method() == DK_METHOD_OFF ? lastMethod_ : DK_METHOD_OFF);
+int TextService::ResumeMethod() {
+    if (lastOn_ == DK_METHOD_HAN_PINYIN && !(HanMenuVisible() && HanEnsure())) return lastMethod_;
+    return lastOn_ == DK_METHOD_OFF ? lastMethod_ : lastOn_;
 }
 
-// Bấm trái biểu tượng khay. Đã bật gõ tiếng Hoa thì xoay vòng Việt → Hoa → Anh; chưa bật thì như cũ (Việt ↔ Anh).
-void TextService::CycleFromTray() {
-    if (HanMenuVisible() && dk_method_is_viet(Method()) && HanEnsure()) { ChooseMethod(DK_METHOD_HAN_PINYIN); return; }
-    if (Method() == DK_METHOD_HAN_PINYIN) { ChooseMethod(DK_METHOD_OFF); return; }
-    ToggleOnOff();
+int TextService::NextMethod() {
+    return dk_method_next(Method(), lastMethod_, HanMenuVisible() && HanEnsure() ? 1 : 0);
 }
+
+// Bấm trái biểu tượng khay: xoay đúng thứ tự của Ctrl+Shift+Cách
+void TextService::CycleFromTray() { ChooseMethod(NextMethod()); }
 
 ITfContext* TextService::FocusContext() {
     ITfDocumentMgr* dm = nullptr;

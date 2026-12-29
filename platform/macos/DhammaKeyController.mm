@@ -8,7 +8,7 @@
 // Tương ứng platform/windows/TextService.cpp. Quy ước giống bản Windows:
 //   - đang soạn: mọi phím đều xử lý trọn (chốt từ rồi chèn ký tự / gửi lại phím);
 //   - Option phải + chữ = AltGr (DK_FLAG_ALTGR) ra chữ Pāli theo kDkPaliAltKeys;
-//   - Control + ` hoặc Control + Shift + Cách bật/tắt tiếng Việt; Control + Shift + P bật/tắt Pāli Velthuis;
+//   - Control + Shift + Cách xoay vòng Việt → Pāli → Anh; Control + ` bật/tắt kiểu đang gõ; Control + Shift + P bật/tắt Pāli Velthuis;
 //   - ô mật khẩu (Secure Input): phím đi thẳng, không gõ dấu.
 #import <Cocoa/Cocoa.h>
 #import <InputMethodKit/InputMethodKit.h>
@@ -17,12 +17,23 @@
 #include "dk_core_shim.h"
 #include "dhammakey_pali_keys.h"
 #include "MacConflict.h"
+#import "DKUiText.h"
+#include "../../settings/lang/lang_all.h"
+
+// Chữ theo ngôn ngữ giao diện: ba ngôn ngữ đủ chữ, còn lại là Beta (thiếu thì tiếng Anh)
+static NSString* PickText(int ui, NSString* vi, NSString* en, NSString* zh) {
+    if (ui == 2) return zh;
+    if (ui == 0) return vi;
+    const char* t = dkExtraText(ui, en.UTF8String);
+    return t ? [NSString stringWithUTF8String:t] : en;
+}
 
 static NSString* const kSuite = @"org.dhammaware.dhammakey";
 
 @interface DhammaKeyController : IMKInputController {
     dk_engine* eng_;
     int lastMethod_;
+    int lastOn_;   // kiểu đang gõ trước khi chuyển sang Anh
     BOOL composing_;
     BOOL passwordGuard_;   // cài đặt PasswordGuard (mặc định bật)
     BOOL console_;         // ô gõ đang ở cửa sổ dòng lệnh và ConsoleGuard bật
@@ -102,6 +113,7 @@ static int DefInt(NSUserDefaults* d, NSString* k, int def) {
     dk_set_option(eng_, DK_OPT_PALI_M_DOT_ABOVE, DefInt(d, @"PaliMDotAbove", 0));
     passwordGuard_ = DefInt(d, @"PasswordGuard", 1) != 0;
     lastMethod_ = DefInt(d, @"LastVietMethod", DK_METHOD_TELEX);
+    lastOn_ = DefInt(d, @"LastOnMethod", lastMethod_);
     if (!dk_method_is_viet(lastMethod_)) lastMethod_ = DK_METHOD_TELEX;
 }
 
@@ -112,9 +124,11 @@ static int DefInt(NSUserDefaults* d, NSString* k, int def) {
     [self commitComposing:sender];
     dk_set_option(eng_, DK_OPT_METHOD, m);
     if (dk_method_is_viet(m)) lastMethod_ = m;
+    if (m == DK_METHOD_OFF && old != DK_METHOD_OFF) lastOn_ = old;
     NSUserDefaults* d = Defs();
     [d setInteger:m forKey:@"Method"];
     [d setInteger:lastMethod_ forKey:@"LastVietMethod"];
+    [d setInteger:lastOn_ forKey:@"LastOnMethod"];
     [self syncModeWithClient:sender];
     if (m != old) DkHudShow(m, sender);
 }
@@ -167,7 +181,8 @@ static int DefInt(NSUserDefaults* d, NSString* k, int def) {
 }
 
 - (void)toggleVietnamese {
-    [self applyMethod:([self method] == DK_METHOD_OFF ? lastMethod_ : DK_METHOD_OFF) client:[self client]];
+    int back = lastOn_ == DK_METHOD_OFF ? lastMethod_ : lastOn_;
+    [self applyMethod:([self method] == DK_METHOD_OFF ? back : DK_METHOD_OFF) client:[self client]];
 }
 
 // ---- chữ đang soạn / chốt ----
@@ -296,11 +311,16 @@ static unichar LetterFromKeyCode(unsigned short kc) {
     NSString* base = event.charactersIgnoringModifiers;
     unichar b = base.length ? [base characterAtIndex:0] : 0;
 
-    // Bật/tắt: Control + ` ; Pāli: Control + Shift + P
+    // Xoay vòng: Control + Shift + Cách; bật/tắt: Control + ` ; Pāli: Control + Shift + P
     if ((mf & NSEventModifierFlagControl) && !(mf & (NSEventModifierFlagCommand | NSEventModifierFlagOption))) {
         // Control + ` (bàn phím Mỹ) hoặc Control + Shift + Cách (mọi bàn phím, kể cả JIS không có phím `)
-        if (b == '`' || event.keyCode == kVK_ANSI_Grave || ((mf & NSEventModifierFlagShift) && event.keyCode == kVK_Space)) {
-            [self applyMethod:([self method] == DK_METHOD_OFF ? lastMethod_ : DK_METHOD_OFF) client:sender];
+        if ((mf & NSEventModifierFlagShift) && event.keyCode == kVK_Space) {   // xoay vòng Việt → Pāli → Anh
+            [self applyMethod:dk_method_next([self method], lastMethod_, 0) client:sender];
+            NSBeep(); return YES;
+        }
+        if (b == '`' || event.keyCode == kVK_ANSI_Grave) {                      // kiểu đang gõ ↔ Anh
+            int back = lastOn_ == DK_METHOD_OFF ? lastMethod_ : lastOn_;
+            [self applyMethod:([self method] == DK_METHOD_OFF ? back : DK_METHOD_OFF) client:sender];
             NSBeep(); return YES;
         }
         if ((b == 'p' || b == 'P' || event.keyCode == kVK_ANSI_P) && (mf & NSEventModifierFlagShift)) {
@@ -397,32 +417,43 @@ static NSImage* Sym(NSString* name) {
 - (NSMenu*)menu {
     // Ngôn ngữ menu theo trang Giao diện của Bảng điều khiển (UiLang: 0 Việt, 1 Anh, 2 Hoa); chữ giống menu khay Windows
     const int ui = DefInt(Defs(), @"UiLang", 0);
-    auto tr = [ui](NSString* vi, NSString* en, NSString* zh) { return ui == 2 ? zh : ui == 1 ? en : vi; };
+    auto tr = [ui](NSString* vi, NSString* en, NSString* zh) { return PickText(ui, vi, en, zh); };
     NSMenu* m = [[NSMenu alloc] initWithTitle:@"DhammaKey"];
-    struct { const char* t; const char* sym; int v; } items[] = {
-        {"Telex", "keyboard", DK_METHOD_TELEX}, {"VNI", "keyboard", DK_METHOD_VNI}, {"VIQR", "keyboard", DK_METHOD_VIQR},
-        {"Pāli (Velthuis)", "book.closed", DK_METHOD_PALI_VELTHUIS}};   // bỏ mục "Tắt – gõ tiếng Anh" (28/11/2026): Control+Shift+Cách chuyển Việt ↔ Anh
-    for (auto& it : items) {
-        // Tiêu đề nhóm nhỏ, không bấm được (mẫu menu duyệt 28/12/2026)
-        if (it.v == DK_METHOD_TELEX || it.v == DK_METHOD_PALI_VELTHUIS) {
-            if (it.v == DK_METHOD_PALI_VELTHUIS) [m addItem:[NSMenuItem separatorItem]];
-            NSString* head = it.v == DK_METHOD_PALI_VELTHUIS ? @"Pāli" : tr(@"Tiếng Việt", @"Vietnamese", @"越南语");
-            [m addItem:[[NSMenuItem alloc] initWithTitle:head action:nil keyEquivalent:@""]];
-        }
-        NSMenuItem* mi = [self item:[NSString stringWithUTF8String:it.t]
-                             symbol:[NSString stringWithUTF8String:it.sym] action:@selector(pickMethod:) tag:it.v];
-        mi.state = ([self method] == it.v) ? NSControlStateValueOn : NSControlStateValueOff;
-        [m addItem:mi];
+    const int cur = [self method];
+    const BOOL pali = cur == DK_METHOD_PALI_VELTHUIS;
+    const int viet = dk_method_is_viet(cur) ? cur : lastMethod_;
+    // Mỗi ngôn ngữ một dòng thường, bấm là chọn (mẫu duyệt 29/12/2026); bỏ mục "Tắt": Control+` chuyển sang tiếng Anh
+    NSMenuItem* vi = [self item:tr(DK_TXT_VIETNAMESE) symbol:@"keyboard" action:@selector(pickMethod:) tag:viet];
+    vi.state = dk_method_is_viet(cur) ? NSControlStateValueOn : NSControlStateValueOff;
+    [m addItem:vi];
+    NSMenuItem* pi = [self item:tr(DK_TXT_MENU_PALI) symbol:@"book.closed" action:@selector(pickMethod:)
+                            tag:DK_METHOD_PALI_VELTHUIS];
+    pi.state = pali ? NSControlStateValueOn : NSControlStateValueOff;
+    [m addItem:pi];
+    [m addItem:[NSMenuItem separatorItem]];
+    // Kiểu gõ phụ của ngôn ngữ đang chọn
+    struct Style { const char* t; int v; };
+    const Style viets[] = {{"Telex", DK_METHOD_TELEX}, {"VNI", DK_METHOD_VNI}, {"VIQR", DK_METHOD_VIQR}};
+    const Style palis[] = {{"Velthuis", DK_METHOD_PALI_VELTHUIS}};
+    const Style* styles = pali ? palis : viets;
+    const int count = pali ? 1 : 3;
+    NSMenu* sub = [[NSMenu alloc] initWithTitle:@""];
+    NSString* current = @"";
+    for (int i = 0; i < count; ++i) {
+        NSString* name = [NSString stringWithUTF8String:styles[i].t];
+        NSMenuItem* mi = [self item:name symbol:@"keyboard" action:@selector(pickMethod:) tag:styles[i].v];
+        if (styles[i].v == (pali ? cur : viet)) { mi.state = NSControlStateValueOn; current = name; }
+        [sub addItem:mi];
     }
+    NSMenuItem* style = [[NSMenuItem alloc] initWithTitle:[tr(DK_TXT_INPUT_STYLE) stringByAppendingString:current]
+                                                  action:nil keyEquivalent:@""];
+    style.submenu = sub;
+    [m addItem:style];
     [m addItem:[NSMenuItem separatorItem]];
-    [m addItem:[self item:tr(@"Chuyển mã văn bản…", @"Convert text…", @"文字编码转换…")
+    [m addItem:[self item:tr(DK_TXT_CONVERT_TEXT)
                    symbol:@"arrow.left.arrow.right" action:@selector(openConvert:) tag:0]];
-    [m addItem:[self item:tr(@"Bảng điều khiển DhammaKey…", @"DhammaKey control panel…", @"DhammaKey 控制面板…")
+    [m addItem:[self item:tr(DK_TXT_DHAMMAKEY_CONTROL_PANEL)
                    symbol:@"gearshape" action:@selector(openSettings:) tag:0]];
-    [m addItem:[self item:tr(@"Kiểm tra cập nhật", @"Check for updates", @"检查更新")
-                   symbol:@"arrow.triangle.2.circlepath" action:@selector(checkUpdate:) tag:0]];
-    [m addItem:[NSMenuItem separatorItem]];
-    [m addItem:[self item:tr(@"Về DhammaKey", @"About DhammaKey", @"关于 DhammaKey") symbol:@"info.circle" action:@selector(openAbout:) tag:0]];
     return m;
 }
 
@@ -455,8 +486,6 @@ static NSString* SettingsAppPath(void) {
 // Bản 32: luôn chạy thẳng tệp;
 // Bảng điều khiển tự giữ một bản duy nhất, bản chạy sau nhắn bản cũ hiện cửa sổ lên rồi thoát (QLocalServer trong settings/main.cpp).
 - (void)openSettings:(id)sender { [self runSettingsWithArgs:@[@"--show"]]; }
-- (void)checkUpdate:(id)sender { [self runSettingsWithArgs:@[@"--updates"]]; }
-- (void)openAbout:(id)sender { [self runSettingsWithArgs:@[@"--about"]]; }
 - (void)openConvert:(id)sender { [self runSettingsWithArgs:@[@"--convert"]]; }
 
 - (void)pickMethod:(id)sender {
@@ -595,11 +624,13 @@ static NSPoint HudOrigin(id client) {
 }
 
 static void DkHudShow(int m, id client) {
+    if (!DefInt(Defs(), @"HudShow", 1)) return;   // macOS bật sẵn: biểu tượng thanh menu không đổi theo kiểu gõ
     dispatch_async(dispatch_get_main_queue(), ^{
         HudBuild();
         const int ui = DefInt(Defs(), @"UiLang", 0);
+        auto tr = [ui](NSString* vi, NSString* en, NSString* zh) { return PickText(ui, vi, en, zh); };
         NSString* letter = m == DK_METHOD_OFF ? @"E" : (m == DK_METHOD_PALI_VELTHUIS ? @"P" : @"V");
-        NSString* name = m == DK_METHOD_OFF ? (ui == 2 ? @"关闭 – 输入英文" : ui == 1 ? @"Off – type English" : @"Tắt – gõ tiếng Anh")
+        NSString* name = m == DK_METHOD_OFF ? tr(DK_TXT_OFF_TYPE_ENGLISH)
                        : m == DK_METHOD_PALI_VELTHUIS ? @"Pāli (Velthuis)"
                        : m == DK_METHOD_VNI ? @"VNI" : m == DK_METHOD_VIQR ? @"VIQR" : @"Telex";
         gHudLetter.stringValue = letter; [gHudLetter sizeToFit];

@@ -10,13 +10,13 @@ LOG="$(mktemp /tmp/dhammakey-cai-dat.XXXXXX)"
 TITLE="Cài đặt DhammaKey $VER"
 TEXT="DhammaKey là bộ gõ tiếng Việt và Pāli.\n\nTrình cài sẽ:\n• chép bộ gõ vào thư mục của bạn (không cần quyền quản trị);\n• đặt hai tệp nhỏ cho IBus (hỏi mật khẩu quản trị một lần);\n• thêm DhammaKey vào nguồn nhập bàn phím.\n\nBộ gõ không ghi lại phím bạn gõ và không gửi dữ liệu đi đâu."
 OK_LABEL="Cài đặt"; NO_LABEL="Thôi"; BUSY="Đang cài…"; FAIL="Chưa cài xong:"
-DONE="Đã cài xong.\n\nChuyển Việt ↔ Anh: Ctrl+Shift+Cách\nPāli: Ctrl+Shift+P\n\nNếu chưa thấy DhammaKey, mở Cài đặt → Bàn phím → Nguồn nhập → Thêm → Tiếng Việt → DhammaKey, rồi đăng xuất và đăng nhập lại."
+DONE="Đã cài xong.\n\nĐổi kiểu gõ: Ctrl+Shift+Cách\nPāli: Ctrl+Shift+P\n\nNếu chưa thấy DhammaKey, mở Cài đặt → Bàn phím → Nguồn nhập → Thêm → Tiếng Việt → DhammaKey, rồi đăng xuất và đăng nhập lại."
 ASK="Cài đặt? [Enter = có, n = thôi] "
 case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in zh*)
   TITLE="安装 DhammaKey $VER"
   TEXT="DhammaKey 是越南语和巴利语输入法。\n\n安装程序将：\n• 将输入法复制到您的文件夹（不需要管理员权限）；\n• 为 IBus 放置两个小文件（需要输入一次管理员密码）；\n• 将 DhammaKey 添加到键盘输入源。\n\n输入法不记录您的按键，也不向任何地方发送数据。"
   OK_LABEL="安装"; NO_LABEL="取消"; BUSY="正在安装…"; FAIL="安装未完成："
-  DONE="安装完成。\n\n切换越南语 ↔ 英语：Ctrl+Shift+空格\n巴利语：Ctrl+Shift+P\n\n如果没有看到 DhammaKey，请打开设置 → 键盘 → 输入源 → 添加 → 越南语 → DhammaKey，然后注销并重新登录。"
+  DONE="安装完成。\n\n切换输入方式：Ctrl+Shift+空格\n巴利语：Ctrl+Shift+P\n\n如果没有看到 DhammaKey，请打开设置 → 键盘 → 输入源 → 添加 → 越南语 → DhammaKey，然后注销并重新登录。"
   ASK="安装？[Enter = 是，n = 否] " ;;
 esac
 # Bộ cài từng bước (02/12/2026): cửa sổ Qt đi kèm gói (bin/dhammakey-settings --install). Máy thiếu thư viện Qt

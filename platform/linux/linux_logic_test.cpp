@@ -29,14 +29,17 @@ int main() {
     CHECK(L.method() == DK_METHOD_TELEX);
     CHECK(typeStr(L, "Vieejt nam ") == "Việt nam ");
     CHECK(typeStr(L, "Dhamma") == "Dhamma");
-    // Ctrl+Shift+Space: Việt → Anh → Việt
+    // Ctrl+Shift+Space xoay vòng Việt → Pāli → Anh → Việt (chưa bật tiếng Hoa thì bỏ qua Hoa)
     Result r = L.key(0x20, 65, CONTROL | SHIFT);
-    CHECK(r.handled && r.methodChanged && L.method() == DK_METHOD_OFF);
+    CHECK(r.handled && r.methodChanged && L.method() == DK_METHOD_PALI_VELTHUIS);
+    r = L.key(0x20, 65, CONTROL | SHIFT); CHECK(r.handled && L.method() == DK_METHOD_OFF);
     CHECK(typeStr(L, "Vieejt") == "Vieejt");
-    r = L.key(0x20, 65, CONTROL | SHIFT);
-    CHECK(r.handled && L.method() == DK_METHOD_TELEX);
-    r = L.key('`', 41, CONTROL); CHECK(r.handled && L.method() == DK_METHOD_OFF);   // Ctrl+` vẫn dùng được
+    r = L.key(0x20, 65, CONTROL | SHIFT); CHECK(r.handled && L.method() == DK_METHOD_TELEX);
+    r = L.key('`', 41, CONTROL); CHECK(r.handled && L.method() == DK_METHOD_OFF);   // Ctrl+`: bật/tắt
     L.key('`', 41, CONTROL); CHECK(L.method() == DK_METHOD_TELEX);
+    L.key('P', 25, CONTROL | SHIFT); L.key('`', 41, CONTROL); CHECK(L.method() == DK_METHOD_OFF);
+    L.key('`', 41, CONTROL); CHECK(L.method() == DK_METHOD_PALI_VELTHUIS);           // về đúng Pāli
+    L.key('P', 25, CONTROL | SHIFT); CHECK(L.method() == DK_METHOD_TELEX);
     CHECK(dkstore::get("Method", -1) == DK_METHOD_TELEX);                              // đã lưu
     // Ctrl+Shift+P: Pāli
     L.key('P', 25, CONTROL | SHIFT); CHECK(L.method() == DK_METHOD_PALI_VELTHUIS);
@@ -69,6 +72,30 @@ int main() {
     L.setPurpose(FREE); L.reset();
     L.key('v', 47, 0); L.key('i', 23, 0); r = L.key(0xff0d, 28, 0);
     CHECK(!r.handled && r.commit == "vi");
+    // Kiểu Hán (Beta): chưa bật thử nghiệm thì không vào được; bật rồi thì gõ pinyin, chọn chữ
+    setenv("DK_HAN_DATA", DK_HAN_FIXTURE, 1);
+    Logic H; H.setMethod(DK_METHOD_TELEX);
+    H.setMethod(DK_METHOD_HAN_PINYIN); CHECK(H.method() == DK_METHOD_TELEX);
+    dkstore::set("HanBeta", 1); H.loadSettings(); CHECK(H.hanAvailable());
+    H.setMethod(DK_METHOD_HAN_PINYIN); CHECK(H.method() == DK_METHOD_HAN_PINYIN);
+    for (char ch : std::string("nihao")) r = H.key((uint32_t)ch, 0, 0);
+    CHECK(r.handled && r.preedit == "ni hao" && !r.candidates.empty() && r.pages >= 1);
+    const std::string first = r.candidates.empty() ? "" : r.candidates[0];
+    r = H.key(0x20, 65, 0); CHECK(r.handled && r.commit == first && r.candidates.empty());      // Cách: chữ đầu
+    for (char ch : std::string("ni")) H.key((uint32_t)ch, 0, 0);
+    r = H.key(0xffe1, 50, 0); CHECK(!r.handled && r.commit.empty());                             // Shift: giữ nguyên
+    r = H.key(0xff0d, 28, 0); CHECK(r.handled && r.commit == "ni");                              // Enter: la-tinh
+    H.key('n', 0, 0); r = H.key(0xff1b, 1, 0); CHECK(r.handled && r.commit.empty() && r.preedit.empty());   // Esc
+    H.key('n', 0, 0); r = H.key('.', 52, 0); CHECK(!r.handled && r.commit == "n");               // phím khác: chốt rồi đi tiếp
+    r = H.key('1', 2, 0); CHECK(!r.handled && r.commit.empty());                                 // chưa gõ gì: số đi thẳng
+    r = H.key(0x20, 65, CONTROL | SHIFT); CHECK(H.method() == DK_METHOD_OFF);        // Hoa → Anh
+    H.key('`', 41, CONTROL); CHECK(H.method() == DK_METHOD_HAN_PINYIN);               // Ctrl+`: về đúng Hoa
+    H.key('`', 41, CONTROL); H.setMethod(DK_METHOD_PALI_VELTHUIS);
+    H.key(0x20, 65, CONTROL | SHIFT); CHECK(H.method() == DK_METHOD_HAN_PINYIN);      // Pāli → Hoa
+    H.key(0x20, 65, CONTROL | SHIFT); CHECK(H.method() == DK_METHOD_OFF);
+    H.setMethod(DK_METHOD_HAN_PINYIN); H.setPurpose(TERMINAL);
+    r = H.key('n', 49, 0); CHECK(!r.handled && r.preedit.empty());                               // cửa sổ dòng lệnh: gõ nguyên chữ
+    L.loadSettings();
     printf(fails ? "CÓ %d LỖI\n" : "linux_logic: tất cả đạt\n", fails);
     return fails ? 1 : 0;
 }
