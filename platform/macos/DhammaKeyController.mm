@@ -624,6 +624,7 @@ static NSPoint HudOrigin(id client) {
 }
 
 static void DkHudShow(int m, id client) {
+    if (!DefInt(Defs(), @"HudShow", 1)) return;   // macOS bật sẵn: biểu tượng thanh menu không đổi theo kiểu gõ
     dispatch_async(dispatch_get_main_queue(), ^{
         HudBuild();
         const int ui = DefInt(Defs(), @"UiLang", 0);

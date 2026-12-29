@@ -1,4 +1,5 @@
 ### 0.4.1
+- Thêm công tắc "Hiện khung báo khi đổi kiểu gõ" ở mục "Giao diện": Windows tắt sẵn, macOS bật sẵn.
 - Bảng điều khiển gom các ngôn ngữ vào một mục "Ngôn ngữ & Bộ gõ"; bấm "Cài" để chỉnh từng ngôn ngữ. Cửa sổ "Về DhammaKey" mở thêm được ở mục "Cập nhật".
 - Menu khay gọn hơn: mỗi ngôn ngữ một dòng, bấm là chọn; "Kiểu gõ" mở các kiểu của ngôn ngữ đang chọn. "Kiểm tra cập nhật" và "Về DhammaKey" nằm ở Bảng điều khiển, mục "Cập nhật".
 - Giao diện có thêm tiếng Miến, Thái, Hàn, Nhật và Hoa phồn thể (Beta): chọn ở mục "Giao diện".

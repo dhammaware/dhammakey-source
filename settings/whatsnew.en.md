@@ -1,4 +1,5 @@
 ### 0.4.1
+- New switch "Show a notice when the typing style changes" in "Appearance": off by default on Windows, on by default on macOS.
 - The control panel gathers the languages in one "Languages & input" section; use "Set up" to adjust each one. "About DhammaKey" can also be opened from "Updates".
 - A shorter tray menu: one line per language, click to switch; "Typing style" lists the styles of the current language. "Check for updates" and "About DhammaKey" are in the control panel, "Updates" section.
 - The interface now also comes in Burmese, Thai, Korean, Japanese and Traditional Chinese (Beta): choose it in the "Appearance" section.

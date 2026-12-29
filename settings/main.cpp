@@ -1896,7 +1896,17 @@ private:
 
         // Biểu tượng bộ gõ nay luôn là bánh xe Pháp (26/11/2026); đổi E/V/P thì hiện popup ngắn.
         // HudPos: 0 = cạnh bánh xe (thanh menu macOS / khay hệ thống Windows, mặc định), 1 = gần chỗ đang gõ.
+#if defined(_WIN32) || defined(DK_MACUI)   // bản Linux không có khung báo
         body = makeCard(v);
+#ifdef DK_MACUI
+        const int hudDefault = 1;
+#else
+        const int hudDefault = 0;
+#endif
+        Toggle* hudOn = addToggle(body, QStringLiteral("Hiện khung báo khi đổi kiểu gõ"),
+                                  plat("Khi tắt, biểu tượng ở khay hệ thống vẫn đổi theo kiểu gõ",
+                                       "Biểu tượng trên thanh menu không đổi, khung báo cho biết đang gõ kiểu nào"),
+                                  L"HudShow", hudDefault);
         QComboBox* hud = new QComboBox;
         hud->addItem(plat("Cạnh bánh xe ở khay hệ thống", "Dưới bánh xe trên thanh menu"), 0);
         hud->addItem(QStringLiteral("Gần chỗ đang gõ"), 1);
@@ -1908,6 +1918,9 @@ private:
                QStringLiteral("Mỗi lần đổi giữa tiếng Việt (V), Pāli (P) và tiếng Anh (E), một ô nhỏ hiện lên "
                               "khoảng một giây rồi tự tắt"),
                hud);
+        hud->setEnabled(hudOn->isChecked());
+        connect(hudOn, &QAbstractButton::toggled, hud, &QWidget::setEnabled);
+#endif
         v->addStretch(1);
     }
 
