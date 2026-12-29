@@ -283,7 +283,7 @@ STDMETHODIMP LangBarButton::GetIcon(HICON* icon) {
     if (!icon) return E_INVALIDARG;
     int m = ts_ ? ts_->Method() : DK_METHOD_OFF;
     // Trạng thái biểu tượng: 0 đang gõ (Việt/Pāli) · 1 tắt hoặc ô mật khẩu (0.3.23) · 2 xung đột bộ gõ khác.
-    // Chế độ V/P/E hiện ở popup khi đổi (Hud.cpp), không còn chữ trên biểu tượng.
+    // Chữ trên biểu tượng theo kiểu gõ: Vi, Pā, 中, EN; khi đổi còn có popup (Hud.cpp).
     int state = 0;
     if (m == DK_METHOD_OFF || (ts_ && ts_->Guard())) state = 1;
     else if (ts_ && ts_->HasConflict()) state = 2;

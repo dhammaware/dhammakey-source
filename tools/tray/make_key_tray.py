@@ -4,7 +4,8 @@
 # Copyright (C) 2026 Ujudhammo. See LICENSE.
 #
 # Biểu tượng khay DhammaKey (đã duyệt 02/12/2026): khung phím ṃ, thay chữ m bằng chữ bản địa của bộ gõ
-# đang dùng — Vi (tiếng Việt), Pā (Pāli), 中 (tiếng Hoa), EN (tắt / ô mật khẩu), Vi nền đỏ (xung đột) — chấm xanh dưới chữ.
+# đang dùng — Vi (tiếng Việt), Pā (Pāli), 中 (tiếng Hoa), EN (tắt / ô mật khẩu), Vi đỏ (xung đột).
+# Windows: chữ trơn không nền. Bản thử macOS (--mac): khung phím, chấm xanh dưới chữ.
 # Bánh xe Pháp cam để dành cho Hub DhammaWare. Cũng dựng lại dhammakey-indicator.ico (phím ṃ) cho hồ sơ bộ gõ.
 # Mỗi cỡ vẽ riêng (vẽ lớn gấp 8 rồi thu về đúng cỡ đó), không thu nhỏ từ một ảnh lớn.
 # Chạy: python3 tools/tray/make_key_tray.py <thư mục platform/windows/res>   (cần Pillow, phông Inter Bold)
@@ -68,15 +69,38 @@ def key_image(size, glyph, bg, dot, outline=None):
         d.ellipse([S / 2 - cr, cy - cr, S / 2 + cr, cy + cr], fill=dot)
     return im.resize((size, size), Image.LANCZOS)
 
+# Nút trạng thái ở khay Windows: chữ trơn không nền (29/12/2026), để phân biệt với ô ṃ do Windows vẽ cho bộ gõ.
+PLAIN_COLORS = {   # tên: (thanh tác vụ sáng, thanh tác vụ tối)
+    'vi': (MANGCUT, COM), 'pali': (MANGCUT, COM), 'han': (MANGCUT, COM),
+    'off': ('#6E6E6E', '#A8A8A8'), 'conflict': ('#B3261E', '#FF8A80'),
+}
+
+def plain_image(size, glyph, color):
+    S = size * SS
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    def font(fs):
+        if glyph == '中':   # Inter không có chữ Hán
+            return ImageFont.truetype(CJK, fs, index=2)
+        return ImageFont.truetype(FONT, fs)
+    fs = S                                   # thu dần tới khi chữ lọt khung
+    while True:
+        bb = d.textbbox((0, 0), glyph, font=font(fs))
+        if bb[2] - bb[0] <= S * 0.98 and bb[3] - bb[1] <= S * 0.90:
+            break
+        fs -= 2
+    d.text(((S - bb[2] - bb[0]) / 2, (S - bb[3] - bb[1]) / 2), glyph, font=font(fs), fill=color)
+    return im.resize((size, size), Image.LANCZOS)
+
 def save_ico(path, frames):
     frames[-1].save(path, format='ICO', sizes=[(f.width, f.height) for f in frames],
                     append_images=frames[:-1])
 
 def main(out):
     os.makedirs(os.path.join(out, 'tray'), exist_ok=True)
-    for name, glyph, bg, dot in STATES:
-        for theme, outline in (('light', None), ('dark', SUONG)):
-            frames = [key_image(s, glyph, bg, dot, outline if s >= 20 else None) for s in SIZES if s <= 64]
+    for name, glyph, _bg, _dot in STATES:
+        for theme, color in zip(('light', 'dark'), PLAIN_COLORS[name]):
+            frames = [plain_image(s, glyph, color) for s in SIZES if s <= 64]
             save_ico(os.path.join(out, 'tray', f'key-{name}-{theme}.ico'), frames)
             frames[-1].save(os.path.join('/tmp' if out != '.' else '.', f'key-{name}-{theme}-64.png'))
     save_ico(os.path.join(out, 'dhammakey-indicator.ico'), [key_image(s, 'ṃ', MANGCUT, XANH) for s in SIZES])
