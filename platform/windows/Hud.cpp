@@ -236,6 +236,7 @@ POINT Place(int w, int h, int pad) {
 namespace hud {
 
 void Show(int method) {
+    if (!ReadDword(DK_REG_KEY, L"HudShow", 0)) return;   // Windows tắt sẵn: biểu tượng ở khay đã đổi theo kiểu gõ
     if (!Ensure()) return;
     HDC sc = GetDC(nullptr);
     int dpi = sc ? GetDeviceCaps(sc, LOGPIXELSY) : 96;
