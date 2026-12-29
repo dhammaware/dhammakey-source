@@ -6,7 +6,7 @@
 
 // Cửa sổ cài đặt DhammaKey — Qt 5.15 Widgets, bố cục kiểu Settings của Windows 11:
 // danh sách mục bên trái, trang nội dung bên phải (không phải cuộn).
-// 3 giao diện: Vừa (sáng), Tối, Cổ kính. Mọi thay đổi được lưu ngay.
+// 3 giao diện: Sáng, Tối, Cổ kính. Mọi thay đổi được lưu ngay.
 #include <dhammakey_pali_keys.h>
 #include <QGraphicsOpacityEffect>
 #include "i18n.h"
@@ -226,8 +226,8 @@ static Theme makeTheme(int i) {
              "#efe4cc", "#e6d8b8", "#faf4e4", "#d6c39b", "#e3d4b1", "#3b2a1a", "#7a6347",
              "#9c5a1a", "#fffaf0", "#f6eedb", "#efe3c8", "#c9b285", "#ddcca6", "#d4bf92", "#a8321e",
              "Cambria", "Cambria"};
-    } else {  // Vừa (sáng)
-        t = {QStringLiteral("Vừa"), false,
+    } else {  // Sáng
+        t = {QStringLiteral("Sáng"), false,
              "#f3f3f3", "#eeeeee", "#ffffff", "#e5e5e5", "#ececec", "#1b1b1b", "#616161",
              "#0067c0", "#ffffff", "#fbfbfb", "#f3f3f3", "#d6d6d6", "#e5e5e5", "#e0e0e0", "#c42b1c",
              "Segoe UI", "Segoe UI"};
@@ -817,6 +817,18 @@ static QLabel* infoIcon(const QString& tip) {
     return i;
 }
 
+// Tiêu đề đứng cạnh nút (i): xin đủ bề ngang một dòng, chỉ xuống dòng khi thật sự thiếu chỗ
+// (QLabel bật wordWrap tự xin bề ngang hẹp nên chữ cuối rớt dòng dù còn trống).
+class RowTitle : public QLabel {
+public:
+    using QLabel::QLabel;
+    QSize sizeHint() const override {
+        ensurePolished();
+        const int w = fontMetrics().horizontalAdvance(text()) + 2;
+        return QSize(w, heightForWidth(w));
+    }
+};
+
 static QWidget* addRow(QVBoxLayout* body, const QString& title, const QString& hint, QWidget* control,
                        QLabel** titleOut = nullptr, const QString& help = QString(), QLabel** infoOut = nullptr) {
     addSeparator(body);
@@ -829,7 +841,7 @@ static QWidget* addRow(QVBoxLayout* body, const QString& title, const QString& h
     if (!icon.isEmpty()) h->addWidget(iconLabel(icon), 0, Qt::AlignVCenter);
     QVBoxLayout* text = new QVBoxLayout;
     text->setSpacing(1);
-    QLabel* t = new QLabel(title);
+    QLabel* t = help.isEmpty() ? new QLabel(title) : new RowTitle(title);
     t->setWordWrap(true);
     if (!help.isEmpty()) {
         QHBoxLayout* th = new QHBoxLayout;
@@ -1874,7 +1886,7 @@ private:
         }
         QVBoxLayout* body = makeCard(v);
         addRow(body, QStringLiteral("Giao diện cửa sổ cài đặt"),
-               QStringLiteral("Vừa: sáng, nhẹ nhàng · Tối: dịu mắt ban đêm · Cổ kính: màu giấy bối diệp"), nullptr);
+               QStringLiteral("Sáng: nhẹ nhàng · Tối: dịu mắt ban đêm · Cổ kính: màu giấy bối diệp"), nullptr);
         QWidget* tiles = new QWidget;
         QHBoxLayout* th = new QHBoxLayout(tiles);
         th->setContentsMargins(0, 4, 0, 14);
@@ -1916,8 +1928,8 @@ private:
             store::set(L"HudPos", hud->currentData().toInt());
         });
         addRow(body, QStringLiteral("Chỗ hiện thông báo đổi kiểu gõ"),
-               QStringLiteral("Mỗi lần đổi giữa tiếng Việt (V), Pāli (P) và tiếng Anh (E), một ô nhỏ hiện lên "
-                              "khoảng một giây rồi tự tắt"),
+               plat("Mỗi lần đổi giữa tiếng Việt (V), Pāli (P), tiếng Hoa (中) và tiếng Anh (E), một ô nhỏ hiện lên vài giây rồi tự tắt",
+                    "Mỗi lần đổi giữa tiếng Việt (V), Pāli (P) và tiếng Anh (E), một ô nhỏ hiện lên vài giây rồi tự tắt"),
                hud);
         hud->setEnabled(hudOn->isChecked());
         connect(hudOn, &QAbstractButton::toggled, hud, &QWidget::setEnabled);

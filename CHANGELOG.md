@@ -11,6 +11,7 @@ Quy tắc viết `whatsnew.md` (người dùng yêu cầu 15/11/2026): thay đ�
 
 ## 0.4.1 — đang làm (chưa phát hành)
 
+- Bảng điều khiển: tiêu đề có nút (i) không còn rớt chữ cuối khi còn chỗ; tên nền "Vừa" đổi thành "Sáng"; mô tả khung báo đổi kiểu gõ thêm tiếng Hoa (中, Windows) và ghi đúng là hiện vài giây.
 - Công tắc "Hiện khung báo khi đổi kiểu gõ" (khoá `HudShow`, trang Giao diện): Windows mặc định tắt, macOS mặc định bật; bản Linux ẩn cả công tắc lẫn ô chọn chỗ hiện (Linux không có khung báo).
 - Bảng điều khiển: cột trái 7 mục; Tiếng Việt, Tiếng Hoa, Pāli gom vào "Ngôn ngữ & Bộ gõ" (trang danh sách và trang chi tiết, `langStack_` ở `settings/main.cpp`); công tắc chỉ có ở tiếng Hoa; thêm lối mở "Về DhammaKey" ở trang Cập nhật. CI Windows chụp ảnh Bảng điều khiển (artifact `shots-windows`).
 - Menu khay (Windows, macOS, Linux): mỗi ngôn ngữ một dòng; kiểu gõ phụ gom vào "Kiểu gõ: …" theo ngôn ngữ đang chọn; bỏ "Kiểm tra cập nhật", "Về DhammaKey" khỏi menu (ở Bảng điều khiển, trang Cập nhật).
