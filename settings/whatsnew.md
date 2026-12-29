@@ -1,4 +1,5 @@
 ### 0.4.1
+- Giao diện có thêm tiếng Miến, Thái, Hàn, Nhật và Hoa phồn thể (Beta): chọn ở mục "Giao diện".
 - [Win] Gõ tiếng Hoa (Beta) trên Windows và Linux: gõ pinyin ra chữ Hán, chọn Giản thể hoặc Phồn thể, xử lý ngay trên máy. Mặc định đang tắt; bật ở Bảng điều khiển, mục "Tiếng Hoa", rồi bấm Control + Shift + Cách để chuyển sang Hoa.
 - Bảng điều khiển: bấm vào chỗ trống rồi kéo để di chuyển.
 - Bộ cài từng bước trên Windows và Linux: Chào, Giấy phép, Đang cài, Xong.
