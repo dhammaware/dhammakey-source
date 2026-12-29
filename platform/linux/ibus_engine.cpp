@@ -22,7 +22,7 @@
 #define DK_SETTINGS_EXE "dhammakey-settings"
 #endif
 
-typedef struct _DkEngine { IBusEngine parent; dklinux::Logic* logic; IBusPropList* props; IBusProperty* items[8]; gboolean hasPreedit; } DkEngine;
+typedef struct _DkEngine { IBusEngine parent; dklinux::Logic* logic; IBusPropList* props; IBusProperty* items[3]; IBusProperty* styles[6]; IBusProperty* style; gboolean hasPreedit; } DkEngine;
 typedef struct _DkEngineClass { IBusEngineClass parent; } DkEngineClass;
 static IBusBus* g_bus = nullptr;
 static gpointer dk_engine_parent_class = nullptr;
@@ -47,12 +47,30 @@ static void show_hud(DkEngine* e) {   // popup kính mờ do Bảng điều khi�
 
 static void update_props(DkEngine* e) {
     int m = e->logic->method();
-    for (int i = 0; i < 5; ++i) {
-        int mm = i == 4 ? DK_METHOD_HAN_PINYIN : i == 3 ? DK_METHOD_PALI_VELTHUIS : i + 1;
-        ibus_property_set_state(e->items[i], m == mm ? PROP_STATE_CHECKED : PROP_STATE_UNCHECKED);
-        if (i == 4) ibus_property_set_visible(e->items[i], e->logic->hanAvailable());
+    const bool viet = m == DK_METHOD_TELEX || m == DK_METHOD_VNI || m == DK_METHOD_VIQR;
+    const bool han = m == DK_METHOD_HAN_PINYIN, pali = m == DK_METHOD_PALI_VELTHUIS;
+    const bool on[3] = {viet, han, pali};
+    for (int i = 0; i < 3; ++i) {
+        ibus_property_set_state(e->items[i], on[i] ? PROP_STATE_CHECKED : PROP_STATE_UNCHECKED);
+        if (i == 1) ibus_property_set_visible(e->items[i], e->logic->hanAvailable());
         ibus_engine_update_property(IBUS_ENGINE(e), e->items[i]);
     }
+    // "Kiểu gõ: …" đổi theo ngôn ngữ đang chọn (đang tắt thì theo tiếng Việt)
+    const int v = viet ? m : e->logic->lastViet();
+    const bool trad = e->logic->hanTraditional();
+    const std::string label = std::string("Kiểu gõ: ") +
+        (han ? (trad ? "Phồn thể 漢字" : "Giản thể 汉字") : pali ? "Velthuis" :
+         v == DK_METHOD_VNI ? "VNI" : v == DK_METHOD_VIQR ? "VIQR" : "Telex");
+    ibus_property_set_label(e->style, ibus_text_new_from_string(label.c_str()));
+    // s1–s3: Telex, VNI, VIQR; s4: Velthuis; s5, s6: Giản thể, Phồn thể
+    const bool show[6] = {!han && !pali, !han && !pali, !han && !pali, pali, han, han};
+    const bool sel[6] = {v == DK_METHOD_TELEX, v == DK_METHOD_VNI, v == DK_METHOD_VIQR, true, !trad, trad};
+    for (int i = 0; i < 6; ++i) {
+        ibus_property_set_visible(e->styles[i], show[i]);
+        ibus_property_set_state(e->styles[i], show[i] && sel[i] ? PROP_STATE_CHECKED : PROP_STATE_UNCHECKED);
+        ibus_engine_update_property(IBUS_ENGINE(e), e->styles[i]);
+    }
+    ibus_engine_update_property(IBUS_ENGINE(e), e->style);
 }
 
 static void show_candidates(DkEngine* e, const dklinux::Result& r) {   // bảng chọn chữ Hán của IBus
@@ -104,14 +122,15 @@ static void dk_disable(IBusEngine* eng) { DkEngine* e = DK_ENGINE(eng); apply(e,
 static void dk_set_content_type(IBusEngine* eng, guint purpose, guint) { DK_ENGINE(eng)->logic->setPurpose((int)purpose); }
 static void dk_property_activate(IBusEngine* eng, const gchar* name, guint state) {
     DkEngine* e = DK_ENGINE(eng); std::string n = name;
-    if (n == "settings") spawn_settings("");
-    else if (n == "update") spawn_settings("--updates");
-    else if (n == "about") spawn_settings("--about");
-    else if (state == PROP_STATE_CHECKED || n.rfind("m", 0) == 0) {
-        int m = n == "m1" ? DK_METHOD_TELEX : n == "m2" ? DK_METHOD_VNI : n == "m3" ? DK_METHOD_VIQR : n == "m4" ? DK_METHOD_PALI_VELTHUIS
-              : n == "m5" ? DK_METHOD_HAN_PINYIN : -1;
-        if (m > 0) apply(e, e->logic->setMethod(m));
-    }
+    if (n == "settings") { spawn_settings(""); return; }
+    if (state != PROP_STATE_CHECKED) return;
+    if (n == "viet") apply(e, e->logic->setMethod(e->logic->lastViet()));
+    else if (n == "han") apply(e, e->logic->setMethod(DK_METHOD_HAN_PINYIN));
+    else if (n == "pali" || n == "s4") apply(e, e->logic->setMethod(DK_METHOD_PALI_VELTHUIS));
+    else if (n == "s1") apply(e, e->logic->setMethod(DK_METHOD_TELEX));
+    else if (n == "s2") apply(e, e->logic->setMethod(DK_METHOD_VNI));
+    else if (n == "s3") apply(e, e->logic->setMethod(DK_METHOD_VIQR));
+    else if (n == "s5" || n == "s6") { e->logic->setHanTraditional(n == "s6"); update_props(e); }
 }
 
 static IBusProperty* mk(const char* key, const char* label, IBusPropType type, const char* tip) {
@@ -122,15 +141,28 @@ static IBusProperty* mk(const char* key, const char* label, IBusPropType type, c
 static void dk_engine_init(DkEngine* e) {
     e->logic = new dklinux::Logic();
     e->props = ibus_prop_list_new(); g_object_ref_sink(e->props);
-    const char* names[5] = {"Telex", "VNI", "VIQR", "Pāli (Velthuis)", "Hán (Pinyin) · Beta"};
-    for (int i = 0; i < 5; ++i) {
-        char key[4]; snprintf(key, sizeof key, "m%d", i + 1);
-        e->items[i] = mk(key, names[i], PROP_TYPE_RADIO, i == 0 ? "Ctrl+Shift+Space: đổi kiểu gõ" : names[i]);
+    // Mỗi ngôn ngữ một dòng, kiểu gõ phụ trong một danh sách (mẫu duyệt 29/12/2026)
+    const char* langs[3][3] = {{"viet", "Tiếng Việt", "Ctrl+Shift+Space: đổi kiểu gõ"},
+                               {"han", "Tiếng Hoa · Beta", "Gõ pinyin ra chữ Hán"},
+                               {"pali", "Pāli và Sanskrit", "Ctrl+Shift+P"}};
+    for (int i = 0; i < 3; ++i) {
+        e->items[i] = mk(langs[i][0], langs[i][1], PROP_TYPE_RADIO, langs[i][2]);
         g_object_ref_sink(e->items[i]);
         ibus_prop_list_append(e->props, e->items[i]);
     }
-    const char* acts[3][3] = {{"settings", "Bảng điều khiển DhammaKey…", "settings"}, {"update", "Kiểm tra cập nhật", "update"}, {"about", "Về DhammaKey", "about"}};
-    for (auto& a : acts) { IBusProperty* p = mk(a[0], a[1], PROP_TYPE_NORMAL, a[2]); ibus_prop_list_append(e->props, p); }
+    const char* names[6] = {"Telex", "VNI", "VIQR", "Velthuis", "Giản thể 汉字", "Phồn thể 漢字"};
+    IBusPropList* list = ibus_prop_list_new();
+    for (int i = 0; i < 6; ++i) {
+        char key[4]; snprintf(key, sizeof key, "s%d", i + 1);
+        e->styles[i] = mk(key, names[i], PROP_TYPE_RADIO, names[i]);
+        g_object_ref_sink(e->styles[i]);
+        ibus_prop_list_append(list, e->styles[i]);
+    }
+    e->style = mk("style", "Kiểu gõ: Telex", PROP_TYPE_MENU, "Kiểu gõ của ngôn ngữ đang chọn");
+    g_object_ref_sink(e->style);
+    ibus_property_set_sub_props(e->style, list);
+    ibus_prop_list_append(e->props, e->style);
+    ibus_prop_list_append(e->props, mk("settings", "Bảng điều khiển DhammaKey…", PROP_TYPE_NORMAL, "settings"));
 }
 static void dk_engine_finalize(GObject* o) {
     DkEngine* e = DK_ENGINE(o);

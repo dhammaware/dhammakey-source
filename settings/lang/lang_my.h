@@ -564,4 +564,6 @@ Update now?)DK",
      R"DK(command line)DK"},
     {R"DK(Email or number field)DK",
      R"DK(အီးမေးလ် သို့မဟုတ် ဂဏန်းကွက်)DK"},
+    {R"DK(Typing style: )DK",
+     R"DK(ရိုက်ပုံစံ: )DK"},
 };

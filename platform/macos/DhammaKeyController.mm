@@ -419,30 +419,41 @@ static NSImage* Sym(NSString* name) {
     const int ui = DefInt(Defs(), @"UiLang", 0);
     auto tr = [ui](NSString* vi, NSString* en, NSString* zh) { return PickText(ui, vi, en, zh); };
     NSMenu* m = [[NSMenu alloc] initWithTitle:@"DhammaKey"];
-    struct { const char* t; const char* sym; int v; } items[] = {
-        {"Telex", "keyboard", DK_METHOD_TELEX}, {"VNI", "keyboard", DK_METHOD_VNI}, {"VIQR", "keyboard", DK_METHOD_VIQR},
-        {"Pāli (Velthuis)", "book.closed", DK_METHOD_PALI_VELTHUIS}};   // bỏ mục "Tắt – gõ tiếng Anh" (28/11/2026): Control+` chuyển sang tiếng Anh
-    for (auto& it : items) {
-        // Tiêu đề nhóm nhỏ, không bấm được (mẫu menu duyệt 28/12/2026)
-        if (it.v == DK_METHOD_TELEX || it.v == DK_METHOD_PALI_VELTHUIS) {
-            if (it.v == DK_METHOD_PALI_VELTHUIS) [m addItem:[NSMenuItem separatorItem]];
-            NSString* head = it.v == DK_METHOD_PALI_VELTHUIS ? @"Pāli" : tr(DK_TXT_VIETNAMESE);
-            [m addItem:[[NSMenuItem alloc] initWithTitle:head action:nil keyEquivalent:@""]];
-        }
-        NSMenuItem* mi = [self item:[NSString stringWithUTF8String:it.t]
-                             symbol:[NSString stringWithUTF8String:it.sym] action:@selector(pickMethod:) tag:it.v];
-        mi.state = ([self method] == it.v) ? NSControlStateValueOn : NSControlStateValueOff;
-        [m addItem:mi];
+    const int cur = [self method];
+    const BOOL pali = cur == DK_METHOD_PALI_VELTHUIS;
+    const int viet = dk_method_is_viet(cur) ? cur : lastMethod_;
+    // Mỗi ngôn ngữ một dòng thường, bấm là chọn (mẫu duyệt 29/12/2026); bỏ mục "Tắt": Control+` chuyển sang tiếng Anh
+    NSMenuItem* vi = [self item:tr(DK_TXT_VIETNAMESE) symbol:@"keyboard" action:@selector(pickMethod:) tag:viet];
+    vi.state = dk_method_is_viet(cur) ? NSControlStateValueOn : NSControlStateValueOff;
+    [m addItem:vi];
+    NSMenuItem* pi = [self item:tr(DK_TXT_MENU_PALI) symbol:@"book.closed" action:@selector(pickMethod:)
+                            tag:DK_METHOD_PALI_VELTHUIS];
+    pi.state = pali ? NSControlStateValueOn : NSControlStateValueOff;
+    [m addItem:pi];
+    [m addItem:[NSMenuItem separatorItem]];
+    // Kiểu gõ phụ của ngôn ngữ đang chọn
+    struct Style { const char* t; int v; };
+    const Style viets[] = {{"Telex", DK_METHOD_TELEX}, {"VNI", DK_METHOD_VNI}, {"VIQR", DK_METHOD_VIQR}};
+    const Style palis[] = {{"Velthuis", DK_METHOD_PALI_VELTHUIS}};
+    const Style* styles = pali ? palis : viets;
+    const int count = pali ? 1 : 3;
+    NSMenu* sub = [[NSMenu alloc] initWithTitle:@""];
+    NSString* current = @"";
+    for (int i = 0; i < count; ++i) {
+        NSString* name = [NSString stringWithUTF8String:styles[i].t];
+        NSMenuItem* mi = [self item:name symbol:@"keyboard" action:@selector(pickMethod:) tag:styles[i].v];
+        if (styles[i].v == (pali ? cur : viet)) { mi.state = NSControlStateValueOn; current = name; }
+        [sub addItem:mi];
     }
+    NSMenuItem* style = [[NSMenuItem alloc] initWithTitle:[tr(DK_TXT_INPUT_STYLE) stringByAppendingString:current]
+                                                  action:nil keyEquivalent:@""];
+    style.submenu = sub;
+    [m addItem:style];
     [m addItem:[NSMenuItem separatorItem]];
     [m addItem:[self item:tr(DK_TXT_CONVERT_TEXT)
                    symbol:@"arrow.left.arrow.right" action:@selector(openConvert:) tag:0]];
     [m addItem:[self item:tr(DK_TXT_DHAMMAKEY_CONTROL_PANEL)
                    symbol:@"gearshape" action:@selector(openSettings:) tag:0]];
-    [m addItem:[self item:tr(DK_TXT_CHECK_FOR_UPDATES)
-                   symbol:@"arrow.triangle.2.circlepath" action:@selector(checkUpdate:) tag:0]];
-    [m addItem:[NSMenuItem separatorItem]];
-    [m addItem:[self item:tr(DK_TXT_ABOUT_DHAMMAKEY) symbol:@"info.circle" action:@selector(openAbout:) tag:0]];
     return m;
 }
 
@@ -475,8 +486,6 @@ static NSString* SettingsAppPath(void) {
 // Bản 32: luôn chạy thẳng tệp;
 // Bảng điều khiển tự giữ một bản duy nhất, bản chạy sau nhắn bản cũ hiện cửa sổ lên rồi thoát (QLocalServer trong settings/main.cpp).
 - (void)openSettings:(id)sender { [self runSettingsWithArgs:@[@"--show"]]; }
-- (void)checkUpdate:(id)sender { [self runSettingsWithArgs:@[@"--updates"]]; }
-- (void)openAbout:(id)sender { [self runSettingsWithArgs:@[@"--about"]]; }
 - (void)openConvert:(id)sender { [self runSettingsWithArgs:@[@"--convert"]]; }
 
 - (void)pickMethod:(id)sender {

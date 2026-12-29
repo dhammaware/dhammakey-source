@@ -564,4 +564,6 @@ Update now?)DK",
      R"DK(命令列)DK"},
     {R"DK(Email or number field)DK",
      R"DK(郵箱或數字框)DK"},
+    {R"DK(Typing style: )DK",
+     R"DK(輸入方式：)DK"},
 };

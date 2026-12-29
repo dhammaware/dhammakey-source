@@ -494,6 +494,17 @@ void TextService::ChooseMethod(int next) {
     ApplyMethod(next);
 }
 
+void TextService::ChooseHanScript(bool traditional) {
+    hanTrad_ = traditional;
+    if (han_) dk_han_set_option(han_, DK_HAN_OPT_TRADITIONAL, hanTrad_ ? 1 : 0);
+    HKEY k;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, DK_REG_KEY, 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr) == ERROR_SUCCESS) {
+        DWORD v = traditional ? 1 : 0;
+        RegSetValueExW(k, L"HanTraditional", 0, REG_DWORD, (const BYTE*)&v, sizeof(v));
+        RegCloseKey(k);
+    }
+}
+
 int TextService::Charset() { return dk_get_option(eng_, DK_OPT_CHARSET); }
 
 void TextService::ChooseCharset(int cs) {

@@ -564,4 +564,6 @@ Update now?)DK",
      R"DK(명령줄)DK"},
     {R"DK(Email or number field)DK",
      R"DK(이메일·숫자 입력란)DK"},
+    {R"DK(Typing style: )DK",
+     R"DK(입력 방식: )DK"},
 };

@@ -188,6 +188,12 @@ Result Logic::commitNow() {
     return o;
 }
 
+void Logic::setHanTraditional(bool on) {
+    hanTrad_ = on;
+    if (han_) dk_han_set_option(han_, DK_HAN_OPT_TRADITIONAL, on ? 1 : 0);
+    dkstore::set("HanTraditional", on ? 1 : 0);
+}
+
 Result Logic::setMethod(int m) {
     if (m == DK_METHOD_HAN_PINYIN && !hanAvailable()) return Result();   // chưa bật thử nghiệm, hoặc thiếu bảng
     Result o = commitNow();
