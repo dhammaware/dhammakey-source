@@ -78,7 +78,7 @@ PY
 pkgbuild --root "$PK/root" --component-plist "$PK/components.plist" --identifier org.dhammaware.dhammakey --version "$VER.$BUILD" --install-location / \
   --scripts "$ROOT/installer/macos/pkg/scripts" --ownership recommended "$PK/DhammaKey-component.pkg"
 cp -R "$ROOT/installer/macos/pkg/resources/." "$PK/res/"
-cp "$ROOT/LICENSE.vi.md" "$PK/res/vi.lproj/license.txt"; cp "$ROOT/LICENSE" "$PK/res/en.lproj/license.txt"
+cp "$ROOT/LICENSE.vi.md" "$PK/res/vi.lproj/license.txt"; cp "$ROOT/LICENSE" "$PK/res/en.lproj/license.txt"; cp "$ROOT/LICENSE" "$PK/res/zh-Hans.lproj/license.txt"
 MINOS=$TARGET; [ "$CHIP" = arm64 ] && HOSTARCH=arm64 || HOSTARCH=x86_64
 sed -e "s/@HOSTARCH@/$HOSTARCH/; s/@MINOS@/$MINOS/; s/@VERSION@/$VER.$BUILD/" "$ROOT/installer/macos/pkg/distribution.xml.in" > "$PK/distribution.xml"
 productbuild --distribution "$PK/distribution.xml" --resources "$PK/res" --package-path "$PK" "$STAGE/DhammaKey $VER ($CHIP_LABEL).pkg"

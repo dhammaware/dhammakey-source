@@ -18,7 +18,43 @@ static NSString* const kSuite = @"org.dhammaware.dhammakey";
 static const int kPageCount = 6;
 
 // ---- Văn bản hai ngôn ngữ (đơn giản: hàm trả chuỗi theo cờ isEnglish) ----
-static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi; }
+// Ngôn ngữ trình cài: 0 = Tiếng Việt, 1 = English, 2 = 中文 (giản thể). Bản Hoa tra theo câu tiếng Anh.
+static NSString* T(int lang, NSString* vi, NSString* enS) {
+    if (lang == 0) return vi;
+    if (lang == 1) return enS;
+    static NSDictionary<NSString*, NSString*>* zh = @{
+        @"Cancel": @"取消",
+        @"Back": @"上一步",
+        @"Step %d/%d": @"步骤 %d/%d",
+        @"Next": @"下一步",
+        @"Choose a language": @"选择语言",
+        @"A multi-language keyboard: Vietnamese (Telex, VNI, VIQR) and romanized Pāli/Sanskrit (Option + letter, or Velthuis). This installer adds DhammaKey to macOS Input Sources.": @"多语言输入法：越南语（Telex、VNI、VIQR）以及拉丁转写的巴利语/梵语（Option + 字母，或 Velthuis）。本安装程序会将 DhammaKey 添加到 macOS 的输入法列表。",
+        @"License": @"使用条款",
+        @"I agree to the license above": @"我同意上述条款",
+        @"Will install to: ~/Library/Input Methods (keyboard) and ~/Applications (Control Panel)": @"安装位置：~/Library/Input Methods（输入法）和 ~/Applications（控制面板）",
+        @"DhammaKey — PolyForm Noncommercial License 1.0.0.\nNoncommercial software, developed by DhammaWare and shared for noncommercial use.\nSee the full terms at dhammaware.org.": @"DhammaKey — PolyForm Noncommercial License 1.0.0。\n非营利软件，由 DhammaWare 开发，供非商业用途分享。\n完整条款见 dhammaware.org。",
+        @"Choose the default typing method": @"选择默认输入方式",
+        @"You can change this later in the DhammaKey control panel.": @"以后可在 DhammaKey 控制面板中更改。",
+        @"Other Vietnamese input methods": @"其他越南语输入法",
+        @"No other Vietnamese input method was detected.": @"未发现其他越南语输入法。",
+        @" (app)": @"（程序）",
+        @"This Mac has the following Vietnamese input methods/apps, which may conflict with DhammaKey:": @"本机有以下越南语输入法或程序，可能与 DhammaKey 冲突：",
+        @"Turn these off (recommended)": @"关闭以上项目（建议）",
+        @"Nothing is deleted — this only disables the input source or quits the running app. A Restore button is available later in the control panel.": @"不会删除任何内容，只是停用输入源或退出正在运行的程序。控制面板中有“重新开启”按钮。",
+        @"Close": @"关闭",
+        @"Installing…": @"正在安装…",
+        @"Error copying files: %@": @"复制文件时出错：%@",
+        @"Files copied, but some input sources could not be turned off.": @"文件已复制，但有输入源未能关闭。",
+        @"Installation complete.": @"安装完成。",
+        @"Could not turn off: %@. Remove them in System Settings → Keyboard → Input Sources (or use the button below).": @"未能关闭：%@。请在系统设置 → 键盘 → 输入法中移除（或点击下方按钮）。",
+        @"If DhammaKey does not appear under System Settings → Keyboard → Input Sources, log out and back in, then add it manually.": @"如果系统设置 → 键盘 → 输入法中没有显示 DhammaKey，请注销后重新登录，再手动添加。",
+        @"Open Keyboard Settings…": @"打开键盘设置…",
+        @"Cancel installation?": @"要取消安装吗？",
+        @"Cancel installation": @"取消安装",
+        @"Continue": @"继续",
+    };
+    return zh[enS] ?: enS;
+}
 
 @interface DKInstaller : NSObject <NSApplicationDelegate, NSWindowDelegate>
 @end
@@ -31,7 +67,7 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
     NSButton* cancelBtn_;
     NSTextField* stepLabel_;
     int page_;
-    BOOL isEnglish_;
+    int lang_;
     BOOL agreed_;
     int method_;
     BOOL disableConflicts_;
@@ -57,7 +93,8 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
 
 - (void)applicationDidFinishLaunching:(NSNotification*)n {
     (void)n;
-    isEnglish_ = [[[NSLocale preferredLanguages] firstObject] hasPrefix:@"en"];
+    NSString* pref = [[NSLocale preferredLanguages] firstObject] ?: @"";
+    lang_ = [pref hasPrefix:@"en"] ? 1 : [pref hasPrefix:@"zh"] ? 2 : 0;
     method_ = DK_METHOD_TELEX;
     agreed_ = NO;
     disableConflicts_ = YES;
@@ -83,13 +120,13 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
     [root addSubview:stepLabel_];
 
     cancelBtn_ = [[NSButton alloc] initWithFrame:NSMakeRect(24, 16, 100, 32)];
-    cancelBtn_.title = T(isEnglish_, @"Hủy", @"Cancel");
+    cancelBtn_.title = T(lang_, @"Hủy", @"Cancel");
     cancelBtn_.bezelStyle = NSBezelStyleRounded;
     cancelBtn_.target = self; cancelBtn_.action = @selector(onCancel:);
     [root addSubview:cancelBtn_];
 
     backBtn_ = [[NSButton alloc] initWithFrame:NSMakeRect(316, 16, 100, 32)];
-    backBtn_.title = T(isEnglish_, @"Quay lại", @"Back");
+    backBtn_.title = T(lang_, @"Quay lại", @"Back");
     backBtn_.bezelStyle = NSBezelStyleRounded;
     backBtn_.target = self; backBtn_.action = @selector(onBack:);
     [root addSubview:backBtn_];
@@ -111,7 +148,7 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
 
 - (void)renderPage {
     [self clearContent];
-    stepLabel_.stringValue = [NSString stringWithFormat:T(isEnglish_, @"Bước %d/%d", @"Step %d/%d"), page_ + 1, kPageCount];
+    stepLabel_.stringValue = [NSString stringWithFormat:T(lang_, @"Bước %d/%d", @"Step %d/%d"), page_ + 1, kPageCount];
     backBtn_.enabled = (page_ > 0 && page_ < kPageCount - 1);
     cancelBtn_.hidden = (page_ == kPageCount - 1);
 
@@ -127,25 +164,30 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
 
 // ---- Trang 1: Ngôn ngữ ----
 - (void)buildPageLanguage {
-    nextBtn_.title = T(isEnglish_, @"Tiếp theo", @"Next"); nextBtn_.enabled = YES;
+    nextBtn_.title = T(lang_, @"Tiếp theo", @"Next"); nextBtn_.enabled = YES;
     [content_ addSubview:[self labelWithFrame:NSMakeRect(0, 290, 512, 30)
-        text:T(isEnglish_, @"Chọn ngôn ngữ", @"Choose a language") bold:YES size:18]];
+        text:T(lang_, @"Chọn ngôn ngữ", @"Choose a language") bold:YES size:18]];
     NSButton* vi = [[NSButton alloc] initWithFrame:NSMakeRect(0, 240, 300, 24)];
     vi.buttonType = NSButtonTypeRadio; vi.title = @"Tiếng Việt";
-    vi.state = isEnglish_ ? NSControlStateValueOff : NSControlStateValueOn;
+    vi.state = lang_ == 0 ? NSControlStateValueOn : NSControlStateValueOff;
     vi.target = self; vi.action = @selector(onPickVi:);
     NSButton* en = [[NSButton alloc] initWithFrame:NSMakeRect(0, 210, 300, 24)];
     en.buttonType = NSButtonTypeRadio; en.title = @"English";
-    en.state = isEnglish_ ? NSControlStateValueOn : NSControlStateValueOff;
+    en.state = lang_ == 1 ? NSControlStateValueOn : NSControlStateValueOff;
     en.target = self; en.action = @selector(onPickEn:);
-    [content_ addSubview:vi]; [content_ addSubview:en];
+    NSButton* zh = [[NSButton alloc] initWithFrame:NSMakeRect(0, 180, 300, 24)];
+    zh.buttonType = NSButtonTypeRadio; zh.title = @"中文";
+    zh.state = lang_ == 2 ? NSControlStateValueOn : NSControlStateValueOff;
+    zh.target = self; zh.action = @selector(onPickZh:);
+    [content_ addSubview:vi]; [content_ addSubview:en]; [content_ addSubview:zh];
 }
-- (void)onPickVi:(id)sender { (void)sender; isEnglish_ = NO; [self renderPage]; }
-- (void)onPickEn:(id)sender { (void)sender; isEnglish_ = YES; [self renderPage]; }
+- (void)onPickVi:(id)sender { (void)sender; lang_ = 0; [self renderPage]; }
+- (void)onPickEn:(id)sender { (void)sender; lang_ = 1; [self renderPage]; }
+- (void)onPickZh:(id)sender { (void)sender; lang_ = 2; [self renderPage]; }
 
 // ---- Trang 2: Giới thiệu ----
 - (void)buildPageIntro {
-    nextBtn_.title = T(isEnglish_, @"Tiếp theo", @"Next"); nextBtn_.enabled = YES;
+    nextBtn_.title = T(lang_, @"Tiếp theo", @"Next"); nextBtn_.enabled = YES;
     NSImage* icon = [NSApp applicationIconImage];
     if (icon) {
         NSImageView* iv = [[NSImageView alloc] initWithFrame:NSMakeRect(206, 230, 100, 100)];
@@ -153,7 +195,7 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
         [content_ addSubview:iv];
     }
     [content_ addSubview:[self labelWithFrame:NSMakeRect(0, 190, 512, 30) text:@"DhammaKey" bold:YES size:20]];
-    NSString* body = T(isEnglish_,
+    NSString* body = T(lang_,
         @"Bộ gõ đa ngôn ngữ: tiếng Việt (Telex, VNI, VIQR) và chữ Latin hoá Pāli/Sanskrit "
          "(Option + chữ, hoặc Velthuis). Trình cài này sẽ đưa DhammaKey vào danh sách Nguồn nhập của macOS.",
         @"A multi-language keyboard: Vietnamese (Telex, VNI, VIQR) and romanized Pāli/Sanskrit "
@@ -165,9 +207,9 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
 
 // ---- Trang 3: Điều khoản + thư mục cài ----
 - (void)buildPageLicense {
-    nextBtn_.title = T(isEnglish_, @"Tiếp theo", @"Next"); nextBtn_.enabled = agreed_;
+    nextBtn_.title = T(lang_, @"Tiếp theo", @"Next"); nextBtn_.enabled = agreed_;
     [content_ addSubview:[self labelWithFrame:NSMakeRect(0, 310, 512, 24)
-        text:T(isEnglish_, @"Điều khoản sử dụng", @"License") bold:YES size:16]];
+        text:T(lang_, @"Điều khoản sử dụng", @"License") bold:YES size:16]];
 
     NSScrollView* sv = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 90, 512, 210)];
     sv.hasVerticalScroller = YES; sv.borderType = NSBezelBorder;
@@ -180,23 +222,23 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
 
     NSButton* chk = [[NSButton alloc] initWithFrame:NSMakeRect(0, 56, 460, 24)];
     chk.buttonType = NSButtonTypeSwitch;
-    chk.title = T(isEnglish_, @"Tôi đồng ý với điều khoản trên", @"I agree to the license above");
+    chk.title = T(lang_, @"Tôi đồng ý với điều khoản trên", @"I agree to the license above");
     chk.state = agreed_ ? NSControlStateValueOn : NSControlStateValueOff;
     chk.target = self; chk.action = @selector(onToggleAgree:);
     [content_ addSubview:chk];
 
-    NSString* dest = T(isEnglish_,
+    NSString* dest = T(lang_,
         @"Sẽ cài vào: ~/Library/Input Methods (bộ gõ) và ~/Applications (Bảng điều khiển)",
         @"Will install to: ~/Library/Input Methods (keyboard) and ~/Applications (Control Panel)");
     [content_ addSubview:[self labelWithFrame:NSMakeRect(0, 24, 512, 18) text:dest bold:NO size:11]];
 }
 - (NSString*)licenseText {
     NSString* dir = [[NSBundle mainBundle].bundleURL URLByDeletingLastPathComponent].path;
-    NSString* name = isEnglish_ ? @"LICENSE" : @"LICENSE.vi.md";
+    NSString* name = lang_ == 0 ? @"LICENSE.vi.md" : @"LICENSE";
     NSString* p = [dir stringByAppendingPathComponent:name];
     NSString* s = [NSString stringWithContentsOfFile:p encoding:NSUTF8StringEncoding error:nil];
     if (s.length) return s;
-    return T(isEnglish_,
+    return T(lang_,
         @"DhammaKey — giấy phép PolyForm Noncommercial 1.0.0.\n"
          "Phần mềm phi lợi nhuận, do DhammaWare phát triển và chia sẻ cho mục đích phi thương mại.\n"
          "Xem đầy đủ điều khoản tại dhammaware.org.",
@@ -211,9 +253,9 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
 
 // ---- Trang 4: Kiểu gõ mặc định ----
 - (void)buildPageMethod {
-    nextBtn_.title = T(isEnglish_, @"Tiếp theo", @"Next"); nextBtn_.enabled = YES;
+    nextBtn_.title = T(lang_, @"Tiếp theo", @"Next"); nextBtn_.enabled = YES;
     [content_ addSubview:[self labelWithFrame:NSMakeRect(0, 310, 512, 24)
-        text:T(isEnglish_, @"Chọn kiểu gõ mặc định", @"Choose the default typing method") bold:YES size:16]];
+        text:T(lang_, @"Chọn kiểu gõ mặc định", @"Choose the default typing method") bold:YES size:16]];
     struct { NSString* t; int m; } rows[] = {
         {@"Telex", DK_METHOD_TELEX}, {@"VNI", DK_METHOD_VNI}, {@"VIQR", DK_METHOD_VIQR}};
     CGFloat y = 260;
@@ -225,7 +267,7 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
         [content_ addSubview:b];
         y -= 32;
     }
-    NSString* note = T(isEnglish_, @"Có thể đổi lại sau trong Bảng điều khiển DhammaKey.",
+    NSString* note = T(lang_, @"Có thể đổi lại sau trong Bảng điều khiển DhammaKey.",
                                      @"You can change this later in the DhammaKey control panel.");
     [content_ addSubview:[self labelWithFrame:NSMakeRect(0, y - 8, 460, 18) text:note bold:NO size:11]];
 }
@@ -233,13 +275,13 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
 
 // ---- Trang 5: Hỏi tắt bộ gõ khác ----
 - (void)buildPageConflicts {
-    nextBtn_.title = T(isEnglish_, @"Tiếp theo", @"Next"); nextBtn_.enabled = YES;
+    nextBtn_.title = T(lang_, @"Tiếp theo", @"Next"); nextBtn_.enabled = YES;
     if (!conflictsScanned_) { conflicts_ = macconflict::Find(); conflictsScanned_ = YES; }
     [content_ addSubview:[self labelWithFrame:NSMakeRect(0, 310, 512, 24)
-        text:T(isEnglish_, @"Bộ gõ tiếng Việt khác", @"Other Vietnamese input methods") bold:YES size:16]];
+        text:T(lang_, @"Bộ gõ tiếng Việt khác", @"Other Vietnamese input methods") bold:YES size:16]];
     if (conflicts_.empty()) {
         [content_ addSubview:[self labelWithFrame:NSMakeRect(0, 260, 460, 40)
-            text:T(isEnglish_, @"Không phát hiện bộ gõ tiếng Việt khác trên máy.",
+            text:T(lang_, @"Không phát hiện bộ gõ tiếng Việt khác trên máy.",
                                 @"No other Vietnamese input method was detected.") bold:NO size:13]];
         disableConflicts_ = NO;
         return;
@@ -247,10 +289,10 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
     NSMutableString* list = [NSMutableString string];
     for (auto& it : conflicts_) {
         NSString* name = [NSString stringWithUTF8String:it.name.c_str()] ?: @"?";
-        NSString* suffix = it.app ? T(isEnglish_, @" (chương trình)", @" (app)") : @"";
+        NSString* suffix = it.app ? T(lang_, @" (chương trình)", @" (app)") : @"";
         [list appendFormat:@"• %@%@\n", name, suffix];
     }
-    NSString* intro = T(isEnglish_,
+    NSString* intro = T(lang_,
         @"Máy đang có các bộ gõ/chương trình tiếng Việt sau, có thể xung đột với DhammaKey:",
         @"This Mac has the following Vietnamese input methods/apps, which may conflict with DhammaKey:");
     [content_ addSubview:[self labelWithFrame:NSMakeRect(0, 282, 512, 20) text:intro bold:NO size:12]];
@@ -262,11 +304,11 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
     [content_ addSubview:sv];
     NSButton* chk = [[NSButton alloc] initWithFrame:NSMakeRect(0, 70, 460, 24)];
     chk.buttonType = NSButtonTypeSwitch;
-    chk.title = T(isEnglish_, @"Tắt các mục trên (khuyến nghị)", @"Turn these off (recommended)");
+    chk.title = T(lang_, @"Tắt các mục trên (khuyến nghị)", @"Turn these off (recommended)");
     chk.state = disableConflicts_ ? NSControlStateValueOn : NSControlStateValueOff;
     chk.target = self; chk.action = @selector(onToggleConflict:);
     [content_ addSubview:chk];
-    NSString* note = T(isEnglish_,
+    NSString* note = T(lang_,
         @"Không xoá — chỉ tắt nguồn nhập hoặc thoát chương trình đang chạy. Có nút Bật lại trong Bảng điều khiển.",
         @"Nothing is deleted — this only disables the input source or quits the running app. "
          "A Restore button is available later in the control panel.");
@@ -279,14 +321,14 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
 // ---- Trang 6: Tiến trình ----
 - (void)buildPageProgress {
     backBtn_.enabled = NO;
-    nextBtn_.title = T(isEnglish_, @"Đóng", @"Close");
+    nextBtn_.title = T(lang_, @"Đóng", @"Close");
     nextBtn_.enabled = NO;
     spinner_ = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(236, 220, 40, 40)];
     spinner_.style = NSProgressIndicatorStyleSpinning;
     [spinner_ startAnimation:nil];
     [content_ addSubview:spinner_];
     progressLabel_ = [self labelWithFrame:NSMakeRect(0, 170, 512, 24)
-        text:T(isEnglish_, @"Đang cài đặt…", @"Installing…") bold:NO size:13];
+        text:T(lang_, @"Đang cài đặt…", @"Installing…") bold:NO size:13];
     progressLabel_.alignment = NSTextAlignmentCenter;
     [content_ addSubview:progressLabel_];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
@@ -344,9 +386,9 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
     if (!ok1 || !ok2) {
         installFailed_ = YES;
         progressLabel_.stringValue = [NSString stringWithFormat:
-            T(isEnglish_, @"Lỗi khi chép tệp: %@", @"Error copying files: %@"), err ?: @"?"];
+            T(lang_, @"Lỗi khi chép tệp: %@", @"Error copying files: %@"), err ?: @"?"];
         [spinner_ stopAnimation:nil];
-        nextBtn_.title = T(isEnglish_, @"Đóng", @"Close");
+        nextBtn_.title = T(lang_, @"Đóng", @"Close");
         nextBtn_.enabled = YES;
         return;
     }
@@ -355,7 +397,7 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
     NSUserDefaults* d = [[NSUserDefaults alloc] initWithSuiteName:kSuite];
     [d setInteger:method_ forKey:@"Method"];
     [d setInteger:method_ forKey:@"LastVietMethod"];
-    [d setInteger:(isEnglish_ ? 1 : 0) forKey:@"UiLang"];
+    [d setInteger:lang_ forKey:@"UiLang"];
     [d synchronize];
 
     // Đăng ký bộ gõ với macOS để không phải đăng xuất/đăng nhập mới thấy (TISRegisterInputSource — cách
@@ -382,18 +424,18 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
     spinner_.hidden = YES;
     BOOL leftovers = leftover_.count > 0;
     progressLabel_.stringValue = leftovers
-        ? T(isEnglish_, @"Đã chép xong, nhưng còn nguồn nhập chưa tắt được.", @"Files copied, but some input sources could not be turned off.")
-        : T(isEnglish_, @"Đã cài xong.", @"Installation complete.");
+        ? T(lang_, @"Đã chép xong, nhưng còn nguồn nhập chưa tắt được.", @"Files copied, but some input sources could not be turned off.")
+        : T(lang_, @"Đã cài xong.", @"Installation complete.");
     if (leftovers) {
         NSString* list = [leftover_ componentsJoinedByString:@", "];
-        NSString* warn = [NSString stringWithFormat:T(isEnglish_,
+        NSString* warn = [NSString stringWithFormat:T(lang_,
             @"Chưa tắt được: %@. Hãy bỏ chúng ở Cài đặt hệ thống → Bàn phím → Nguồn nhập (hoặc bấm nút bên dưới).",
             @"Could not turn off: %@. Remove them in System Settings → Keyboard → Input Sources (or use the button below)."), list];
         NSTextField* w = [self labelWithFrame:NSMakeRect(20, 178, 472, 44) text:warn bold:YES size:12];
         w.alignment = NSTextAlignmentCenter;
         [content_ addSubview:w];
     }
-    NSString* tail = T(isEnglish_,
+    NSString* tail = T(lang_,
         @"Nếu DhammaKey chưa hiện trong Cài đặt hệ thống → Bàn phím → Nguồn nhập, "
          "hãy đăng xuất rồi đăng nhập lại, sau đó thêm thủ công.",
         @"If DhammaKey does not appear under System Settings → Keyboard → Input Sources, "
@@ -402,7 +444,7 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
     t.alignment = NSTextAlignmentCenter;
     [content_ addSubview:t];
     NSButton* openPrefs = [[NSButton alloc] initWithFrame:NSMakeRect(156, 90, 200, 28)];
-    openPrefs.title = T(isEnglish_, @"Mở Cài đặt Bàn phím…", @"Open Keyboard Settings…");
+    openPrefs.title = T(lang_, @"Mở Cài đặt Bàn phím…", @"Open Keyboard Settings…");
     openPrefs.bezelStyle = NSBezelStyleRounded;
     openPrefs.target = self; openPrefs.action = @selector(onOpenKeyboardPrefs:);
     [content_ addSubview:openPrefs];
@@ -430,9 +472,9 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
     (void)sender;
     if (installDone_) { [NSApp terminate:nil]; return; }
     NSAlert* a = [[NSAlert alloc] init];
-    a.messageText = T(isEnglish_, @"Huỷ cài đặt?", @"Cancel installation?");
-    [a addButtonWithTitle:T(isEnglish_, @"Huỷ cài đặt", @"Cancel installation")];
-    [a addButtonWithTitle:T(isEnglish_, @"Tiếp tục", @"Continue")];
+    a.messageText = T(lang_, @"Huỷ cài đặt?", @"Cancel installation?");
+    [a addButtonWithTitle:T(lang_, @"Huỷ cài đặt", @"Cancel installation")];
+    [a addButtonWithTitle:T(lang_, @"Tiếp tục", @"Continue")];
     if ([a runModal] == NSAlertFirstButtonReturn) [NSApp terminate:nil];
 }
 
@@ -443,9 +485,9 @@ static NSString* T(BOOL en, NSString* vi, NSString* enS) { return en ? enS : vi;
     (void)sender;
     if (installDone_ || page_ == 0) return YES;
     NSAlert* a = [[NSAlert alloc] init];
-    a.messageText = T(isEnglish_, @"Huỷ cài đặt?", @"Cancel installation?");
-    [a addButtonWithTitle:T(isEnglish_, @"Huỷ cài đặt", @"Cancel installation")];
-    [a addButtonWithTitle:T(isEnglish_, @"Tiếp tục", @"Continue")];
+    a.messageText = T(lang_, @"Huỷ cài đặt?", @"Cancel installation?");
+    [a addButtonWithTitle:T(lang_, @"Huỷ cài đặt", @"Cancel installation")];
+    [a addButtonWithTitle:T(lang_, @"Tiếp tục", @"Continue")];
     return [a runModal] == NSAlertFirstButtonReturn;
 }
 
