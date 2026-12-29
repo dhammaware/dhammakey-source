@@ -241,6 +241,26 @@ jobs:
           cmake -S . -B build-x64 -A x64 -DCMAKE_PREFIX_PATH="${{ runner.temp }}/Qt/5.15.2/msvc2019_64"
           cmake --build build-x64 --config Release
 
+      # Ảnh Bảng điều khiển trên Windows để xem trước giao diện (tải ở mục Artifacts, tên shots-windows)
+      - name: Chụp ảnh Bảng điều khiển
+        shell: pwsh
+        run: |
+          $qt = "${{ runner.temp }}/Qt/5.15.2/msvc2019_64"
+          $env:PATH = "$qt/bin;$env:PATH"
+          $env:QT_PLUGIN_PATH = "$qt/plugins"
+          foreach ($l in @(@('vi', 0), @('en', 1))) {
+            $p = Start-Process build-x64/settings/Release/DhammaKeySettings.exe -ArgumentList '--ui', $l[1], '--shots', "shots/$($l[0])" -PassThru
+            if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "chup anh qua lau" }
+            if ($p.ExitCode -ne 0) { throw "chup anh loi $($p.ExitCode)" }
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots-windows
+          path: shots/
+          retention-days: 30
+          if-no-files-found: error
+
       - name: Dựng lõi vá (DhammaKeyCore.dll, x64) cho cập nhật vá
         shell: bash
         run: |

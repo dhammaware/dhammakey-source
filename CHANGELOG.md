@@ -11,6 +11,8 @@ Quy tắc viết `whatsnew.md` (người dùng yêu cầu 15/11/2026): thay đ�
 
 ## 0.4.1 — đang làm (chưa phát hành)
 
+- Bảng điều khiển: cột trái 7 mục; Tiếng Việt, Tiếng Hoa, Pāli gom vào "Ngôn ngữ & Bộ gõ" (trang danh sách và trang chi tiết, `langStack_` ở `settings/main.cpp`); công tắc chỉ có ở tiếng Hoa; thêm lối mở "Về DhammaKey" ở trang Cập nhật. CI Windows chụp ảnh Bảng điều khiển (artifact `shots-windows`).
+
 - Giao diện thêm Miến, Thái, Hàn, Nhật, Hoa phồn thể (Beta, `UiLang` 3–7, `settings/lang/`); bản dịch máy soạn, chờ người bản ngữ rà; câu thiếu hiện tiếng Anh.
 - Mã: gom chữ giao diện về bảng theo ngôn ngữ (`settings/strings.h`, `platform/windows/UiText.h`, `platform/macos/DKUiText.h`), thêm phép thử `strings`; chữ hiển thị giữ nguyên.
 - Phím tắt (duyệt 28/12/2026): `Ctrl+Shift+Cách` và bấm trái biểu tượng khay xoay vòng Việt → Pāli → Hoa → Anh (`dk_method_next` ở `core/include/dhammakey.h`, dùng chung Windows, Linux, macOS; chưa bật tiếng Hoa thì bỏ qua Hoa). `Ctrl+\`` bật/tắt kiểu đang gõ, nhớ ở `LastOnMethod`.

@@ -15,6 +15,8 @@
 static QString dkEnglish(const QString& vi) {
     static const QHash<QString, QString> kTable = [] {
         QHash<QString, QString> t;
+        // Tên mục, tên cửa sổ dùng chung với menu nằm ở bảng chữ lúc chạy; bảng trang được ưu tiên
+        for (const DkText& r : kDkRuntimeTexts) t.insert(QString::fromUtf8(r.vi), QString::fromUtf8(r.en));
         for (const DkText& r : kDkPageTexts) t.insert(QString::fromUtf8(r.vi), QString::fromUtf8(r.en));
         return t;
     }();
