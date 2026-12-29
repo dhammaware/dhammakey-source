@@ -9,8 +9,7 @@
 // 3 giao diện: Vừa (sáng), Tối, Cổ kính. Mọi thay đổi được lưu ngay.
 #include <dhammakey_pali_keys.h>
 #include <QGraphicsOpacityEffect>
-#include "i18n_en.h"
-#include "i18n_zh.h"
+#include "i18n.h"
 #include "../core/src/charset.hpp"   // công cụ chuyển mã văn bản (giai đoạn 1)
 #if defined(__APPLE__)
 #include "MacConflict.h"
@@ -179,7 +178,7 @@ void set(const wchar_t* name, int value) { dkstore::set(QString::fromWCharArray(
 
 // Ngôn ngữ giao diện (UiLang): 0 = Tiếng Việt, 1 = English, 2 = 中文 (giản thể, 28/12/2026).
 static int uiLang() { const int v = store::get(L"UiLang", 0); return v == 1 || v == 2 ? v : 0; }
-// Chuỗi theo ngôn ngữ đang chọn (dùng cho lời báo hiện ra lúc chạy, có %1). Tiếng Hoa tra theo câu tiếng Anh (i18n_zh.h).
+// Chuỗi theo ngôn ngữ đang chọn (dùng cho lời báo hiện ra lúc chạy, có %1). Tiếng Hoa tra theo câu tiếng Anh (strings.h).
 static QString lang(const QString& vi, const QString& en) {
     const int l = uiLang();
     return l == 0 ? vi : l == 1 ? en : dkChinese(en);
@@ -1281,7 +1280,7 @@ public:
     }
 
     // Dịch nội dung các trang (bước 2, 0.4.0): đi qua mọi nhãn, nút, ô chọn và chú thích (i) trong các trang,
-    // lưu bản tiếng Việt gốc vào thuộc tính rồi tra bảng dkEnglish() (i18n_en.h). Chuỗi không có trong bảng giữ
+    // lưu bản tiếng Việt gốc vào thuộc tính rồi tra bảng dkEnglish() (i18n.h). Chuỗi không có trong bảng giữ
     // nguyên tiếng Việt. Gọi lại được nhiều lần (đổi qua lại Việt/Anh). Nếu `dump` khác null thì chỉ ghi các chuỗi
     // gốc ra danh sách (dùng khi soạn bảng dịch).
     void dumpStrings(QStringList* out) { translatePages(out); }

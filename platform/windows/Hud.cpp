@@ -8,6 +8,7 @@
 #include "Globals.h"
 #include <dhammakey.h>
 #include "dk_core_shim.h"
+#include "UiText.h"
 #include <algorithm>
 #include <objidl.h>
 namespace Gdiplus { using std::min; using std::max; }  // GDI+ cần min/max khi có NOMINMAX
@@ -154,9 +155,9 @@ bool Render(int method, int w, int h, REAL s) {
         const DWORD ui = ReadDword(DK_REG_KEY, L"UiLang", 0);   // 0 Việt, 1 Anh, 2 Hoa
         auto tr = [ui](const wchar_t* vi, const wchar_t* en, const wchar_t* zh) { return ui == 2 ? zh : ui == 1 ? en : vi; };
         const wchar_t* letter = method == DK_METHOD_OFF ? L"E" : method == DK_METHOD_PALI_VELTHUIS ? L"P" : method == DK_METHOD_HAN_PINYIN ? L"中" : L"V";
-        const wchar_t* name = method == DK_METHOD_OFF ? tr(L"Tắt – gõ tiếng Anh", L"Off – type English", L"关闭 – 输入英文")
+        const wchar_t* name = method == DK_METHOD_OFF ? tr(DK_TXT_OFF_TYPE_ENGLISH)
                             : method == DK_METHOD_PALI_VELTHUIS ? L"Pāli (Velthuis)"
-                            : method == DK_METHOD_HAN_PINYIN ? tr(L"Hán (Pinyin) · Beta", L"Chinese (Pinyin) · Beta", L"中文（拼音）· Beta")
+                            : method == DK_METHOD_HAN_PINYIN ? tr(DK_TXT_CHINESE_PINYIN_BETA)
                             : method == DK_METHOD_VNI ? L"VNI" : method == DK_METHOD_VIQR ? L"VIQR" : L"Telex";
         FontFamily fam(L"Segoe UI");
         FontFamily hanFam(L"Microsoft YaHei");   // Segoe UI không có chữ Hán

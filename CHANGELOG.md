@@ -11,6 +11,7 @@ Quy tắc viết `whatsnew.md` (người dùng yêu cầu 15/11/2026): thay đ�
 
 ## 0.4.1 — đang làm (chưa phát hành)
 
+- Mã: gom chữ giao diện về bảng theo ngôn ngữ (`settings/strings.h`, `platform/windows/UiText.h`, `platform/macos/DKUiText.h`), thêm phép thử `strings`; chữ hiển thị giữ nguyên.
 - Phím tắt (duyệt 28/12/2026): `Ctrl+Shift+Cách` và bấm trái biểu tượng khay xoay vòng Việt → Pāli → Hoa → Anh (`dk_method_next` ở `core/include/dhammakey.h`, dùng chung Windows, Linux, macOS; chưa bật tiếng Hoa thì bỏ qua Hoa). `Ctrl+\`` bật/tắt kiểu đang gõ, nhớ ở `LastOnMethod`.
 - Biểu tượng khay khi gõ tiếng Hoa: phím măng cụt chữ 中 (`key-han-*.ico`) thay chữ H; popup đổi kiểu gõ cũng dùng 中.
 - Mục "Tiếng Hoa" có bảng hướng dẫn gõ (ví dụ và phím trong bảng chọn chữ).
@@ -18,7 +19,7 @@ Quy tắc viết `whatsnew.md` (người dùng yêu cầu 15/11/2026): thay đ�
 - Bảng điều khiển: bấm vào chỗ trống (kể cả đầu cột trái) rồi kéo để di chuyển cửa sổ.
 - Bảng điều khiển theo mẫu duyệt 28/12/2026: cửa sổ 800×592 (trước 960×706), chữ 11pt, không mục nào phải cuộn. Mục bên trái: Chung (khởi động cùng máy, phím tắt, biểu tượng khay; gộp mục "Phím tắt"), Tiếng Việt, Tiếng Hoa · Beta, Pāli và Sanskrit, rồi các mục cũ.
 - Menu khay (Windows): kiểu gõ xếp theo nhóm có tiêu đề (Tiếng Việt, Tiếng Hoa, Pāli), bỏ chân menu có logo DhammaKey (xoá `res/menu-logo.png`). Menu trên macOS thêm cùng tiêu đề nhóm.
-- Giao diện thêm ngôn ngữ thứ ba: Hoa giản thể (`UiLang` = 2) cho Bảng điều khiển, menu khay, menu macOS và thông báo; bảng dịch `settings/i18n_zh.h` khoá theo câu tiếng Anh. Nhật ký "Có gì mới" có bản Hoa (`settings/whatsnew.zh.md`); bộ cài chưa có tiếng Hoa.
+- Giao diện thêm ngôn ngữ thứ ba: Hoa giản thể (`UiLang` = 2) cho Bảng điều khiển, menu khay, menu macOS và thông báo; bảng dịch khoá theo câu tiếng Anh. Nhật ký "Có gì mới" có bản Hoa (`settings/whatsnew.zh.md`); bộ cài chưa có tiếng Hoa.
 - Sửa lỗi Windows: chọn "Hán (Pinyin) · Beta" ở menu bấm phải không đổi được kiểu gõ.
 - Lời giới thiệu trong Bảng điều khiển và bộ cài bỏ các chữ "miễn phí", "không thu phí".
 - Gõ tiếng Hoa (Beta, Windows), chuẩn bị đăng: tên kiểu gõ ở popup đổi chế độ ghi "Hán · Beta"; "Có gì mới" (Việt, Anh) có mục riêng. `publish_website.py` chuyển bản vừa bị thay vào `dhammakeyPrevious` của `config.js` (giữ hai bản mỗi loại máy) để trang Tải về còn liên kết bản trước.
