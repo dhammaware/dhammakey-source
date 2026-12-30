@@ -6,7 +6,7 @@
 
 // Cửa sổ cài đặt DhammaKey — Qt 5.15 Widgets, bố cục kiểu Settings của Windows 11:
 // danh sách mục bên trái, trang nội dung bên phải (không phải cuộn).
-// 3 giao diện: Sáng, Tối, Cổ kính. Mọi thay đổi được lưu ngay.
+// 3 giao diện: Theo hệ thống, Sáng, Tối. Mọi thay đổi được lưu ngay.
 #include <dhammakey_pali_keys.h>
 #include <QGraphicsOpacityEffect>
 #include "dhammakey_ui_language.h"
@@ -245,29 +245,49 @@ struct Theme {
     QString font, titleFont;
 };
 
+// Skin lưu trong cài đặt: 0 Sáng, 1 Tối, 3 Theo hệ thống. Số 2 là Cổ kính đã bỏ, người đang chọn thì về Sáng.
+enum { SKIN_LIGHT = 0, SKIN_DARK = 1, SKIN_SYSTEM = 3 };
+static int currentSkin() {
+    const int v = store::get(L"Skin", SKIN_SYSTEM);
+    return v == SKIN_DARK ? SKIN_DARK : v == SKIN_LIGHT || v == 2 ? SKIN_LIGHT : SKIN_SYSTEM;
+}
+static bool systemDark() {
+#ifdef _WIN32
+    return QSettings(QStringLiteral("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
+                     QSettings::NativeFormat).value(QStringLiteral("AppsUseLightTheme"), 1).toInt() == 0;
+#elif defined(DK_MACUI)
+    return QSettings().value(QStringLiteral("AppleInterfaceStyle")).toString() == QStringLiteral("Dark");
+#else
+    static const bool dark = [] {
+        QProcess p;
+        p.start(QStringLiteral("gsettings"), {QStringLiteral("get"), QStringLiteral("org.gnome.desktop.interface"), QStringLiteral("color-scheme")});
+        if (p.waitForFinished(1000) && p.exitCode() == 0 && p.readAllStandardOutput().contains("prefer-dark")) return true;
+        return qApp->palette().color(QPalette::Window).lightness() < 128;  // đọc trước khi ta đặt bảng màu riêng
+    }();
+    return dark;
+#endif
+}
+
 static Theme makeTheme(int i) {
     Theme t;
-    if (i == 1) {  // Tối
+    const bool system = i == SKIN_SYSTEM;
+    if (system) i = systemDark() ? SKIN_DARK : SKIN_LIGHT;
+    if (i == SKIN_DARK) {  // màu nhấn hổ phách, cùng website
         t = {QStringLiteral("Tối"), true,
              "#202020", "#1c1c1c", "#2b2b2b", "#1d1d1d", "#3a3a3a", "#ffffff", "#c5c5c5",
-             "#4cc2ff", "#000000", "#373737", "#3f3f3f", "#4a4a4a", "#2d2d2d", "#383838", "#ff99a4",
+             "#eab052", "#0b0a09", "#373737", "#3f3f3f", "#4a4a4a", "#2d2d2d", "#383838", "#ff99a4",
              "Segoe UI", "Segoe UI"};
-    } else if (i == 2) {  // Cổ kính: giấy bối diệp, mực nâu, màu y vàng nghệ
-        t = {QStringLiteral("Cổ kính"), false,
-             "#efe4cc", "#e6d8b8", "#faf4e4", "#d6c39b", "#e3d4b1", "#3b2a1a", "#7a6347",
-             "#9c5a1a", "#fffaf0", "#f6eedb", "#efe3c8", "#c9b285", "#ddcca6", "#d4bf92", "#a8321e",
-             "Cambria", "Cambria"};
-    } else {  // Sáng
+    } else {  // Sáng: màu nhấn đỏ đất trầm
         t = {QStringLiteral("Sáng"), false,
              "#f3f3f3", "#eeeeee", "#ffffff", "#e5e5e5", "#ececec", "#1b1b1b", "#616161",
-             "#0067c0", "#ffffff", "#fbfbfb", "#f3f3f3", "#d6d6d6", "#e5e5e5", "#e0e0e0", "#c42b1c",
+             "#8a3214", "#ffffff", "#fbfbfb", "#f3f3f3", "#d6d6d6", "#e5e5e5", "#e0e0e0", "#c42b1c",
              "Segoe UI", "Segoe UI"};
     }
+    if (system) t.name = QStringLiteral("Theo hệ thống");
 #ifdef DK_MACUI
     // Mac không có Segoe UI / Cambria: dùng phông hệ thống (Cổ kính: Georgia) để khoảng trắng sau dấu câu hiển thị đúng.
     {
-        const QString f = (t.font == QLatin1String("Cambria")) ? QStringLiteral("Georgia")
-                                                                 : QFontDatabase::systemFont(QFontDatabase::GeneralFont).family();
+        const QString f = QFontDatabase::systemFont(QFontDatabase::GeneralFont).family();
         t.font = f;
         t.titleFont = f;
     }
@@ -614,7 +634,8 @@ private:
 // ---------------- Ô chọn skin (có hình xem trước) ----------------
 class SkinTile : public QAbstractButton {
 public:
-    SkinTile(int skin, QWidget* parent = nullptr) : QAbstractButton(parent), t_(makeTheme(skin)) {
+    SkinTile(int skin, QWidget* parent = nullptr)
+        : QAbstractButton(parent), t_(makeTheme(skin)), skin_(skin) {
         setCheckable(true);
         setCursor(Qt::PointingHandCursor);
         setFixedSize(170, 150);
@@ -630,6 +651,30 @@ protected:
         p.setBrush(t_.bg);
         p.drawRoundedRect(outer, 8, 8);
         QRectF nav(outer.left() + 8, outer.top() + 10, 36, outer.height() - 20);
+        if (skin_ == SKIN_SYSTEM) {
+            paintPreview(p, outer, nav, makeTheme(SKIN_LIGHT));
+            p.save();
+            p.setClipRect(QRectF(width() / 2.0, 0, width() / 2.0, 116));
+            p.setPen(Qt::NoPen);
+            const Theme dark = makeTheme(SKIN_DARK);
+            p.setBrush(dark.bg);
+            p.drawRoundedRect(outer.adjusted(1, 1, -1, -1), 7, 7);
+            paintPreview(p, outer, nav, dark);
+            p.restore();
+        } else {
+            paintPreview(p, outer, nav, t_);
+        }
+        // Tên skin
+        QFont f(g_theme.font);
+        f.setPointSizeF(12);
+        f.setBold(isChecked());
+        p.setFont(f);
+        p.setPen(g_theme.text);
+        p.drawText(QRectF(0, 118, width(), 28), Qt::AlignCenter, lang(t_.name, dkEnglish(t_.name)));
+    }
+
+private:
+    static void paintPreview(QPainter& p, const QRectF& outer, const QRectF& nav, const Theme& t_) {
         p.setPen(Qt::NoPen);
         p.setBrush(t_.nav);
         p.drawRoundedRect(nav, 4, 4);
@@ -650,17 +695,10 @@ protected:
         p.drawRoundedRect(QRectF(card.left() + 8, card.top() + 44, card.width() * 0.6, 6), 3, 3);
         p.setBrush(t_.hint);
         p.drawRoundedRect(QRectF(card.left() + 8, card.top() + 56, card.width() * 0.35, 4), 2, 2);
-        // Tên skin
-        QFont f(g_theme.font);
-        f.setPointSizeF(12);
-        f.setBold(isChecked());
-        p.setFont(f);
-        p.setPen(g_theme.text);
-        p.drawText(QRectF(0, 118, width(), 28), Qt::AlignCenter, lang(t_.name, dkEnglish(t_.name)));
     }
 
-private:
     Theme t_;
+    int skin_;
 };
 
 // ---------------- Biểu tượng nét mảnh (vẽ bằng mã, đổi màu theo skin) ----------------
@@ -873,7 +911,8 @@ static QWidget* addRow(QVBoxLayout* body, const QString& title, const QString& h
     QVBoxLayout* text = new QVBoxLayout;
     text->setSpacing(1);
     QLabel* t = help.isEmpty() ? new QLabel(title) : new RowTitle(title);
-    t->setWordWrap(true);
+    // Tiêu đề ngắn thì giữ một dòng: nhãn xuống dòng đứng cạnh ⓘ hay bị Qt bóp hẹp, rớt lẻ 1–2 chữ
+    t->setWordWrap(help.isEmpty() || t->fontMetrics().horizontalAdvance(title) > 340);
     if (!help.isEmpty()) {
         QHBoxLayout* th = new QHBoxLayout;
         th->setSpacing(6);
@@ -1250,12 +1289,11 @@ public:
         buildGeneralPage();
         buildLanguagesPage();
         buildGuardPage();
-        buildConflictPage();
         buildSkinPage();
         buildUpdatePage();
         buildFeedbackPage();
 
-        static const char* kNavIcons[] = {"keys", "keyboard", "power", "shield", "palette", "refresh", "chat"};
+        static const char* kNavIcons[] = {"keys", "keyboard", "power", "palette", "refresh", "chat"};
         const QStringList navLabels = navTexts();
         nav_->setIconSize(QSize(18, 18));
         for (int i = 0; i < navLabels.size(); ++i) {
@@ -1270,9 +1308,9 @@ public:
         if (uiLang() != 0) translatePages();
 
 #ifdef _WIN32
-        setFixedSize(800, 560 + kTitleH);  // 800×592: vừa đủ các trang với chữ 11pt (28/12/2026; trước 960×706)
+        setFixedSize(860, 560 + kTitleH);  // 860×592 (rộng thêm cho cột chữ): vừa đủ các trang với chữ 11pt (28/12/2026; trước 960×706)
 #else
-        resize(800, 560);
+        resize(860, 560);
         setMinimumSize(800, 560);
 #endif
     }
@@ -1324,7 +1362,7 @@ public:
         refreshConflict();
     }
 
-    enum { PAGE_LANGUAGES = 1, PAGE_UPDATE = 5, PAGE_FEEDBACK = 6, PAGE_COUNT = 7 };
+    enum { PAGE_LANGUAGES = 1, PAGE_UPDATE = 4, PAGE_FEEDBACK = 5, PAGE_COUNT = 6 };
     // Các trang trong mục Ngôn ngữ & Bộ gõ: 0 là danh sách, còn lại là trang chi tiết
 #ifdef DK_HAN_UI
     enum { LANG_LIST = 0, LANG_VIET = 1, LANG_HAN = 2, LANG_PALI = 3, LANG_COUNT = 4 };
@@ -1345,7 +1383,7 @@ public:
         auto T = [](const char* vi, const char* e) { return lang(QString::fromUtf8(vi), QString::fromUtf8(e)); };
         return {T("Chung", "General"), T("Ngôn ngữ & Bộ gõ", "Languages & input"),
                 T("Tự tắt gõ dấu", "Auto-off diacritics"),
-                T("Bộ gõ khác", "Other keyboards"), T("Giao diện", "Appearance"),
+                T("Giao diện", "Appearance"),
                 T("Cập nhật", "Updates"), T("Góp ý", "Feedback")};
     }
     void retranslateNav() {
@@ -1442,20 +1480,31 @@ private:
         v->addWidget(lead);
         v->addSpacing(8);
         QVBoxLayout* body = makeCard(v);
-        addLanguageRow(body, QStringLiteral("Tiếng Việt"), QStringLiteral("Telex"), nullptr, LANG_VIET, &vietMethod_);
+        addLanguageRow(body, QStringLiteral("Tiếng Việt"), QStringLiteral("Telex"), languageSwitch(L"VietOff"), LANG_VIET, &vietMethod_);
 #ifdef DK_HAN_UI
         hanSwitch_ = new Toggle;
         hanSwitch_->setCheckedNoAnim(store::get(L"HanBeta", 0) != 0);
         connect(hanSwitch_, &QAbstractButton::toggled, this, [this](bool on) { setHanEnabled(on); });
         addLanguageRow(body, QStringLiteral("Tiếng Hoa · Beta"), QStringLiteral("Pinyin"), hanSwitch_, LANG_HAN, nullptr);
 #endif
-        addLanguageRow(body, QStringLiteral("Pāli và Sanskrit"), QStringLiteral("Velthuis"), nullptr, LANG_PALI, nullptr);
+        addLanguageRow(body, QStringLiteral("Pāli và Sanskrit"), QStringLiteral("Velthuis"), languageSwitch(L"PaliOff"), LANG_PALI, nullptr);
         v->addStretch(1);
         buildVietPage();
 #ifdef DK_HAN_UI
         buildHanPage();
 #endif
         buildPaliPage();
+    }
+
+    // Công tắc một ngôn ngữ: tắt thì Ctrl+Shift+Cách và menu bỏ qua ngôn ngữ ấy
+    Toggle* languageSwitch(const wchar_t* offKey) {
+        Toggle* t = new Toggle;
+        t->setCheckedNoAnim(store::get(offKey, 0) == 0);
+        connect(t, &QAbstractButton::toggled, this, [this, offKey](bool on) {
+            store::set(offKey, on ? 0 : 1);
+            updateRotationHint();
+        });
+        return t;
     }
 
     void addLanguageRow(QVBoxLayout* body, const QString& name, const QString& method, QWidget* toggle, int page,
@@ -1495,12 +1544,16 @@ private:
     // Dòng mô tả vòng xoay ở trang Chung theo các bộ gõ đang bật
     void updateRotationHint() {
         if (!rotationHint_) return;
-        bool han = false;
+        QStringList vi, en;
+        auto add = [&](const char* v, const char* e) { vi << QString::fromUtf8(v); en << QString::fromUtf8(e); };
+        if (store::get(L"VietOff", 0) == 0) add("Việt", "Vietnamese");
+        if (store::get(L"PaliOff", 0) == 0) add("Pāli", "Pāli");
 #ifdef DK_HAN_UI
-        han = store::get(L"HanBeta", 0) != 0;
+        if (store::get(L"HanBeta", 0) != 0) add("Hoa", "Chinese");
 #endif
-        setTr(rotationHint_, han ? QStringLiteral("Việt → Pāli → Hoa → Anh") : QStringLiteral("Việt → Pāli → Anh"),
-              han ? QStringLiteral("Vietnamese → Pāli → Chinese → English") : QStringLiteral("Vietnamese → Pāli → English"));
+        add("Anh", "English");
+        const QString arrow = QStringLiteral(" → ");
+        setTr(rotationHint_, vi.join(arrow), en.join(arrow));
     }
 
     // Trang chi tiết: tên ngôn ngữ kèm nút quay lại cùng một dòng (không tốn thêm chiều cao)
@@ -1573,6 +1626,7 @@ private:
         addRow(body, QStringLiteral("Chọn kiểu gõ, mở cài đặt"),
                plat("Bấm chuột phải vào biểu tượng ở khay hệ thống", "Bấm vào biểu tượng DhammaKey trên thanh menu"), nullptr);
 #endif
+        buildConflictCard(v);
         v->addStretch(1);
     }
 
@@ -1824,8 +1878,9 @@ private:
         v->addStretch(1);
     }
 
-    void buildConflictPage() {
-        QVBoxLayout* v = makePage(stack_, QStringLiteral("Bộ gõ khác"));
+    // "Bộ gõ khác": một thẻ nhỏ cuối mục Chung, lời giải thích nằm trong ⓘ
+    void buildConflictCard(QVBoxLayout* v) {
+        v->addSpacing(8);
         QVBoxLayout* body = makeCard(v);
         conflictBtn_ = new QPushButton(QStringLiteral("Tắt"));
         conflictBtn_->setObjectName("accent");
@@ -1843,9 +1898,8 @@ private:
         connect(restoreBtn_, &QPushButton::clicked, this, &SettingsWindow::restoreOtherIme);
 #else
         addToggle(body, QStringLiteral("Nhắc khi có bộ gõ khác đang chạy"),
-                  QStringLiteral("Nhắc tối đa một lần mỗi ngày"), L"ConflictNoticeOff", 0, /*inverted=*/true);
-#endif
-        QLabel* about = new QLabel(plat(
+                  QStringLiteral("Nhắc tối đa một lần mỗi ngày"), L"ConflictNoticeOff", 0, /*inverted=*/true,
+                  plat(
             "UniKey, EVKey, GoTiengViet, OpenKey, Vietkey… chạy cùng lúc với DhammaKey sẽ làm chữ bị "
             "biến hai lần (gõ sai dấu). Khi tắt, chương trình đó không bị xóa; muốn dùng lại thì mở "
             "Task Manager → Startup → Enable.",
@@ -1853,10 +1907,7 @@ private:
             "dễ chọn nhầm. Chương trình OpenKey, EVKey, GoTiengViet… chạy cùng lúc với DhammaKey sẽ làm chữ bị "
             "biến hai lần (gõ sai dấu). Tắt ở đây không xoá gì: bộ gõ của macOS thêm lại được ở Cài đặt hệ thống "
             "→ Bàn phím → Nguồn nhập; chương trình khác mở lại được từ thư mục Ứng dụng."));
-        about->setObjectName("hint");
-        about->setWordWrap(true);
-        v->addWidget(about);
-        v->addStretch(1);
+#endif
         // Dò bộ gõ khác mỗi 3 giây (Windows: liệt kê tiến trình; macOS: nguồn nhập + ứng dụng chạy).
         // Chỉ dò khi cửa sổ đang hiện và đang mở đúng trang này (syncConflictTimer); đóng hoặc chuyển trang thì dừng.
         refreshConflict();
@@ -1908,7 +1959,7 @@ private:
             lang->setCurrentIndex(lang->findData(::uiLang()));
             connect(lang, QOverload<int>::of(&QComboBox::currentIndexChanged), [this, lang](int) {
                 store::set(L"UiLang", lang->currentData().toInt());
-                applySkin(store::get(L"Skin", 0));   // đổi phông theo chữ viết
+                applySkin(currentSkin());   // đổi phông theo chữ viết
                 retranslateNav();
             });
             addRow(lb, QStringLiteral("Language"),
@@ -1917,15 +1968,15 @@ private:
         }
         QVBoxLayout* body = makeCard(v);
         addRow(body, QStringLiteral("Giao diện cửa sổ cài đặt"),
-               QStringLiteral("Sáng: nhẹ nhàng · Tối: dịu mắt ban đêm · Cổ kính: màu giấy bối diệp"), nullptr);
+               QStringLiteral("Theo hệ thống: sáng tối theo máy · Sáng: nhẹ nhàng · Tối: dịu mắt ban đêm"), nullptr);
         QWidget* tiles = new QWidget;
         QHBoxLayout* th = new QHBoxLayout(tiles);
         th->setContentsMargins(0, 4, 0, 14);
         th->setSpacing(14);
         QButtonGroup* group = new QButtonGroup(this);
         group->setExclusive(true);
-        int cur = store::get(L"Skin", 0);
-        for (int i = 0; i < 3; ++i) {
+        int cur = currentSkin();
+        for (int i : {int(SKIN_SYSTEM), int(SKIN_LIGHT), int(SKIN_DARK)}) {
             SkinTile* tile = new SkinTile(i);
             tile->setChecked(i == cur);
             group->addButton(tile, i);
@@ -2690,7 +2741,7 @@ static int runAbout(int argc, char* argv[]) {
 #endif
     QApplication app(argc, argv);
     app.setStyle("Fusion");
-    g_theme = themeForUi(store::get(L"Skin", 0));
+    g_theme = themeForUi(currentSkin());
 #ifndef _WIN32
     // macOS/Linux: chỉ một cửa sổ Về. Lần mở thứ hai nhắn cho bản đang chạy hiện lên rồi thoát
     // (như Bảng điều khiển; Windows đã làm bằng mutex ở trên).
@@ -2874,7 +2925,7 @@ static int runConvert(int argc, char* argv[]) {
 #endif
     QApplication app(argc, argv);
     app.setStyle("Fusion");
-    g_theme = themeForUi(store::get(L"Skin", 0));
+    g_theme = themeForUi(currentSkin());
     app.setStyleSheet(styleSheetFor(g_theme));
     QPalette pal = app.palette();
     pal.setColor(QPalette::Window, g_theme.bg);
@@ -3140,7 +3191,7 @@ static int silentUpdateCheck(int argc, char* argv[]) {
     box.setWindowFlag(Qt::WindowStaysOnTopHint);
     if (box.exec() != QMessageBox::Yes) return 0;
     SettingsWindow w;
-    w.applySkin(store::get(L"Skin", 0));
+    w.applySkin(currentSkin());
     w.openPage(SettingsWindow::PAGE_UPDATE);
     w.show();
     w.checkUpdateNow();
@@ -3392,7 +3443,7 @@ int main(int argc, char* argv[]) {
             QApplication app(argc, argv);
             app.setStyle("Fusion");
             SettingsWindow w;
-            w.applySkin(store::get(L"Skin", 0));
+            w.applySkin(currentSkin());
             w.openPage(SettingsWindow::PAGE_UPDATE);
             w.show();
             w.checkUpdateNow();
@@ -3404,7 +3455,7 @@ int main(int argc, char* argv[]) {
             QApplication app(argc, argv);
             app.setStyle("Fusion");
             SettingsWindow w;
-            w.applySkin(store::get(L"Skin", 0));
+            w.applySkin(currentSkin());
             w.openPage(SettingsWindow::PAGE_UPDATE);
             w.show();
             w.autoInstall_ = true;
@@ -3485,7 +3536,7 @@ int main(int argc, char* argv[]) {
     }
 #endif
     SettingsWindow w;
-    w.applySkin(store::get(L"Skin", 0));
+    w.applySkin(currentSkin());
     w.show();
     w.raise();
     w.activateWindow();
@@ -3521,7 +3572,7 @@ int main(int argc, char* argv[]) {
     for (int i = 1; i + 1 < argc; ++i)
         if (QString::fromLocal8Bit(argv[i]) == QStringLiteral("--ui")) {
             store::set(L"UiLang", QString::fromLocal8Bit(argv[i + 1]).toInt());
-            w.applySkin(store::get(L"Skin", 0));
+            w.applySkin(currentSkin());
             w.retranslateNav();
         }
     // Chụp ảnh từng trang để xem trước giao diện: DhammaKeySettings --shots <thư mục> [skin]
@@ -3544,7 +3595,7 @@ int main(int argc, char* argv[]) {
             return 0;
         }
 #ifdef _WIN32
-    w.applySkin(store::get(L"Skin", 0));  // lần nữa sau khi cửa sổ đã có trên màn hình (thanh tiêu đề tối)
+    w.applySkin(currentSkin());  // lần nữa sau khi cửa sổ đã có trên màn hình (thanh tiêu đề tối)
 #endif
     return app.exec();
 }

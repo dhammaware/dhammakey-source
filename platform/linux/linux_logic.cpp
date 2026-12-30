@@ -149,6 +149,8 @@ void Logic::loadSettings() {
     if (!isViet(lastMethod_)) lastMethod_ = DK_METHOD_TELEX;
     lastOn_ = g("LastOnMethod", lastMethod_);
     hanBeta_ = g("HanBeta", 0) != 0;
+    vietOn_ = g("VietOff", 0) == 0;
+    paliOn_ = g("PaliOff", 0) == 0;
     hanTrad_ = g("HanTraditional", 0) != 0;
     // Kiểu Hán (5): lõi Việt không nhận số này nên giữ kiểu Việt cuối; việc gõ Hán do mô-đun Hán lo.
     const int method = g("Method", DK_METHOD_TELEX);
@@ -218,7 +220,7 @@ Result Logic::key(uint32_t keyval, uint32_t keycode, uint32_t state) {
     // Đổi kiểu gõ: Ctrl+Shift+Cách xoay vòng; Ctrl+` bật/tắt kiểu đang gõ; Ctrl+Shift+P (Pāli)
     if (ctrl && !(state & (ALT | SUPER))) {
         bool sp = shift && keyval == 0x20, grave = !shift && (keyval == '`' || keyval == '~' || keycode == 41);
-        if (sp) { Result r = setMethod(dk_method_next(method(), lastMethod_, hanAvailable() ? 1 : 0)); r.handled = true; return r; }
+        if (sp) { Result r = setMethod(dk_method_next_enabled(method(), lastMethod_, hanAvailable() ? 1 : 0, vietOn_, paliOn_)); r.handled = true; return r; }
         if (grave) {
             int back = lastOn_ == DK_METHOD_OFF || (lastOn_ == DK_METHOD_HAN_PINYIN && !hanAvailable()) ? lastMethod_ : lastOn_;
             Result r = setMethod(method() == DK_METHOD_OFF ? back : DK_METHOD_OFF); r.handled = true; return r;
