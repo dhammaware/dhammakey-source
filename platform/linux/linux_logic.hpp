@@ -47,8 +47,6 @@ public:
     void reset();
     bool composing() const { return composing_; }
     bool hanAvailable();                 // đã bật thử nghiệm và có bảng dữ liệu
-    bool vietEnabled() const { return vietOn_; }
-    bool paliEnabled() const { return paliOn_; }
     Result hanSelect(int index);         // bấm chuột vào ứng viên
     Result hanFlip(int delta);           // nút lật trang của bảng chọn
     bool guarded() const;                // đang ở ô cần gõ nguyên chữ
@@ -62,7 +60,6 @@ private:
     dk_han* han_ = nullptr;
     std::vector<char> hanData_;          // phải sống lâu hơn han_
     bool hanOn_ = false, hanBeta_ = false, hanTrad_ = false;
-    bool vietOn_ = true, paliOn_ = true;   // ngôn ngữ đang bật (Bảng điều khiển)
     dk_engine* eng_;
     bool composing_ = false, rightAlt_ = false;
     int lastMethod_ = DK_METHOD_TELEX, lastOn_ = DK_METHOD_TELEX, purpose_ = FREE;

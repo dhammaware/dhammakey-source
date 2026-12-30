@@ -41,11 +41,6 @@ int main() {
     L.key('`', 41, CONTROL); CHECK(L.method() == DK_METHOD_PALI_VELTHUIS);           // về đúng Pāli
     L.key('P', 25, CONTROL | SHIFT); CHECK(L.method() == DK_METHOD_TELEX);
     CHECK(dkstore::get("Method", -1) == DK_METHOD_TELEX);                              // đã lưu
-    // Tắt một ngôn ngữ ở Bảng điều khiển thì vòng xoay bỏ qua; tiếng Anh luôn còn
-    CHECK(dk_method_next_enabled(DK_METHOD_TELEX, DK_METHOD_TELEX, 0, 1, 0) == DK_METHOD_OFF);
-    CHECK(dk_method_next_enabled(DK_METHOD_OFF, DK_METHOD_VNI, 0, 0, 1) == DK_METHOD_PALI_VELTHUIS);
-    CHECK(dk_method_next_enabled(DK_METHOD_PALI_VELTHUIS, DK_METHOD_TELEX, 1, 0, 1) == DK_METHOD_HAN_PINYIN);
-    CHECK(dk_method_next_enabled(DK_METHOD_OFF, DK_METHOD_TELEX, 0, 0, 0) == DK_METHOD_OFF);
     // Ctrl+Shift+P: Pāli
     L.key('P', 25, CONTROL | SHIFT); CHECK(L.method() == DK_METHOD_PALI_VELTHUIS);
     CHECK(typeStr(L, "bhikkhu") == "bhikkhu");
