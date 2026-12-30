@@ -1,0 +1,18 @@
+{
+ "app": "dhammakey",
+ "build": 25,
+ "core": [
+  {
+   "path": "DhammaKeyCore.dll",
+   "sha256": "8e130b9bde3d3754f4a06acea31398bfc4ecffab8410e7f3038e71ae01298d26",
+   "size": 208384
+  }
+ ],
+ "files": [],
+ "issued": "2026-12-30T06:59:26Z",
+ "min_shell": 1,
+ "notes": "",
+ "notes_en": "",
+ "platform": "win-x64",
+ "version": "0.4.1"
+}
