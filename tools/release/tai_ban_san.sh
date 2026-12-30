@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 #
 # Tải artifact của các bộ cài DÙNG LẠI từ lượt chạy trước (job pham-vi đã kiểm cùng mã băm, cùng kho).
 #   tai_ban_san.sh <thư mục> <đơn-vị:id-lượt-chạy>...

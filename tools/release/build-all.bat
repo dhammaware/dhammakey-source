@@ -1,5 +1,5 @@
 @echo off
-:: SPDX-FileCopyrightText: 2026 Ujudhammo
+:: SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 :: SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 rem DhammaKey - dung tron bo: x86 + x64 + bo cai .msi + .sha256 + latest.json
 rem Chay trong "Developer Command Prompt for VS":  tools\release\build-all.bat

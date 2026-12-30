@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 #
 # Hình cho bộ cài Windows từng bước (WixUI), theo mẫu duyệt 02/12/2026: cột trái màu Măng cụt có phím ṃ.
 #   ui/dialog.bmp  493×312  nền trang Chào và trang Xong (chữ của WixUI nằm ở phần trắng bên phải)

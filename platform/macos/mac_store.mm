@@ -1,7 +1,7 @@
 /*
- * SPDX-FileCopyrightText: 2026 Ujudhammo
+ * SPDX-FileCopyrightText: 2026 Devamanussānaṃ
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
- * Copyright (C) 2026 Ujudhammo. See LICENSE.
+ * Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
  */
 // mac_store.mm - đọc/ghi cài đặt DhammaKey trên macOS (NSUserDefaults, nhóm org.dhammaware.dhammakey).
 // Bộ gõ (platform/macos) đọc cùng nhóm này mỗi lần được kích hoạt.

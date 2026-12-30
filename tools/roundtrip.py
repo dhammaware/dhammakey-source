@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 
 # Sinh chuỗi phím Telex/VNI từ văn bản tiếng Việt, gõ lại bằng dkdemo, so sánh.
 import sys, subprocess, unicodedata as ud

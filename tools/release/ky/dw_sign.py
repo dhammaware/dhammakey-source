@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 """Lõi ký chung của DhammaWare (bước K1): kho khoá Ed25519 mã hoá bằng mật khẩu, ký và kiểm bản kê vá,
 sao lưu .dwkey, tự nhận diện tệp. Dùng lại Ed25519 của dk_patch.py (không viết lại).
 

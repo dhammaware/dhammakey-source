@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SPDX-FileCopyrightText: 2026 Ujudhammo -->
+<!-- SPDX-FileCopyrightText: 2026 Devamanussānaṃ -->
 <!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 -->
 <!-- Thành phần IBus của DhammaKey. install.sh thay @LIBEXEC@ và @ICON@ rồi đặt vào thư mục thành phần của IBus. -->
 <component>

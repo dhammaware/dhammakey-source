@@ -1,7 +1,7 @@
 #!/bin/bash
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 # Chạy bằng quyền root sau khi chép tệp. Việc đăng ký nguồn nhập phải làm trong phiên của người đang đăng nhập.
 LOG=/tmp/dhammakey-install.log
 exec >>"$LOG" 2>&1; date

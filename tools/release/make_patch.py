@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 """Dựng bản kê cập nhật vá CHƯA KÝ từ thư mục bộ cài (nhánh release-bundle) — doc "DhammaKey — Cập nhật vá".
 
 Cách dùng:  python3 tools/release/make_patch.py <thư-mục-release-bundle> <thư-mục-ra> [--notes "..."] [--notes-en "..."]

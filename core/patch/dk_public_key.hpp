@@ -1,6 +1,6 @@
-// SPDX-FileCopyrightText: 2026 Ujudhammo
+// SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright (C) 2026 Ujudhammo. See LICENSE.
+// Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 // Khoá CÔNG KHAI Ed25519 để vỏ DhammaKey kiểm chữ ký bản kê cập nhật vá (sinh ngày 28/11/2026;
 // khoá bí mật không nằm trong kho). Base64: Cb7j1EXtcf3pd4MWoEOyxzEqtGFx3hJGSR3DKMIMq0k=
 #pragma once

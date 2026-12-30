@@ -3,7 +3,7 @@
 > **Bản dịch chỉ để tham khảo.** Bản có giá trị pháp lý là bản tiếng Anh trong tệp `LICENSE`
 > (PolyForm Noncommercial License 1.0.0). Khi hai bản khác nhau, theo bản tiếng Anh.
 
-Required Notice: Copyright (C) 2026 Ujudhammo (https://dhammaware.org)
+Required Notice: Copyright © 2026 Devamanussānaṃ (https://dhammaware.org)
 
 DhammaKey là một dự án của DhammaWare, được cấp phép theo Giấy phép Phi thương mại PolyForm 1.0.0.
 

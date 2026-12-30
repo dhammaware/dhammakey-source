@@ -1,7 +1,7 @@
 #!/bin/bash
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 # Trình cài có giao diện cho Linux: bấm đúp "Cài đặt DhammaKey" (hoặc chạy bash cai-dat.sh).
 # Dùng hộp thoại zenity (GNOME, có sẵn trên hầu hết bản Ubuntu/Fedora) hoặc kdialog (KDE); không có cả hai thì chạy ở dòng lệnh.
 HERE="$(cd "$(dirname "$0")" && pwd)"

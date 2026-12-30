@@ -1,6 +1,6 @@
-// SPDX-FileCopyrightText: 2026 Ujudhammo
+// SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright (C) 2026 Ujudhammo. See LICENSE.
+// Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 
 // DhammaKey.dll dạng Arm64X "chuyển tiếp bằng mã" (trình liên kết không dựng được bản chuyển tiếp thuần bằng .def).
 // Mỗi hàm xuất chỉ nạp DLL thật cùng thư mục rồi gọi sang:

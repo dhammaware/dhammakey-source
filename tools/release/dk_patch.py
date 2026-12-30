@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 """Công cụ cập nhật vá của DhammaKey (doc "DhammaKey — Cập nhật vá 1.0").
 
   keygen  <tệp-khoá-bí-mật> <tệp-khoá-công-khai>

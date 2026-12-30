@@ -1,7 +1,7 @@
 #!/bin/bash
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 # Thử đầu-cuối bộ gõ IBus: ibus-daemon thật + Xvfb + engine vừa dựng. Dùng: run_e2e.sh <đường-dẫn-ibus-engine-dhammakey>
 # Cần: ibus xvfb dbus-x11 python3-gi gir1.2-ibus-1.0 (Ubuntu).  Chạy không cần màn hình thật.
 set -u

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 """Dựng bảng dữ liệu nhị phân cho mô-đun Hán (core/src/han) từ nguồn khoan dung.
 
 Nguồn (xem THIRD-PARTY-NOTICES.txt khi đưa bảng thật vào bộ cài):

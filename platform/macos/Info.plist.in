@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- SPDX-FileCopyrightText: 2026 Ujudhammo -->
+<!-- SPDX-FileCopyrightText: 2026 Devamanussānaṃ -->
 <!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -14,7 +14,7 @@
   <key>LSMinimumSystemVersion</key><string>@CMAKE_OSX_DEPLOYMENT_TARGET@</string>
   <key>CFBundleIconFile</key><string>icon</string>
   <key>LSUIElement</key><true/>
-  <key>NSHumanReadableCopyright</key><string>Copyright © 2026 Ujudhammo</string>
+  <key>NSHumanReadableCopyright</key><string>Copyright © 2026 Devamanussānaṃ</string>
   <key>InputMethodConnectionName</key><string>DhammaKey_Connection</string>
   <key>InputMethodServerControllerClass</key><string>DhammaKeyController</string>
   <key>tsInputMethodIconFileKey</key><string>icon.icns</string>

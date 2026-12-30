@@ -1,6 +1,6 @@
-// SPDX-FileCopyrightText: 2026 Ujudhammo
+// SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright (C) 2026 Ujudhammo. See LICENSE.
+// Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 
 // dkprobe - kiểm DhammaKey đã cài có NẠP ĐƯỢC vào một tiến trình cùng loại chip với chương trình này không.
 // Dùng trên máy dựng Windows ARM của CI: dựng ba bản x86, x64, arm64, chạy từng bản sau khi cài bộ cài arm64.

@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 #
 # Cam kết Chính sách: mô-đun Hán chỉ làm việc trong bộ nhớ. Mã trong core/src/han không được
 # gọi mạng, mở/ghi tệp, ghi nhật ký hay đọc môi trường. Thêm lệnh bị cấm thì kiểm thử này hỏng.

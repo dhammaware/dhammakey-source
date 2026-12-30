@@ -1,5 +1,5 @@
 @echo off
-rem SPDX-FileCopyrightText: 2026 Ujudhammo
+rem SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 rem SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 chcp 65001 >nul
 cd /d "%~dp0"

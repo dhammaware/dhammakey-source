@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 """Ký Authenticode (chứng thư tự tạo) cho bộ cài DhammaKey trên Windows: Sư bấm Ky-DhammaKey.bat là xong.
 
 Khoá bí mật do CHÍNH MÁY NÀY sinh ở lần chạy đầu và nằm trong thư mục riêng của người dùng (ngoài kho, ngoài thư mục gói này):

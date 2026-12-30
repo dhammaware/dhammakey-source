@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 """DhammaWare Ký số (app chung): trang cục bộ chỉ nghe 127.0.0.1, mã phiên ngẫu nhiên, KHÔNG nối mạng.
 Khoá bí mật nằm trong kho mã hoá của dw_sign; mật khẩu chỉ đi qua 127.0.0.1 trong một lần gọi, không lưu, không ghi nhật ký.
 Tab "Ký bộ cài Windows" dùng lại công cụ cũ ở ../ky-windows. App không có quyền ghi vào kho Git."""

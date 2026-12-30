@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 """Vỏ đồ hoạ (chạy qua trình duyệt trên máy) cho ky_dhammakey.py.
 
 Chỉ lắng nghe 127.0.0.1, có mã phiên ngẫu nhiên, không gửi gì ra mạng. Việc ký thật chạy trong Terminal

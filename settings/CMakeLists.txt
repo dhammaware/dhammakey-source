@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 
 # Cửa sổ cài đặt DhammaKey (Qt 5.15 Widgets)
 # Chỉ biên dịch khi tìm thấy Qt:  cmake ... -DCMAKE_PREFIX_PATH=C:\Qt\5.15.2\msvc2019_64
@@ -43,7 +43,7 @@ if(APPLE)
     MACOSX_BUNDLE_GUI_IDENTIFIER "org.dhammaware.dhammakey.settings"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
     MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
-    MACOSX_BUNDLE_COPYRIGHT "Copyright © 2026 Ujudhammo"
+    MACOSX_BUNDLE_COPYRIGHT "Copyright © 2026 Devamanussānaṃ"
     MACOSX_BUNDLE_ICON_FILE "DhammaKey"   # bánh xe Pháp cam (bộ nhận diện 2.0)
     RESOURCE "${CMAKE_CURRENT_SOURCE_DIR}/res/DhammaKey.icns")
 else()

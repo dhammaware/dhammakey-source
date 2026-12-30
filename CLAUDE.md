@@ -1,6 +1,6 @@
 # Ghi chú cho Claude khi làm việc trên kho DhammaKey
 
-Kho CÔNG KHAI: ai cũng đọc được. Không ghi tên người sáng lập, người phát triển hay thông tin cá nhân ở bất cứ đâu trong kho (mã, tài liệu, thông điệp commit, ghi chú phát hành). Ngoại lệ duy nhất: dòng "Copyright © 2026 Ujudhammo".
+Kho CÔNG KHAI: ai cũng đọc được. Không ghi tên người sáng lập, người phát triển hay thông tin cá nhân ở bất cứ đâu trong kho (mã, tài liệu, thông điệp commit, ghi chú phát hành). Ngoại lệ duy nhất: dòng "Copyright © 2026 Devamanussānaṃ".
 
 ## Quy tắc kho (Tổng Biên tập quyết 29/11/2026)
 - **Mặc định mọi kho của DhammaWare là công khai.** Kho mới tạo công khai, lịch sử sạch (một commit đầu, không tên riêng, không địa chỉ email cá nhân, không khoá).

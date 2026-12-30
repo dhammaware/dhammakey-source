@@ -1,7 +1,7 @@
 #!/bin/bash
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 # Gỡ DhammaKey: xoá thư mục của người dùng, lối tắt, và (hỏi quyền quản trị một lần) hai tệp hệ thống.
 # Cài đặt của bạn ở ~/.config/dhammakey được giữ lại, trừ khi chạy với --purge.
 set -u
