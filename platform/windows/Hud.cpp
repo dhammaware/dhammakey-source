@@ -10,6 +10,7 @@
 #include "dk_core_shim.h"
 #include "UiText.h"
 #include "UiLangText.h"
+#include "SystemUiLang.h"
 #include <algorithm>
 #include <objidl.h>
 namespace Gdiplus { using std::min; using std::max; }  // GDI+ cần min/max khi có NOMINMAX
@@ -153,7 +154,8 @@ bool Render(int method, int w, int h, REAL s) {
         Pen border(Color(150, 0x8C, 0x5A, 0x7C), 1.2f);
         g.DrawPath(&border, &box);
 
-        const DWORD ui = ReadDword(DK_REG_KEY, L"UiLang", 0);   // 0 Việt, 1 Anh, 2 Hoa
+        DWORD ui = ReadDword(DK_REG_KEY, L"UiLang", (DWORD)-1);   // 0 Việt, 1 Anh, 2 Hoa
+        if (ui == (DWORD)-1) ui = (DWORD)DkSystemUiLang();
         auto tr = [ui](const wchar_t* vi, const wchar_t* en, const wchar_t* zh) { return DkPickText((int)ui, vi, en, zh); };
         const wchar_t* letter = method == DK_METHOD_OFF ? L"E" : method == DK_METHOD_PALI_VELTHUIS ? L"P" : method == DK_METHOD_HAN_PINYIN ? L"中" : L"V";
         const wchar_t* name = method == DK_METHOD_OFF ? tr(DK_TXT_OFF_TYPE_ENGLISH)

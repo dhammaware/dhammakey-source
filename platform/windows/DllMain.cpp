@@ -291,11 +291,24 @@ STDAPI DllUnregisterServer() {
     return S_OK;
 }
 
+// Đã có khoá cài đặt tức là máy từng dùng bản trước (mọi chuỗi khi đó là tiếng Việt):
+// chưa tự chọn ngôn ngữ thì ghi tiếng Việt để nâng cấp xong không đổi sang tiếng khác.
+static void KeepVietnameseOnUpgrade() {
+    HKEY k;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, DK_REG_KEY, 0, KEY_QUERY_VALUE | KEY_SET_VALUE, &k) != ERROR_SUCCESS) return;
+    if (RegQueryValueExW(k, L"UiLang", nullptr, nullptr, nullptr, nullptr) == ERROR_FILE_NOT_FOUND) {
+        const DWORD vi = 0;
+        RegSetValueExW(k, L"UiLang", 0, REG_DWORD, (const BYTE*)&vi, sizeof(vi));
+    }
+    RegCloseKey(k);
+}
+
 // Bộ cài gọi sau khi cài xong, bằng tài khoản của người dùng (không phải SYSTEM):
 //   rundll32.exe "C:\Program Files\DhammaKey\DhammaKey.dll",DkSetupUser
 // → thêm DhammaKey vào danh sách bàn phím và đặt làm mặc định.
 // Nếu máy có bộ gõ tiếng Việt khác (UniKey, EVKey, GoTiengViet…), hỏi người dùng có tắt không.
 extern "C" void CALLBACK DkSetupUser(HWND, HINSTANCE, LPSTR, int) {
+    KeepVietnameseOnUpgrade();  // phải gọi trước mọi lần ghi registry
     HRESULT co = CoInitialize(nullptr);
     bool on = DefaultImeOn();  // cài bản mới không bật lại nếu người dùng đã tắt công tắc
     SetupForUser(on);

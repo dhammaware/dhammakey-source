@@ -13,6 +13,7 @@
 #include "MacConflict.h"
 #include <vector>
 #include <string>
+#include "dhammakey_ui_language.h"
 
 static NSString* const kSuite = @"org.dhammaware.dhammakey";
 static const int kPageCount = 6;
@@ -68,6 +69,7 @@ static NSString* T(int lang, NSString* vi, NSString* enS) {
     NSTextField* stepLabel_;
     int page_;
     int lang_;
+    BOOL langPicked_;
     BOOL agreed_;
     int method_;
     BOOL disableConflicts_;
@@ -94,7 +96,12 @@ static NSString* T(int lang, NSString* vi, NSString* enS) {
 - (void)applicationDidFinishLaunching:(NSNotification*)n {
     (void)n;
     NSString* pref = [[NSLocale preferredLanguages] firstObject] ?: @"";
-    lang_ = [pref hasPrefix:@"en"] ? 1 : [pref hasPrefix:@"zh"] ? 2 : 0;
+    // Trang này mới có Việt, Anh, Hoa giản thể: ngôn ngữ khác hiện tiếng Anh. Chỉ ghi UiLang khi người dùng tự bấm chọn.
+    const bool inVietnam = [[[NSLocale currentLocale] objectForKey:NSLocaleCountryCode] isEqualToString:@"VN"]
+        || dkZoneInVietnam([NSTimeZone localTimeZone].name.UTF8String);
+    const int detected = dkUiLangForSystemTag(pref.UTF8String, inVietnam);
+    lang_ = detected == 0 ? 0 : detected == 2 || detected == 7 ? 2 : 1;
+    langPicked_ = NO;
     method_ = DK_METHOD_TELEX;
     agreed_ = NO;
     disableConflicts_ = YES;
@@ -181,9 +188,9 @@ static NSString* T(int lang, NSString* vi, NSString* enS) {
     zh.target = self; zh.action = @selector(onPickZh:);
     [content_ addSubview:vi]; [content_ addSubview:en]; [content_ addSubview:zh];
 }
-- (void)onPickVi:(id)sender { (void)sender; lang_ = 0; [self renderPage]; }
-- (void)onPickEn:(id)sender { (void)sender; lang_ = 1; [self renderPage]; }
-- (void)onPickZh:(id)sender { (void)sender; lang_ = 2; [self renderPage]; }
+- (void)onPickVi:(id)sender { (void)sender; lang_ = 0; langPicked_ = YES; [self renderPage]; }
+- (void)onPickEn:(id)sender { (void)sender; lang_ = 1; langPicked_ = YES; [self renderPage]; }
+- (void)onPickZh:(id)sender { (void)sender; lang_ = 2; langPicked_ = YES; [self renderPage]; }
 
 // ---- Trang 2: Giới thiệu ----
 - (void)buildPageIntro {
@@ -368,6 +375,10 @@ static NSString* T(int lang, NSString* vi, NSString* enS) {
 }
 
 - (void)runInstall {
+    // Đã có bản trước (xét trước khi chép đè): giữ tiếng Việt nếu người dùng chưa tự chọn ngôn ngữ
+    NSFileManager* old = [NSFileManager defaultManager];
+    const BOOL upgrading = [old fileExistsAtPath:[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Input Methods/DhammaKey.app"]]
+        || [old fileExistsAtPath:@"/Library/Input Methods/DhammaKey.app"];
     // Thoát tiến trình cũ trước khi chép đè (giống Cai-dat.command). Dùng -x (tên khớp HẲN) cho
     // "DhammaKey" để không khớp luôn tiến trình "DhammaKey Installer" đang chạy (chính mình).
     for (NSArray* cmd in @[@[@"-x", @"DhammaKey"], @[@"-f", @"DhammaKey Settings"]]) {
@@ -397,7 +408,8 @@ static NSString* T(int lang, NSString* vi, NSString* enS) {
     NSUserDefaults* d = [[NSUserDefaults alloc] initWithSuiteName:kSuite];
     [d setInteger:method_ forKey:@"Method"];
     [d setInteger:method_ forKey:@"LastVietMethod"];
-    [d setInteger:lang_ forKey:@"UiLang"];
+    if (langPicked_) [d setInteger:lang_ forKey:@"UiLang"];
+    else if (upgrading && ![d objectForKey:@"UiLang"]) [d setInteger:0 forKey:@"UiLang"];
     [d synchronize];
 
     // Đăng ký bộ gõ với macOS để không phải đăng xuất/đăng nhập mới thấy (TISRegisterInputSource — cách

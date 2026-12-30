@@ -19,6 +19,7 @@
 #include "MacConflict.h"
 #import "DKUiText.h"
 #include "../../settings/lang/lang_all.h"
+#include "dhammakey_ui_language.h"
 
 // Chữ theo ngôn ngữ giao diện: ba ngôn ngữ đủ chữ, còn lại là Beta (thiếu thì tiếng Anh)
 static NSString* PickText(int ui, NSString* vi, NSString* en, NSString* zh) {
@@ -93,6 +94,19 @@ static NSString* ModeFor(int m) {
 static NSUserDefaults* Defs(void) { return [[NSUserDefaults alloc] initWithSuiteName:kSuite]; }
 static int DefInt(NSUserDefaults* d, NSString* k, int def) {
     return [d objectForKey:k] ? (int)[d integerForKey:k] : def;
+}
+
+// Ngôn ngữ giao diện: đã tự chọn thì theo đó, chưa chọn thì theo ngôn ngữ máy
+static int UiLangNow(NSUserDefaults* d) {
+    const int v = DefInt(d, @"UiLang", -1);
+    if (v >= 0) return v;
+    const bool inVietnam = [[[NSLocale currentLocale] objectForKey:NSLocaleCountryCode] isEqualToString:@"VN"]
+        || dkZoneInVietnam([NSTimeZone localTimeZone].name.UTF8String);
+    for (NSString* tag in [NSLocale preferredLanguages]) {
+        const int l = dkUiLangForSystemTag(tag.UTF8String, inVietnam);
+        if (l >= 0) return l;
+    }
+    return kDkUiLangFallback;
 }
 
 - (instancetype)initWithServer:(IMKServer*)server delegate:(id)delegate client:(id)inputClient {
@@ -416,7 +430,7 @@ static NSImage* Sym(NSString* name) {
 
 - (NSMenu*)menu {
     // Ngôn ngữ menu theo trang Giao diện của Bảng điều khiển (UiLang: 0 Việt, 1 Anh, 2 Hoa); chữ giống menu khay Windows
-    const int ui = DefInt(Defs(), @"UiLang", 0);
+    const int ui = UiLangNow(Defs());
     auto tr = [ui](NSString* vi, NSString* en, NSString* zh) { return PickText(ui, vi, en, zh); };
     NSMenu* m = [[NSMenu alloc] initWithTitle:@"DhammaKey"];
     const int cur = [self method];
@@ -627,7 +641,7 @@ static void DkHudShow(int m, id client) {
     if (!DefInt(Defs(), @"HudShow", 1)) return;   // macOS bật sẵn: biểu tượng thanh menu không đổi theo kiểu gõ
     dispatch_async(dispatch_get_main_queue(), ^{
         HudBuild();
-        const int ui = DefInt(Defs(), @"UiLang", 0);
+        const int ui = UiLangNow(Defs());
         auto tr = [ui](NSString* vi, NSString* en, NSString* zh) { return PickText(ui, vi, en, zh); };
         NSString* letter = m == DK_METHOD_OFF ? @"E" : (m == DK_METHOD_PALI_VELTHUIS ? @"P" : @"V");
         NSString* name = m == DK_METHOD_OFF ? tr(DK_TXT_OFF_TYPE_ENGLISH)
