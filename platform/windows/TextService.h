@@ -66,6 +66,8 @@ public:
     void CycleFromTray();   // bấm trái biểu tượng khay
     bool HasConflict() const { return !conflictName_.empty(); }
     bool HanMenuVisible() const;   // mục "Hán (Pinyin) · Beta" chỉ hiện khi bật cờ thử nghiệm và có bảng dữ liệu
+    bool VietEnabled() const { return vietOn_; }
+    bool PaliEnabled() const { return paliOn_; }
     int Guard() const { return guard_; }   // guard::Kind — ô đang tạm tắt gõ dấu (0.3.23)
     const std::wstring& ConflictName() const { return conflictName_; }
 
@@ -92,6 +94,7 @@ private:
     dk_han* han_ = nullptr;
     bool hanOn_ = false;        // đang ở kiểu gõ Hán (engine vẫn giữ một kiểu Việt để phím Alt Pāli dùng được)
     bool hanBeta_ = false;      // cờ thử nghiệm HKCU\Software\DhammaKey\HanBeta = 1
+    bool vietOn_ = true, paliOn_ = true;   // ngôn ngữ đang bật (Bảng điều khiển)
     bool hanTrad_ = false;      // HanTraditional = 1: chữ Phồn
     bool HanEnsure();
     bool HanComposing() const;

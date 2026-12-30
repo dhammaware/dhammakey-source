@@ -52,7 +52,9 @@ static void update_props(DkEngine* e) {
     const bool on[3] = {viet, han, pali};
     for (int i = 0; i < 3; ++i) {
         ibus_property_set_state(e->items[i], on[i] ? PROP_STATE_CHECKED : PROP_STATE_UNCHECKED);
-        if (i == 1) ibus_property_set_visible(e->items[i], e->logic->hanAvailable());
+        const bool show_item = i == 1 ? e->logic->hanAvailable()
+                             : on[i] || (i == 0 ? e->logic->vietEnabled() : e->logic->paliEnabled());
+        ibus_property_set_visible(e->items[i], show_item);
         ibus_engine_update_property(IBUS_ENGINE(e), e->items[i]);
     }
     // "Kiểu gõ: …" đổi theo ngôn ngữ đang chọn (đang tắt thì theo tiếng Việt)
@@ -70,6 +72,7 @@ static void update_props(DkEngine* e) {
         ibus_property_set_state(e->styles[i], show[i] && sel[i] ? PROP_STATE_CHECKED : PROP_STATE_UNCHECKED);
         ibus_engine_update_property(IBUS_ENGINE(e), e->styles[i]);
     }
+    ibus_property_set_visible(e->style, viet || han);   // Pāli và tiếng Anh không có kiểu gõ phụ để chọn
     ibus_engine_update_property(IBUS_ENGINE(e), e->style);
 }
 

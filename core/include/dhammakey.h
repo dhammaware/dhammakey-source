@@ -51,11 +51,19 @@ static inline int dk_method_is_viet(int m) {
 
 /* Đổi kiểu gõ bằng Ctrl+Shift+Cách (và bấm trái biểu tượng khay): Việt → Pāli → Hoa → Anh → Việt.
  * han != 0 khi gõ tiếng Hoa đang bật được; chưa bật thì bỏ qua Hoa. Ctrl+` riêng: bật/tắt nhanh kiểu đang gõ. */
+/* viet, pali = 0: người dùng đã tắt ngôn ngữ ấy ở Bảng điều khiển thì bỏ qua. Tiếng Anh luôn còn. */
+static inline int dk_method_next_enabled(int current, int lastViet, int han, int viet, int pali) {
+    const int on[4] = {viet, pali, han, 1};
+    const int method[4] = {lastViet, DK_METHOD_PALI_VELTHUIS, DK_METHOD_HAN_PINYIN, DK_METHOD_OFF};
+    int pos = dk_method_is_viet(current) ? 0 : current == DK_METHOD_PALI_VELTHUIS ? 1
+            : current == DK_METHOD_HAN_PINYIN ? 2 : 3;
+    int step;
+    for (step = 1; step <= 4; ++step)
+        if (on[(pos + step) % 4]) return method[(pos + step) % 4];
+    return DK_METHOD_OFF;
+}
 static inline int dk_method_next(int current, int lastViet, int han) {
-    if (dk_method_is_viet(current)) return DK_METHOD_PALI_VELTHUIS;
-    if (current == DK_METHOD_PALI_VELTHUIS) return han ? DK_METHOD_HAN_PINYIN : DK_METHOD_OFF;
-    if (current == DK_METHOD_HAN_PINYIN) return DK_METHOD_OFF;
-    return lastViet;
+    return dk_method_next_enabled(current, lastViet, han, 1, 1);
 }
 
 /* Tuỳ chọn */

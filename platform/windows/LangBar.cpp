@@ -337,12 +337,14 @@ STDMETHODIMP LangBarButton::InitMenu(ITfMenu* menu) {
     auto item = [](ITfMenu* to, UINT id, const std::wstring& text, bool checked) {
         to->AddMenuItem(id, checked ? TF_LBMENUF_CHECKED : 0, nullptr, nullptr, text.c_str(), (ULONG)text.size(), nullptr);
     };
-    item(menu, ID_VIET, Tr(DK_TXT_VIETNAMESE), dk_method_is_viet(m));
+    if (ts_->VietEnabled() || dk_method_is_viet(m)) item(menu, ID_VIET, Tr(DK_TXT_VIETNAMESE), dk_method_is_viet(m));
     if (ts_->HanMenuVisible()) item(menu, ID_HAN, Tr(DK_TXT_MENU_CHINESE), m == DK_METHOD_HAN_PINYIN);
-    item(menu, ID_PALI, Tr(DK_TXT_MENU_PALI), m == DK_METHOD_PALI_VELTHUIS);
+    if (ts_->PaliEnabled() || m == DK_METHOD_PALI_VELTHUIS)
+        item(menu, ID_PALI, Tr(DK_TXT_MENU_PALI), m == DK_METHOD_PALI_VELTHUIS);
     item(menu, ID_OFF, Tr(DK_TXT_OFF_TYPE_ENGLISH), m == DK_METHOD_OFF);
     menu->AddMenuItem(0, TF_LBMENUF_SEPARATOR, nullptr, nullptr, nullptr, 0, nullptr);
-    {
+    // "Kiểu gõ" chỉ có nghĩa với tiếng Việt và tiếng Hoa, "Bảng mã" chỉ với tiếng Việt
+    if (dk_method_is_viet(m) || m == DK_METHOD_HAN_PINYIN) {
         std::vector<StyleItem> styles;
         const std::wstring label = StyleItems(ts_, styles);
         ITfMenu* sub = nullptr;
@@ -352,7 +354,7 @@ STDMETHODIMP LangBarButton::InitMenu(ITfMenu* menu) {
             sub->Release();
         }
     }
-    {   // Bảng mã (0.3.20)
+    if (dk_method_is_viet(m)) {   // Bảng mã (0.3.20)
         std::wstring label = CharsetLabel(ts_->Charset());
         ITfMenu* sub = nullptr;
         menu->AddMenuItem(0, TF_LBMENUF_SUBMENU, nullptr, nullptr, label.c_str(), (ULONG)label.size(), &sub);
@@ -409,16 +411,18 @@ void LangBarButton::ShowMenu(POINT pt) {
         AppendMenuW(menu, MF_STRING | (checked ? MF_CHECKED : 0), id, text);
     };
     // Mỗi ngôn ngữ một dòng thường, bấm là chọn (mẫu duyệt 29/12/2026)
-    add(ID_VIET, Tr(DK_TXT_VIETNAMESE), dk_method_is_viet(m));
+    if (ts_->VietEnabled() || dk_method_is_viet(m)) add(ID_VIET, Tr(DK_TXT_VIETNAMESE), dk_method_is_viet(m));
     if (ts_->HanMenuVisible()) {   // Beta: chỉ hiện khi bật cờ HanBeta
         add(ID_HAN, Tr(DK_TXT_MENU_CHINESE), m == DK_METHOD_HAN_PINYIN);
         setIcon(ID_HAN, menuart::ICON_HAN);
     }
     std::wstring pali = std::wstring(Tr(DK_TXT_MENU_PALI)) + L"\tCtrl+Shift+P";
-    add(ID_PALI, pali.c_str(), m == DK_METHOD_PALI_VELTHUIS);
-    setIcon(ID_PALI, menuart::ICON_PALI);
+    if (ts_->PaliEnabled() || m == DK_METHOD_PALI_VELTHUIS) {
+        add(ID_PALI, pali.c_str(), m == DK_METHOD_PALI_VELTHUIS);
+        setIcon(ID_PALI, menuart::ICON_PALI);
+    }
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    {   // Kiểu gõ phụ của ngôn ngữ đang chọn
+    if (dk_method_is_viet(m) || m == DK_METHOD_HAN_PINYIN) {   // Kiểu gõ phụ của ngôn ngữ đang chọn
         std::vector<StyleItem> styles;
         const std::wstring label = StyleItems(ts_, styles);
         HMENU sub = CreatePopupMenu();
@@ -444,9 +448,13 @@ void LangBarButton::ShowMenu(POINT pt) {
             }
         }
     }
-    std::wstring csLabel = CharsetLabel(cur);
-    AppendMenuW(menu, MF_POPUP, (UINT_PTR)csMenu, csLabel.c_str());
-    setIcon(GetMenuItemCount(menu) - 1, menuart::ICON_CHARSET, true);
+    if (dk_method_is_viet(m)) {
+        std::wstring csLabel = CharsetLabel(cur);
+        AppendMenuW(menu, MF_POPUP, (UINT_PTR)csMenu, csLabel.c_str());
+        setIcon(GetMenuItemCount(menu) - 1, menuart::ICON_CHARSET, true);
+    } else {
+        DestroyMenu(csMenu);   // không gắn vào menu thì phải tự huỷ
+    }
     AppendMenuW(menu, MF_STRING, ID_CONVERT, Tr(DK_TXT_CONVERT_TEXT));   // giai đoạn 1 (02/12/2026)
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, ID_SETTINGS, Tr(DK_TXT_DHAMMAKEY_CONTROL_PANEL));
