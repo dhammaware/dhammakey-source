@@ -114,6 +114,10 @@ HERE="$(dirname "$0")"
 D="$HOME/Library/Input Methods"; mkdir -p "$D"
 pkill -x DhammaKey 2>/dev/null || true
 pkill -f "DhammaKey Settings" 2>/dev/null || true
+# Nâng cấp: chưa từng chọn ngôn ngữ giao diện thì giữ tiếng Việt
+if [ -d "$D/DhammaKey.app" ] || [ -d "/Library/Input Methods/DhammaKey.app" ]; then
+  defaults read org.dhammaware.dhammakey UiLang >/dev/null 2>&1 || defaults write org.dhammaware.dhammakey UiLang -int 0
+fi
 rm -rf "$D/DhammaKey.app"; cp -R "$HERE/DhammaKey.app" "$D/"
 xattr -dr com.apple.quarantine "$D/DhammaKey.app" 2>/dev/null || true
 if [ -d "$HERE/DhammaKey Settings.app" ]; then

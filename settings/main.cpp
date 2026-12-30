@@ -39,6 +39,10 @@ inline void OpenLoginItems() {}
 #include <QFontDatabase>
 #include <QApplication>
 #include <QLocale>
+#include <QTimeZone>
+#ifdef _WIN32
+#include "SystemUiLang.h"   // DkInVietnam
+#endif
 #include <QAbstractButton>
 #include <QButtonGroup>
 #include <QComboBox>
@@ -180,11 +184,24 @@ void set(const wchar_t* name, int value) { dkstore::set(QString::fromWCharArray(
 
 // Ngôn ngữ giao diện (UiLang): 0 = Tiếng Việt, 1 = English, 2 = 中文 (giản thể), 3–7 = bản Beta (lang/lang_all.h).
 // Chưa tự chọn thì theo ngôn ngữ của hệ điều hành; chưa có gói thì tiếng Anh
+static bool inVietnam() {
+#ifdef Q_OS_WIN
+    return DkInVietnam();
+#else
+#ifdef Q_OS_MACOS
+    if (QLocale::system().country() == QLocale::Vietnam) return true;
+#else
+    for (const char* name : {"LC_ALL", "LC_ADDRESS", "LC_TIME", "LANG"})
+        if (dkTagInVietnam(qgetenv(name).toStdString())) return true;
+#endif
+    return dkZoneInVietnam(QTimeZone::systemTimeZoneId().toStdString());
+#endif
+}
 static int systemUiLang() {
     static const int lang = [] {
         const QStringList tags = QLocale::system().uiLanguages();
         for (const QString& tag : tags) {
-            const int l = dkUiLangForTag(tag.toStdString());
+            const int l = dkUiLangForSystemTag(tag.toStdString(), inVietnam());
             if (l >= 0) return l;
         }
         return kDkUiLangFallback;

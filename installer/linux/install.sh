@@ -27,6 +27,12 @@ if command -v ldd >/dev/null 2>&1; then
   fi
 fi
 
+# Nâng cấp: chưa từng chọn ngôn ngữ giao diện thì giữ tiếng Việt (xét trước khi ghi bản mới)
+INI="${XDG_CONFIG_HOME:-$HOME/.config}/dhammakey/settings.ini"
+if [ -f "$DATA/current" ] && ! grep -q "^UiLang=" "$INI" 2>/dev/null; then
+  mkdir -p "$(dirname "$INI")"; echo "UiLang=0" >> "$INI"
+fi
+
 # 2) Phần của người dùng: thư mục theo phiên bản (cập nhật chỉ thêm thư mục mới, giữ hai bản gần nhất)
 NEW="$DATA/core/$VER"
 mkdir -p "$DATA/core" "$DATA/share"

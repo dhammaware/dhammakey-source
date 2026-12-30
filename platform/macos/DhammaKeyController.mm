@@ -100,8 +100,10 @@ static int DefInt(NSUserDefaults* d, NSString* k, int def) {
 static int UiLangNow(NSUserDefaults* d) {
     const int v = DefInt(d, @"UiLang", -1);
     if (v >= 0) return v;
+    const bool inVietnam = [[[NSLocale currentLocale] objectForKey:NSLocaleCountryCode] isEqualToString:@"VN"]
+        || dkZoneInVietnam([NSTimeZone localTimeZone].name.UTF8String);
     for (NSString* tag in [NSLocale preferredLanguages]) {
-        const int l = dkUiLangForTag(tag.UTF8String);
+        const int l = dkUiLangForSystemTag(tag.UTF8String, inVietnam);
         if (l >= 0) return l;
     }
     return kDkUiLangFallback;

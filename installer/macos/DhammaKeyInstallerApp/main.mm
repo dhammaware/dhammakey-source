@@ -97,7 +97,9 @@ static NSString* T(int lang, NSString* vi, NSString* enS) {
     (void)n;
     NSString* pref = [[NSLocale preferredLanguages] firstObject] ?: @"";
     // Trang này mới có Việt, Anh, Hoa giản thể: ngôn ngữ khác hiện tiếng Anh. Chỉ ghi UiLang khi người dùng tự bấm chọn.
-    const int detected = dkUiLangForTag(pref.UTF8String);
+    const bool inVietnam = [[[NSLocale currentLocale] objectForKey:NSLocaleCountryCode] isEqualToString:@"VN"]
+        || dkZoneInVietnam([NSTimeZone localTimeZone].name.UTF8String);
+    const int detected = dkUiLangForSystemTag(pref.UTF8String, inVietnam);
     lang_ = detected == 0 ? 0 : detected == 2 || detected == 7 ? 2 : 1;
     langPicked_ = NO;
     method_ = DK_METHOD_TELEX;
@@ -373,6 +375,10 @@ static NSString* T(int lang, NSString* vi, NSString* enS) {
 }
 
 - (void)runInstall {
+    // Đã có bản trước (xét trước khi chép đè): giữ tiếng Việt nếu người dùng chưa tự chọn ngôn ngữ
+    NSFileManager* old = [NSFileManager defaultManager];
+    const BOOL upgrading = [old fileExistsAtPath:[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Input Methods/DhammaKey.app"]]
+        || [old fileExistsAtPath:@"/Library/Input Methods/DhammaKey.app"];
     // Thoát tiến trình cũ trước khi chép đè (giống Cai-dat.command). Dùng -x (tên khớp HẲN) cho
     // "DhammaKey" để không khớp luôn tiến trình "DhammaKey Installer" đang chạy (chính mình).
     for (NSArray* cmd in @[@[@"-x", @"DhammaKey"], @[@"-f", @"DhammaKey Settings"]]) {
@@ -403,6 +409,7 @@ static NSString* T(int lang, NSString* vi, NSString* enS) {
     [d setInteger:method_ forKey:@"Method"];
     [d setInteger:method_ forKey:@"LastVietMethod"];
     if (langPicked_) [d setInteger:lang_ forKey:@"UiLang"];
+    else if (upgrading && ![d objectForKey:@"UiLang"]) [d setInteger:0 forKey:@"UiLang"];
     [d synchronize];
 
     // Đăng ký bộ gõ với macOS để không phải đăng xuất/đăng nhập mới thấy (TISRegisterInputSource — cách

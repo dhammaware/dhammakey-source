@@ -9,6 +9,13 @@ VER="$(cat "$HERE/VERSION" 2>/dev/null || echo 0.4.0)"
 LOG="$(mktemp /tmp/dhammakey-cai-dat.XXXXXX)"
 # Ngôn ngữ hộp thoại theo máy: Việt, Hoa (giản thể), còn lại tiếng Anh
 UI="${LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}"
+# Máy tiếng Anh nhưng vùng hoặc múi giờ là Việt Nam thì hiện tiếng Việt
+case "${UI%%:*}" in
+en*)
+  case "${LC_ADDRESS:-} ${LC_TIME:-} ${LANG:-} $(readlink -f /etc/localtime 2>/dev/null)" in
+    *_VN*|*Asia/Ho_Chi_Minh*|*Asia/Saigon*) UI=vi ;;
+  esac ;;
+esac
 case "${UI%%:*}" in
 vi*)
   TITLE="Cài đặt DhammaKey $VER"

@@ -31,3 +31,23 @@ inline int dkUiLangForTag(const std::string& tag) {
     if (has("hans")) return 2;
     return has("hant") || has("tw") || has("hk") || has("mo") ? 7 : 2;
 }
+
+// Người Việt hay dùng máy tiếng Anh: máy đang tiếng Anh mà vùng, vị trí hoặc múi giờ là Việt Nam thì mở tiếng Việt.
+// Nhận biết hoàn toàn trên máy, không dùng địa chỉ IP.
+inline int dkUiLangForSystemTag(const std::string& tag, bool inVietnam) {
+    const int l = dkUiLangForTag(tag);
+    return l == 1 && inVietnam ? 0 : l;
+}
+
+// "vi_VN.UTF-8", "en-VN" → đúng
+inline bool dkTagInVietnam(const std::string& tag) {
+    const std::string t = tag.substr(0, tag.find_first_of(".@"));
+    if (t.size() < 3) return false;
+    const std::string end = t.substr(t.size() - 3);
+    return end == "_VN" || end == "-VN";
+}
+
+// Tên múi giờ IANA, kể cả dạng đường dẫn /usr/share/zoneinfo/...
+inline bool dkZoneInVietnam(const std::string& zone) {
+    return zone.find("Asia/Ho_Chi_Minh") != std::string::npos || zone.find("Asia/Saigon") != std::string::npos;
+}
