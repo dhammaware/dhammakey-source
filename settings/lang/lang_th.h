@@ -8,6 +8,12 @@
 #pragma once
 
 inline constexpr DkPair kDkTh[] = {
+    {R"DK(Abbreviations, punctuation, Shift key)DK",
+     R"DK(คำย่อ เครื่องหมายวรรคตอน ปุ่ม Shift)DK"},
+    {R"DK(Type initials to get words; tap Shift to switch Chinese / English)DK",
+     R"DK(พิมพ์พยัญชนะต้นเพื่อได้คำ กด Shift เพื่อสลับ จีน / อังกฤษ)DK"},
+    {R"DK(<b>nh</b> gives 你好, <b>zg</b> gives 这个 or 中国. Punctuation turns into Chinese forms (， 。 ？); after a digit . , : stay as they are. Tap <b>Shift</b> alone to type English for a while, tap again to return.)DK",
+     R"DK(พิมพ์ <b>nh</b> ได้ 你好 พิมพ์ <b>zg</b> ได้ 这个 หรือ 中国 เครื่องหมายวรรคตอนจะเป็นแบบจีน (， 。 ？) หลังตัวเลข . , : คงเดิม กด <b>Shift</b> เพียงปุ่มเดียวเพื่อพิมพ์อังกฤษชั่วคราว กดอีกครั้งเพื่อกลับ)DK"},
     {R"DK(Switch typing mode)DK",
      R"DK(สลับวิธีพิมพ์)DK"},
     {R"DK(Quick on / off)DK",
@@ -26,10 +32,10 @@ inline constexpr DkPair kDkTh[] = {
      R"DK(สลับเป็นภาษาอังกฤษ กดอีกครั้งเพื่อกลับไปวิธีที่ใช้อยู่)DK"},
     {R"DK(Pinyin → Chinese characters. After turning it on, press Ctrl + Shift + Space to switch to Chinese)DK",
      R"DK(พินอิน → อักษรจีน เมื่อเปิดแล้ว กด Ctrl + Shift + Space เพื่อสลับเป็นภาษาจีน)DK"},
-    {R"DK(Experimental, on Windows and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> to switch to Chinese, or choose <b>Chinese (Pinyin) · Beta</b> in the input method menu.)DK",
-     R"DK(คุณลักษณะทดลอง ใช้ได้บน Windows และ Linux เปิดแล้วกด <b>Ctrl + Shift + Space</b> เพื่อสลับเป็นภาษาจีน หรือเลือก <b>จีน (พินอิน) · Beta</b> ในเมนูวิธีป้อนข้อมูล)DK"},
-    {R"DK(Experimental, on Windows and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> or left-click the tray icon to switch to Chinese; you can also right-click and choose <b>Chinese (Pinyin) · Beta</b>.)DK",
-     R"DK(คุณลักษณะทดลอง ใช้ได้บน Windows และ Linux เปิดแล้วกด <b>Ctrl + Shift + Space</b> หรือคลิกซ้ายที่ไอคอนถาดระบบเพื่อสลับเป็นภาษาจีน หรือคลิกขวาแล้วเลือก <b>จีน (พินอิน) · Beta</b> ก็ได้)DK"},
+    {R"DK(Experimental, on Windows, macOS and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> to switch to Chinese, or choose <b>Chinese (Pinyin) · Beta</b> in the input method menu.)DK",
+     R"DK(คุณลักษณะทดลอง ใช้ได้บน Windows, macOS และ Linux เปิดแล้วกด <b>Ctrl + Shift + Space</b> เพื่อสลับเป็นภาษาจีน หรือเลือก <b>จีน (พินอิน) · Beta</b> ในเมนูวิธีป้อนข้อมูล)DK"},
+    {R"DK(Experimental, on Windows, macOS and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> or left-click the tray icon to switch to Chinese; you can also right-click and choose <b>Chinese (Pinyin) · Beta</b>.)DK",
+     R"DK(คุณลักษณะทดลอง ใช้ได้บน Windows, macOS และ Linux เปิดแล้วกด <b>Ctrl + Shift + Space</b> หรือคลิกซ้ายที่ไอคอนถาดระบบเพื่อสลับเป็นภาษาจีน หรือคลิกขวาแล้วเลือก <b>จีน (พินอิน) · Beta</b> ก็ได้)DK"},
     {R"DK(Type pinyin without tone marks; the characters appear right below the text)DK",
      R"DK(พิมพ์พินอินโดยไม่ใส่วรรณยุกต์ อักษรจีนจะปรากฏใต้ตำแหน่งที่พิมพ์)DK"},
     {R"DK(Type a whole word or one syllable, then pick the characters. Type <b>v</b> for <b>ü</b>; <b>'</b> separates two syllables that could run together (xi'an).)DK",

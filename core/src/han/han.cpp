@@ -35,7 +35,10 @@ struct Cur {   // con trỏ đọc có kiểm biên
 
 struct Word { const uint8_t* key; uint8_t nKey; const uint8_t* text; uint8_t len; uint8_t weight; };
 struct Pair { const uint8_t* src; uint8_t sl; const uint8_t* dst; uint8_t dl; };
-struct Cand { std::string text; int syl; uint8_t weight; };   // text: chữ đã đổi Giản/Phồn (nếu bật)
+struct Cand { std::string text; size_t cut; uint8_t weight; };   // text: chữ đã đổi Giản/Phồn; cut: số chữ la-tinh dùng hết
+struct Token { std::string text; bool full; };                    // full: âm tiết đủ; không thì chỉ là âm đầu (gõ tắt)
+
+bool hasVowel(const std::string& s) { return s.find_first_of("aeiouv") != std::string::npos; }
 
 inline uint32_t keyAt(const Word& w, int i) { return w.key[i * 2] | w.key[i * 2 + 1] << 8; }
 
@@ -64,6 +67,7 @@ struct dk_han {
     std::vector<Cand> cands;
     int page = 0;
     std::string preedit, out, convBuf;
+    bool afterDigit = false, openDouble = false, openSingle = false;   // cho dấu câu
 
     int findSyl(const char* s, size_t n) const {
         int lo = 0, hi = (int)syl.size() - 1;
@@ -103,6 +107,74 @@ struct dk_han {
         }
     }
 
+    // Gõ tắt: tách chữ đã gõ thành âm tiết đủ hoặc âm đầu (nh → n, h; nih → ni, h). Rỗng nếu không phải gõ tắt.
+    std::vector<Token> tokenize() const {
+        std::vector<Token> t;
+        bool abbreviated = false;
+        for (size_t i = 0; i < letters.size();) {
+            if (letters[i] == '\'') { ++i; continue; }
+            size_t len = 0;
+            for (size_t l = std::min<size_t>(6, letters.size() - i); l >= 1 && !len; --l) {
+                const int id = findSyl(letters.data() + i, l);
+                if (id >= 0 && hasVowel(syl[id])) len = l;
+            }
+            const bool full = len > 0;
+            if (!full) {
+                if (strchr("iuv", letters[i])) return {};
+                len = i + 1 < letters.size() && letters[i + 1] == 'h' && strchr("zcs", letters[i]) ? 2 : 1;
+                abbreviated = true;
+            }
+            t.push_back({letters.substr(i, len), full});
+            i += len;
+            if (t.size() > 8) return {};
+        }
+        if (!abbreviated) t.clear();
+        return t;
+    }
+
+    // Chỉ xét gõ tắt khi cách tách thường không trọn: còn chữ thừa, hoặc có "âm tiết" không nguyên âm (n, ng, hm…)
+    bool mayBeAbbreviated() const {
+        if ((sylLen.empty() ? 0 : (size_t)sylLen.back()) < letters.size()) return true;
+        for (uint32_t id : sylIds) if (!hasVowel(syl[id])) return true;
+        return false;
+    }
+
+    // Đặt các từ khớp gõ tắt lên đầu danh sách; quét cả bảng, không nhớ gì giữa các lần gõ
+    bool addAbbreviations() {
+        const std::vector<Token> t = tokenize();
+        if (t.empty()) return false;
+        std::vector<const Word*> got;
+        for (const Word& w : words) {
+            if (w.nKey != t.size()) continue;
+            bool ok = true;
+            for (size_t k = 0; k < t.size() && ok; ++k) {
+                const std::string& s = syl[keyAt(w, (int)k)];
+                ok = t[k].full ? s == t[k].text : s.compare(0, t[k].text.size(), t[k].text) == 0;
+            }
+            if (ok) got.push_back(&w);
+        }
+        std::stable_sort(got.begin(), got.end(), [](const Word* a, const Word* b) { return a->weight > b->weight; });
+        std::vector<Cand> front;
+        for (const Word* w : got) {
+            if (front.size() >= kMaxCandidates) break;
+            const std::string text = convert(std::string((const char*)w->text, w->len));
+            bool dup = false;
+            for (auto& e : front) if (e.text == text) { dup = true; break; }
+            if (!dup) front.push_back({text, letters.size(), w->weight});
+        }
+        if (front.empty()) return false;
+        for (auto& c : cands) {
+            if (front.size() >= kMaxCandidates) break;
+            bool dup = false;
+            for (auto& e : front) if (e.text == c.text) { dup = true; break; }
+            if (!dup) front.push_back(c);
+        }
+        cands.swap(front);
+        preedit.clear();
+        for (auto& k : t) { if (!preedit.empty()) preedit += ' '; preedit += k.text; }
+        return true;
+    }
+
     void buildPreedit() {
         preedit.clear();
         size_t pos = 0;
@@ -128,7 +200,7 @@ struct dk_han {
             for (size_t i = lo; i < words.size() && cmpPrefix(words[i], sylIds.data(), j) == 0; ++i) {
                 bool exact = words[i].nKey == j;
                 if (exact == exactOnly)
-                    got.push_back({convert(std::string((const char*)words[i].text, words[i].len)), j, words[i].weight});
+                    got.push_back({convert(std::string((const char*)words[i].text, words[i].len)), (size_t)sylLen[j - 1], words[i].weight});
             }
             std::stable_sort(got.begin(), got.end(), [](const Cand& a, const Cand& b) { return a.weight > b.weight; });
             for (auto& c : got) {
@@ -186,6 +258,26 @@ struct dk_han {
     void reparse() {
         segment(); buildPreedit();
         if (sylIds.empty()) { cands.clear(); page = 0; } else lookup();
+        if (!letters.empty() && mayBeAbbreviated()) addAbbreviations();
+    }
+
+    // Bỏ phần chữ la-tinh một ứng viên đã dùng
+    void consume(size_t cut) {
+        letters.erase(0, std::min(cut, letters.size()));
+        while (!letters.empty() && letters.front() == '\'') letters.erase(letters.begin());
+        reparse();
+    }
+
+    // Dấu câu toàn góc tương ứng phím ASCII
+    static const char* fullWidth(uint32_t ch) {
+        switch (ch) {
+            case ',': return "，";  case '.': return "。";  case '?': return "？";  case '!': return "！";
+            case ':': return "：";  case ';': return "；";  case '(': return "（";  case ')': return "）";
+            case '[': return "【";  case ']': return "】";  case '<': return "《";  case '>': return "》";
+            case '\\': return "、"; case '^': return "……"; case '_': return "——"; case '$': return "￥";
+            case '"': return "“";  case '\'': return "‘";
+            default: return nullptr;
+        }
     }
 };
 
@@ -233,7 +325,7 @@ void dk_han_close(dk_han* h) { delete h; }
 
 int dk_han_set_option(dk_han* h, int option, int value) {
     if (!h) return 0;
-    if (option == DK_HAN_OPT_TRADITIONAL) { h->traditional = value != 0; if (!h->sylIds.empty()) h->lookup(); return 1; }   // tra lại để loại chữ trùng sau khi đổi
+    if (option == DK_HAN_OPT_TRADITIONAL) { h->traditional = value != 0; h->reparse(); return 1; }   // tra lại để loại chữ trùng sau khi đổi
     if (option == DK_HAN_OPT_PAGE_SIZE) { if (value < 1 || value > 9) return 0; h->pageSize = value; h->page = 0; return 1; }
     return 0;
 }
@@ -241,6 +333,7 @@ int dk_han_set_option(dk_han* h, int option, int value) {
 int dk_han_key(dk_han* h, uint32_t ch, dk_han_result* out) {
     h->out.clear();
     if (out) { out->consumed = 0; out->commit = ""; }
+    h->afterDigit = false;
     if (ch == 0x08) {
         if (h->letters.empty()) return 0;
         h->letters.pop_back(); h->reparse();
@@ -263,11 +356,7 @@ int dk_han_select(dk_han* h, int index, dk_han_result* out) {
     if (index < 0 || index >= h->pageCount()) return 0;
     const Cand& c = h->cands[(size_t)h->page * h->pageSize + index];
     h->out = c.text;
-    int j = std::min<int>(c.syl, (int)h->sylLen.size());
-    size_t cut = j > 0 ? (size_t)h->sylLen[j - 1] : 0;
-    h->letters.erase(0, cut);
-    while (!h->letters.empty() && h->letters.front() == '\'') h->letters.erase(h->letters.begin());
-    h->reparse();
+    h->consume(c.cut);
     if (out) { out->consumed = 1; out->commit = h->out.c_str(); }
     return 1;
 }
@@ -281,6 +370,37 @@ int dk_han_commit_raw(dk_han* h, dk_han_result* out) {
     if (out) { out->consumed = 1; out->commit = h->out.c_str(); }
     return 1;
 }
+
+int dk_han_commit_first(dk_han* h, dk_han_result* out) {
+    h->out.clear();
+    if (out) { out->consumed = 0; out->commit = ""; }
+    if (h->letters.empty()) return 0;
+    std::string all;
+    while (!h->cands.empty() && h->cands.front().cut > 0) {
+        all += h->cands.front().text;
+        h->consume(h->cands.front().cut);
+    }
+    for (char ch : h->letters) if (ch != '\'') all.push_back(ch);
+    h->letters.clear(); h->reparse();
+    h->out = all;
+    if (out) { out->consumed = 1; out->commit = h->out.c_str(); }
+    return 1;
+}
+
+int dk_han_is_punct(const dk_han* h, uint32_t ch) {
+    if (h->afterDigit && (ch == '.' || ch == ',' || ch == ':')) return 0;
+    return dk_han::fullWidth(ch) != nullptr;
+}
+
+const char* dk_han_punct(dk_han* h, uint32_t ch) {
+    if (!dk_han_is_punct(h, ch)) { dk_han_note(h, ch); return nullptr; }
+    h->afterDigit = false;
+    if (ch == '"') { h->openDouble = !h->openDouble; return h->openDouble ? "“" : "”"; }
+    if (ch == '\'') { h->openSingle = !h->openSingle; return h->openSingle ? "‘" : "’"; }
+    return dk_han::fullWidth(ch);
+}
+
+void dk_han_note(dk_han* h, uint32_t ch) { h->afterDigit = ch >= '0' && ch <= '9'; }
 
 void dk_han_reset(dk_han* h) { h->letters.clear(); h->out.clear(); h->reparse(); }
 

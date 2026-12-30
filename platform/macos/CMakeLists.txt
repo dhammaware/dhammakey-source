@@ -34,6 +34,17 @@ foreach(L vi en)
   set_source_files_properties(${S} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/${L}.lproj)
   list(APPEND DK_RES ${S})
 endforeach()
+# Bảng dữ liệu gõ tiếng Hoa (Beta) và ghi công nguồn, đặt trong Resources của bộ gõ
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(DK_HAN_BIN ${CMAKE_CURRENT_BINARY_DIR}/han.bin)
+add_custom_command(OUTPUT ${DK_HAN_BIN}
+  COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/han/build_han_data.py
+          --rime ${CMAKE_SOURCE_DIR}/data/han/pinyin_simp.dict.yaml --opencc ${CMAKE_SOURCE_DIR}/data/han --out ${DK_HAN_BIN}
+  DEPENDS ${CMAKE_SOURCE_DIR}/tools/han/build_han_data.py ${CMAKE_SOURCE_DIR}/data/han/pinyin_simp.dict.yaml
+          ${CMAKE_SOURCE_DIR}/data/han/STCharacters.txt ${CMAKE_SOURCE_DIR}/data/han/STPhrases.txt
+  VERBATIM)
+list(APPEND DK_RES ${DK_HAN_BIN} ${CMAKE_SOURCE_DIR}/THIRD-PARTY-NOTICES.txt)
+set_source_files_properties(${DK_HAN_BIN} ${CMAKE_SOURCE_DIR}/THIRD-PARTY-NOTICES.txt PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 add_executable(DhammaKeyMac MACOSX_BUNDLE main.mm DhammaKeyController.mm MacConflict.mm ${CMAKE_SOURCE_DIR}/core/loader/dk_core_loader.cpp ${DK_RES})
 set_target_properties(DhammaKeyMac PROPERTIES
   OUTPUT_NAME "DhammaKey"
@@ -42,4 +53,4 @@ configure_file(Info.plist.in "${CMAKE_CURRENT_BINARY_DIR}/Info.plist" @ONLY)
 target_include_directories(DhammaKeyMac PRIVATE ${CMAKE_SOURCE_DIR}/core/include ${CMAKE_SOURCE_DIR}/core/loader)
 target_compile_definitions(DhammaKeyMac PRIVATE DKX_BUNDLED_VERSION="${DK_MAC_VERSION}.${DK_MAC_BUILD}")
 target_compile_options(DhammaKeyMac PRIVATE -fobjc-arc)
-target_link_libraries(DhammaKeyMac PRIVATE dkcore dkpatch "-framework Cocoa" "-framework InputMethodKit" "-framework Carbon")
+target_link_libraries(DhammaKeyMac PRIVATE dkcore dkhan dkpatch "-framework Cocoa" "-framework InputMethodKit" "-framework Carbon")

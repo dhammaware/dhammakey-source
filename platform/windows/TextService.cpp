@@ -348,14 +348,37 @@ bool TextService::TranslateKey(WPARAM wp, LPARAM lp, uint32_t& ch, uint32_t& fla
     return true;
 }
 
+static bool IsShiftVk(WPARAM wp) { return wp == VK_SHIFT || wp == VK_LSHIFT || wp == VK_RSHIFT; }
+
+// Theo dõi Shift nhấn một mình: có phím khác, Ctrl hay Alt chen vào thì thôi
+void TextService::TrackShift(WPARAM wp, LPARAM lp) {
+    if (!IsShiftVk(wp) || (GetKeyState(VK_CONTROL) & 0x8000) || (GetKeyState(VK_MENU) & 0x8000)) shiftDownAt_ = 0;
+    else if (!shiftDownAt_ && !(lp & (1 << 30))) shiftDownAt_ = GetTickCount();
+}
+
+// Kiểu Hán: nhả Shift trong nửa giây thì đổi Trung / Anh (phím vẫn đi tiếp)
+STDMETHODIMP TextService::OnTestKeyUp(ITfContext* ctx, WPARAM wp, LPARAM, BOOL* eaten) {
+    *eaten = FALSE;
+    if (!IsShiftVk(wp)) return S_OK;
+    const bool tap = shiftDownAt_ && GetTickCount() - shiftDownAt_ < 500;
+    shiftDownAt_ = 0;
+    if (!tap || !hanOn_) return S_OK;
+    if (HanComposing()) HanCommitRaw(ctx);
+    hanAscii_ = !hanAscii_;
+    if (lb_) lb_->Refresh();
+    hud::Show(hanAscii_ ? DK_METHOD_OFF : DK_METHOD_HAN_PINYIN);
+    return S_OK;
+}
+
 STDMETHODIMP TextService::OnTestKeyDown(ITfContext* ctx, WPARAM wp, LPARAM lp, BOOL* eaten) {
     *eaten = FALSE;
+    TrackShift(wp, lp);
     // Phím bổ trợ đứng riêng (Shift, Ctrl, Alt, Caps, Win) không bao giờ thuộc bộ gõ. Trước 0.3.30, đang soạn
     // dở mà nhấn Alt phải thì từ bị chốt và phím Alt bị gửi lại lần nữa — hỏng việc gõ ā giữa từ ("nibb" + Alt phải).
     if (IsModifierVk(wp)) return S_OK;
     if (comp_) { *eaten = TRUE; return S_OK; } // đang soạn: mọi phím đều qua OnKeyDown để chốt đúng lúc
     if (dk_get_option(eng_, DK_OPT_METHOD) == DK_METHOD_OFF) return S_OK;
-    if (hanOn_) return HanTestKey(ctx, wp, lp, eaten);
+    if (hanOn_) return hanAscii_ ? S_OK : HanTestKey(ctx, wp, lp, eaten);
     uint32_t ch, fl;
     bool ok = TranslateKey(wp, lp, ch, fl);
     if (GetKeyState(VK_RMENU) & 0x8000)
@@ -382,6 +405,12 @@ STDMETHODIMP TextService::OnTestKeyDown(ITfContext* ctx, WPARAM wp, LPARAM lp, B
 STDMETHODIMP TextService::OnKeyDown(ITfContext* ctx, WPARAM wp, LPARAM lp, BOOL* eaten) {
     if (IsModifierVk(wp)) { *eaten = FALSE; return S_OK; }
     *eaten = TRUE;
+    shiftDownAt_ = 0;
+    if (hanOn_ && hanAscii_) {
+        if (comp_) { CommitIfComposing(ctx); ReplayKey(wp, lp); }   // chữ Pāli đang soạn: chốt rồi gửi lại phím
+        else *eaten = FALSE;
+        return S_OK;
+    }
     if (hanOn_) return HanKeyDown(ctx, wp, lp, eaten);
     uint32_t ch, fl;
     // Một số ứng dụng (cửa sổ dòng lệnh) gọi thẳng OnKeyDown, bỏ qua OnTestKeyDown:
@@ -483,6 +512,7 @@ void TextService::ApplyMethod(int next) {
     if (IsVietMethod(next)) lastMethod_ = next;
     if (next == DK_METHOD_OFF && m != DK_METHOD_OFF) lastOn_ = m;
     hanOn_ = next == DK_METHOD_HAN_PINYIN;
+    hanAscii_ = false;
     dk_set_option(eng_, DK_OPT_METHOD, hanOn_ ? lastMethod_ : next);
     SaveMethod();
     if (lb_) lb_->Refresh();
@@ -883,7 +913,12 @@ STDMETHODIMP TextService::HanTestKey(ITfContext* ctx, WPARAM wp, LPARAM lp, BOOL
     if (IsModifierVk(wp)) return S_OK;
     if (HanComposing()) { *eaten = TRUE; return S_OK; }   // đang soạn: mọi phím qua OnKeyDown (chữ, chọn, hoặc chốt rồi gửi lại)
     uint32_t ch, fl;
-    if (!TranslateKey(wp, lp, ch, fl) || (fl & DK_FLAG_ALTGR) || !IsAsciiLetter(ch)) return S_OK;
+    const bool haveChar = TranslateKey(wp, lp, ch, fl);
+    if (!haveChar || (fl & DK_FLAG_ALTGR)) { if (han_) dk_han_note(han_, 0); return S_OK; }
+    if (!IsAsciiLetter(ch) && !(HanEnsure() && dk_han_is_punct(han_, ch))) {
+        if (han_) dk_han_note(han_, ch);   // phím đi thẳng (sau chữ số thì giữ . , :)
+        return S_OK;
+    }
     *eaten = TRUE;
     if (UpdateGuard(ctx, false) != guard::NONE) *eaten = FALSE;   // ô mật khẩu…: phím đi thẳng
     return S_OK;
@@ -894,8 +929,16 @@ STDMETHODIMP TextService::HanKeyDown(ITfContext* ctx, WPARAM wp, LPARAM lp, BOOL
     uint32_t ch = 0, fl = 0;
     const bool haveChar = TranslateKey(wp, lp, ch, fl);
     if (!HanComposing()) {
+        // Chưa gõ pinyin: dấu câu tiếng Hoa
+        if (haveChar && !(fl & DK_FLAG_ALTGR) && !IsAsciiLetter(ch) && HanEnsure() && dk_han_is_punct(han_, ch) &&
+            UpdateGuard(ctx, false) == guard::NONE) {
+            if (comp_) CommitIfComposing(ctx);
+            Update(ctx, dk_han_punct(han_, ch), true);
+            return S_OK;
+        }
         // Chưa gõ gì: chỉ nhận chữ cái; ô mật khẩu… để phím đi thẳng (một số ứng dụng gọi OnKeyDown bỏ qua OnTestKeyDown)
         if (!haveChar || (fl & DK_FLAG_ALTGR) || !IsAsciiLetter(ch) || UpdateGuard(ctx, false) != guard::NONE) {
+            if (comp_) { CommitIfComposing(ctx); ReplayKey(wp, lp); return S_OK; }
             *eaten = FALSE;
             return S_OK;
         }
@@ -906,6 +949,16 @@ STDMETHODIMP TextService::HanKeyDown(ITfContext* ctx, WPARAM wp, LPARAM lp, BOOL
     const bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
     const bool ctrlAlt = (GetKeyState(VK_CONTROL) & 0x8000) != 0 || (GetKeyState(VK_MENU) & 0x8000) != 0;
     if (!ctrlAlt) {
+        // Dấu câu: chốt chữ đầu rồi chèn dấu (- = vẫn lật trang, ' vẫn tách âm tiết)
+        if (haveChar && !(fl & DK_FLAG_ALTGR) && !IsAsciiLetter(ch) && ch != '\'' && ch != '-' && ch != '=' && dk_han_is_punct(han_, ch)) {
+            dk_han_result r;
+            dk_han_commit_first(han_, &r);
+            std::string text = r.commit;
+            text += dk_han_punct(han_, ch);
+            Update(ctx, text.c_str(), true);
+            hanwin::Hide();
+            return S_OK;
+        }
         switch (wp) {
             case VK_ESCAPE: HanCancel(ctx); return S_OK;
             case VK_RETURN: HanCommitRaw(ctx); return S_OK;     // Enter: chốt chữ la-tinh đúng như gõ

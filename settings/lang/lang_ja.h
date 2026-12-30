@@ -8,6 +8,12 @@
 #pragma once
 
 inline constexpr DkPair kDkJa[] = {
+    {R"DK(Abbreviations, punctuation, Shift key)DK",
+     R"DK(省略入力、句読点、Shift キー)DK"},
+    {R"DK(Type initials to get words; tap Shift to switch Chinese / English)DK",
+     R"DK(頭文字だけで単語が出ます。Shift で中国語 / 英語を切り替え)DK"},
+    {R"DK(<b>nh</b> gives 你好, <b>zg</b> gives 这个 or 中国. Punctuation turns into Chinese forms (， 。 ？); after a digit . , : stay as they are. Tap <b>Shift</b> alone to type English for a while, tap again to return.)DK",
+     R"DK(<b>nh</b> で 你好、<b>zg</b> で 这个 や 中国 が出ます。句読点は中国語の形（， 。 ？）になり、数字の後の . , : はそのままです。<b>Shift</b> だけを押して離すと一時的に英語入力、もう一度で戻ります。)DK"},
     {R"DK(Switch typing mode)DK",
      R"DK(入力方式の切り替え)DK"},
     {R"DK(Quick on / off)DK",
@@ -26,10 +32,10 @@ inline constexpr DkPair kDkJa[] = {
      R"DK(英語に切り替えます。もう一度押すと直前の方式に戻ります。)DK"},
     {R"DK(Pinyin → Chinese characters. After turning it on, press Ctrl + Shift + Space to switch to Chinese)DK",
      R"DK(ピンイン → 漢字。オンにしたあと、Ctrl + Shift + Space で中国語に切り替えます)DK"},
-    {R"DK(Experimental, on Windows and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> to switch to Chinese, or choose <b>Chinese (Pinyin) · Beta</b> in the input method menu.)DK",
-     R"DK(試験的な機能です（Windows と Linux）。オンにしてから <b>Ctrl + Shift + Space</b> を押して中国語に切り替えるか、入力メソッドのメニューで <b>中国語（ピンイン）· Beta</b> を選びます。)DK"},
-    {R"DK(Experimental, on Windows and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> or left-click the tray icon to switch to Chinese; you can also right-click and choose <b>Chinese (Pinyin) · Beta</b>.)DK",
-     R"DK(試験的な機能です（Windows と Linux）。オンにしてから <b>Ctrl + Shift + Space</b> を押すか、トレイアイコンを左クリックして中国語に切り替えます。右クリックして <b>中国語（ピンイン）· Beta</b> を選ぶこともできます。)DK"},
+    {R"DK(Experimental, on Windows, macOS and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> to switch to Chinese, or choose <b>Chinese (Pinyin) · Beta</b> in the input method menu.)DK",
+     R"DK(試験的な機能です（Windows、macOS、Linux）。オンにしてから <b>Ctrl + Shift + Space</b> を押して中国語に切り替えるか、入力メソッドのメニューで <b>中国語（ピンイン）· Beta</b> を選びます。)DK"},
+    {R"DK(Experimental, on Windows, macOS and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> or left-click the tray icon to switch to Chinese; you can also right-click and choose <b>Chinese (Pinyin) · Beta</b>.)DK",
+     R"DK(試験的な機能です（Windows、macOS、Linux）。オンにしてから <b>Ctrl + Shift + Space</b> を押すか、トレイアイコンを左クリックして中国語に切り替えます。右クリックして <b>中国語（ピンイン）· Beta</b> を選ぶこともできます。)DK"},
     {R"DK(Type pinyin without tone marks; the characters appear right below the text)DK",
      R"DK(声調記号なしでピンインを入力すると、入力位置のすぐ下に漢字が表示されます)DK"},
     {R"DK(Type a whole word or one syllable, then pick the characters. Type <b>v</b> for <b>ü</b>; <b>'</b> separates two syllables that could run together (xi'an).)DK",

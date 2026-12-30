@@ -98,6 +98,7 @@ static void apply(DkEngine* e, const dklinux::Result& r) {
     }
     if (r.candidatesChanged) show_candidates(e, r);
     if (r.methodChanged) { update_props(e); show_hud(e); }
+    if (r.hud >= 0) spawn_settings("--hud", std::to_string(r.hud).c_str());
 }
 
 static gboolean dk_process_key_event(IBusEngine* eng, guint keyval, guint keycode, guint state) {

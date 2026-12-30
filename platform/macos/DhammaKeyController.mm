@@ -16,6 +16,7 @@
 #include "dhammakey.h"
 #include "dk_core_shim.h"
 #include "dhammakey_pali_keys.h"
+#include "dhammakey_han.h"
 #include "MacConflict.h"
 #import "DKUiText.h"
 #include "../../settings/lang/lang_all.h"
@@ -39,6 +40,10 @@ static NSString* const kSuite = @"org.dhammaware.dhammakey";
     BOOL passwordGuard_;   // cài đặt PasswordGuard (mặc định bật)
     BOOL console_;         // ô gõ đang ở cửa sổ dòng lệnh và ConsoleGuard bật
     BOOL syncing_;         // đang tự chọn chế độ, bỏ qua setValue:forTag: do chính mình gây ra
+    // Gõ tiếng Hoa (Pinyin, Beta): chỉ làm việc trong bộ nhớ, không học thói quen, không ghi gì
+    BOOL hanOn_;
+    BOOL hanAscii_;              // nhấn nhả Shift: tạm gõ tiếng Anh trong kiểu Hán
+    NSTimeInterval shiftAt_;     // lúc Shift được nhấn một mình, 0: không chờ
 }
 - (int)method;
 - (void)applyMethod:(int)m client:(id)sender;
@@ -50,6 +55,12 @@ static NSString* const kSuite = @"org.dhammaware.dhammakey";
 static NSString* const kModeViet = @"org.dhammaware.inputmethod.DhammaKey.Viet";
 static NSString* const kModePali = @"org.dhammaware.inputmethod.DhammaKey.Pali";
 static NSString* const kModeOff  = @"org.dhammaware.inputmethod.DhammaKey.Off";
+// Bảng chữ Hán nạp một lần cho cả tiến trình, chỉ khi người dùng đã bật thử nghiệm
+static dk_han* gHan = nullptr;
+static NSData* gHanData = nil;
+static NSPanel* gHanPanel = nil;
+static NSTextField* gHanLabel = nil;
+static void HanHide(void) { [gHanPanel orderOut:nil]; }
 // Popup báo đổi kiểu gõ (bản 24), xem cuối file.
 static void DkHudShow(int method, id client);
 // Nhật ký chẩn đoán chế độ (tạm, bản dựng 5): /tmp/dhammakey-mode.log. Xoá khi biểu tượng V/P/E chạy ổn.
@@ -111,7 +122,7 @@ static int UiLangNow(NSUserDefaults* d) {
 
 - (instancetype)initWithServer:(IMKServer*)server delegate:(id)delegate client:(id)inputClient {
     self = [super initWithServer:server delegate:delegate client:inputClient];
-    if (self) { eng_ = dk_engine_new(); composing_ = NO; syncing_ = NO; lastMethod_ = DK_METHOD_TELEX; [self loadSettings]; }
+    if (self) { eng_ = dk_engine_new(); composing_ = NO; syncing_ = NO; lastMethod_ = DK_METHOD_TELEX; hanOn_ = hanAscii_ = NO; shiftAt_ = 0; [self loadSettings]; }
     return self;
 }
 
@@ -126,17 +137,151 @@ static int UiLangNow(NSUserDefaults* d) {
     dk_set_option(eng_, DK_OPT_CHARSET, DefInt(d, @"Charset", DK_CHARSET_UNICODE));
     dk_set_option(eng_, DK_OPT_PALI_M_DOT_ABOVE, DefInt(d, @"PaliMDotAbove", 0));
     passwordGuard_ = DefInt(d, @"PasswordGuard", 1) != 0;
+    // Kiểu Hán: lõi Việt không nhận số này nên giữ kiểu Việt cuối; việc gõ Hán do mô-đun Hán lo
+    hanOn_ = DefInt(d, @"Method", DK_METHOD_TELEX) == DK_METHOD_HAN_PINYIN && [self hanAvailable];
     lastMethod_ = DefInt(d, @"LastVietMethod", DK_METHOD_TELEX);
     lastOn_ = DefInt(d, @"LastOnMethod", lastMethod_);
     if (!dk_method_is_viet(lastMethod_)) lastMethod_ = DK_METHOD_TELEX;
+    if (DefInt(d, @"Method", DK_METHOD_TELEX) == DK_METHOD_HAN_PINYIN) dk_set_option(eng_, DK_OPT_METHOD, lastMethod_);
 }
 
-- (int)method { return dk_get_option(eng_, DK_OPT_METHOD); }
+- (int)method { return hanOn_ ? DK_METHOD_HAN_PINYIN : dk_get_option(eng_, DK_OPT_METHOD); }
+
+// ---- Gõ tiếng Hoa ----
+- (BOOL)hanAvailable {
+    NSUserDefaults* d = Defs();
+    if (DefInt(d, @"HanBeta", 0) == 0) return NO;
+    if (!gHan) {
+        NSString* path = [[NSBundle mainBundle] pathForResource:@"han" ofType:@"bin"];
+        gHanData = path ? [NSData dataWithContentsOfFile:path] : nil;
+        if (gHanData) gHan = dk_han_open(gHanData.bytes, gHanData.length);
+    }
+    if (gHan) dk_han_set_option(gHan, DK_HAN_OPT_TRADITIONAL, DefInt(d, @"HanTraditional", 0) != 0);
+    return gHan != nullptr;
+}
+
+- (BOOL)hanComposing { return hanOn_ && gHan && *dk_han_preedit(gHan) != '\0'; }
+
+// Chữ pinyin đang soạn nằm ngay trong văn bản, bảng chọn chữ nằm dưới dòng đang gõ
+- (void)hanRefresh:(id)sender {
+    const char* pre = dk_han_preedit(gHan);
+    [self showPreedit:pre client:sender];
+    if (!*pre) { HanHide(); return; }
+    NSMutableString* text = [NSMutableString stringWithString:@""];
+    for (int i = 0; i < dk_han_candidate_count(gHan); ++i)
+        [text appendFormat:@"%d %@   ", i + 1, [NSString stringWithUTF8String:dk_han_candidate(gHan, i)] ?: @""];
+    if (dk_han_page_total(gHan) > 1) [text appendFormat:@" %d/%d", dk_han_page(gHan) + 1, dk_han_page_total(gHan)];
+    if (!text.length) { HanHide(); return; }
+    if (!gHanPanel) {
+        gHanPanel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 100, 34)
+                                               styleMask:(NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel)
+                                                 backing:NSBackingStoreBuffered defer:NO];
+        gHanPanel.level = NSPopUpMenuWindowLevel;
+        gHanPanel.hasShadow = YES;
+        gHanPanel.ignoresMouseEvents = YES;
+        gHanPanel.releasedWhenClosed = NO;
+        gHanPanel.hidesOnDeactivate = NO;
+        gHanPanel.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorFullScreenAuxiliary;
+        gHanPanel.backgroundColor = [NSColor windowBackgroundColor];
+        gHanLabel = [NSTextField labelWithString:@""];
+        gHanLabel.font = [NSFont systemFontOfSize:18];
+        gHanLabel.textColor = [NSColor labelColor];
+        [gHanPanel.contentView addSubview:gHanLabel];
+    }
+    gHanLabel.stringValue = text;
+    [gHanLabel sizeToFit];
+    const CGFloat w = NSWidth(gHanLabel.frame) + 20, h = NSHeight(gHanLabel.frame) + 10;
+    gHanLabel.frame = NSMakeRect(10, 5, NSWidth(gHanLabel.frame), NSHeight(gHanLabel.frame));
+    NSRect caret = NSZeroRect;
+    @try { [sender attributesForCharacterIndex:0 lineHeightRectangle:&caret]; } @catch (NSException*) {}
+    if (NSEqualRects(caret, NSZeroRect)) caret.origin = [NSEvent mouseLocation];
+    NSScreen* screen = [NSScreen mainScreen];
+    for (NSScreen* s in [NSScreen screens]) if (NSPointInRect(caret.origin, s.frame)) screen = s;
+    const NSRect vf = screen.visibleFrame;
+    CGFloat x = MAX(NSMinX(vf), MIN(NSMinX(caret), NSMaxX(vf) - w));
+    CGFloat y = NSMinY(caret) - h - 4;
+    if (y < NSMinY(vf)) y = NSMaxY(caret) + 4;   // sát đáy màn hình thì lên trên
+    [gHanPanel setFrame:NSMakeRect(x, y, w, h) display:YES];
+    [gHanPanel orderFrontRegardless];
+}
+
+- (void)hanSelect:(int)index client:(id)sender {
+    dk_han_result r;
+    if (!dk_han_select(gHan, index, &r) || !r.consumed) return;
+    [self insert:[NSString stringWithUTF8String:r.commit] ?: @"" client:sender];
+    [self hanRefresh:sender];
+}
+
+- (void)hanCommitRaw:(id)sender {
+    dk_han_result r;
+    if (gHan && dk_han_commit_raw(gHan, &r) && r.consumed) [self insert:[NSString stringWithUTF8String:r.commit] ?: @"" client:sender];
+    HanHide();
+}
+
+// Phím khi đang ở kiểu Hán, theo đúng bản Windows và Linux
+- (BOOL)handleHan:(NSEvent*)event client:(id)sender {
+    const NSEventModifierFlags mf = event.modifierFlags;
+    NSString* s = event.characters;
+    const unichar c = s.length == 1 ? [s characterAtIndex:0] : 0;
+    const BOOL option = (mf & NSEventModifierFlagOption) != 0;
+    const BOOL printable = !option && c >= 0x20 && c < 0x7F;
+    const BOOL letter = printable && c < 128 && isalpha((int)c);
+    if (![self hanComposing]) {
+        if (composing_ && !letter) [self commitComposing:sender];   // chữ Pāli đang soạn: chốt trước
+        if (letter) {
+            [self commitComposing:sender];
+            dk_han_result r; dk_han_key(gHan, c, &r);
+            [self hanRefresh:sender];
+            return YES;
+        }
+        if (printable && dk_han_is_punct(gHan, c)) {        // dấu câu tiếng Hoa
+            [self commitComposing:sender];
+            [self insert:[NSString stringWithUTF8String:dk_han_punct(gHan, c)] ?: @"" client:sender];
+            return YES;
+        }
+        dk_han_note(gHan, c);                               // phím đi thẳng (sau chữ số thì giữ . , :)
+        return NO;
+    }
+    dk_han_result r;
+    if (!option) {
+        switch (event.keyCode) {
+            case kVK_Escape: dk_han_reset(gHan); [self hanRefresh:sender]; return YES;
+            case kVK_Return: case kVK_ANSI_KeypadEnter: [self hanCommitRaw:sender]; return YES;
+            case kVK_Space:
+                if (dk_han_candidate_count(gHan) > 0) { [self hanSelect:0 client:sender]; return YES; }
+                [self hanCommitRaw:sender]; return NO;
+            case kVK_PageUp: if (dk_han_flip(gHan, -1)) [self hanRefresh:sender]; return YES;
+            case kVK_PageDown: if (dk_han_flip(gHan, +1)) [self hanRefresh:sender]; return YES;
+            case kVK_Delete: dk_han_key(gHan, DK_KEY_BACKSPACE, &r); [self hanRefresh:sender]; return YES;
+        }
+        if (printable) {
+            if (c == '-' || c == '=') { if (dk_han_flip(gHan, c == '-' ? -1 : +1)) [self hanRefresh:sender]; return YES; }
+            if (c >= '1' && c <= '9') {
+                if (c - '1' < dk_han_candidate_count(gHan)) [self hanSelect:c - '1' client:sender];
+                return YES;                                 // số ngoài danh sách: bỏ qua
+            }
+            if (letter || c == '\'') { dk_han_key(gHan, c, &r); [self hanRefresh:sender]; return YES; }
+            if (dk_han_is_punct(gHan, c)) {                 // chốt chữ đầu rồi chèn dấu
+                dk_han_commit_first(gHan, &r);
+                NSString* text = [NSString stringWithUTF8String:r.commit] ?: @"";
+                NSString* mark = [NSString stringWithUTF8String:dk_han_punct(gHan, c)] ?: @"";
+                [self insert:[text stringByAppendingString:mark] client:sender];
+                HanHide();
+                return YES;
+            }
+        }
+    }
+    [self hanCommitRaw:sender];                             // phím khác: chốt chữ la-tinh, phím đi tiếp
+    return NO;
+}
 
 - (void)applyMethod:(int)m client:(id)sender {
     const int old = [self method];
+    if (m == DK_METHOD_HAN_PINYIN && ![self hanAvailable]) return;   // chưa bật thử nghiệm, hoặc thiếu bảng
     [self commitComposing:sender];
-    dk_set_option(eng_, DK_OPT_METHOD, m);
+    hanOn_ = m == DK_METHOD_HAN_PINYIN;
+    hanAscii_ = NO;
+    dk_set_option(eng_, DK_OPT_METHOD, hanOn_ ? lastMethod_ : m);
     if (dk_method_is_viet(m)) lastMethod_ = m;
     if (m == DK_METHOD_OFF && old != DK_METHOD_OFF) lastOn_ = old;
     NSUserDefaults* d = Defs();
@@ -180,9 +325,11 @@ static int UiLangNow(NSUserDefaults* d) {
           : [value isEqualToString:kModePali] ? DK_METHOD_PALI_VELTHUIS : lastMethod_;
     if ([value isEqualToString:kModeViet] && dk_method_is_viet([self method]))
         return;  // đã là tiếng Việt (Telex/VNI/VIQR), giữ kiểu đang dùng
+    if ([value isEqualToString:kModeViet] && hanOn_) return;   // kiểu Hán dùng chung biểu tượng với tiếng Việt
     const BOOL changed = m != [self method];
     if (changed) {
         [self commitComposing:sender];
+        hanOn_ = NO;
         dk_set_option(eng_, DK_OPT_METHOD, m);
         NSUserDefaults* d = Defs();
         [d setInteger:m forKey:@"Method"];
@@ -195,7 +342,7 @@ static int UiLangNow(NSUserDefaults* d) {
 }
 
 - (void)toggleVietnamese {
-    int back = lastOn_ == DK_METHOD_OFF ? lastMethod_ : lastOn_;
+    int back = lastOn_ == DK_METHOD_OFF || (lastOn_ == DK_METHOD_HAN_PINYIN && ![self hanAvailable]) ? lastMethod_ : lastOn_;
     [self applyMethod:([self method] == DK_METHOD_OFF ? back : DK_METHOD_OFF) client:[self client]];
 }
 
@@ -222,6 +369,7 @@ static int UiLangNow(NSUserDefaults* d) {
 }
 
 - (void)commitComposing:(id)sender {
+    if ([self hanComposing]) { [self hanCommitRaw:sender]; return; }
     if (!composing_) { dk_reset(eng_); return; }
     dk_result c; dk_commit(eng_, &c);
     NSString* s = c.preedit ? [NSString stringWithUTF8String:c.preedit] : @"";
@@ -255,7 +403,7 @@ static BOOL IsConsoleApp(NSString* bid) {
 }
 
 - (void)activateServer:(id)sender {
-    dk_reset(eng_); composing_ = NO; [self loadSettings];
+    dk_reset(eng_); composing_ = NO; if (gHan) dk_han_reset(gHan); HanHide(); [self loadSettings];
     NSString* bid = [sender respondsToSelector:@selector(bundleIdentifier)] ? [sender bundleIdentifier] : nil;
     console_ = IsConsoleApp(bid) && DefInt(Defs(), @"ConsoleGuard", 1) != 0;
     DkLog(@"activateServer bid=%@ method=%d", bid, [self method]);
@@ -293,7 +441,7 @@ static BOOL IsConsoleApp(NSString* bid) {
     [d synchronize];
     [self runSettingsWithArgs:@[@"--patch-update"]];
 }
-- (void)deactivateServer:(id)sender { [self commitComposing:sender]; }
+- (void)deactivateServer:(id)sender { [self commitComposing:sender]; HanHide(); }
 
 // ---- phím ----
 static BOOL IsAltKeyLetter(unichar c) {
@@ -319,8 +467,27 @@ static unichar LetterFromKeyCode(unsigned short kc) {
     }
 }
 
+// Cần thêm sự kiện phím bổ trợ để nhận nhấn nhả Shift
+- (NSUInteger)recognizedEvents:(id)sender { (void)sender; return NSEventMaskKeyDown | NSEventMaskFlagsChanged; }
+
+// Kiểu Hán: nhấn rồi nhả riêng Shift (dưới nửa giây) để đổi Trung / Anh
+- (void)handleFlags:(NSEvent*)event client:(id)sender {
+    const BOOL shiftKey = event.keyCode == kVK_Shift || event.keyCode == kVK_RightShift;
+    const NSEventModifierFlags others = NSEventModifierFlagControl | NSEventModifierFlagOption | NSEventModifierFlagCommand;
+    if (!hanOn_ || !shiftKey || (event.modifierFlags & others)) { shiftAt_ = 0; return; }
+    if (event.modifierFlags & NSEventModifierFlagShift) { shiftAt_ = event.timestamp; return; }
+    const BOOL tap = shiftAt_ > 0 && event.timestamp - shiftAt_ < 0.5;
+    shiftAt_ = 0;
+    if (!tap) return;
+    if ([self hanComposing]) [self hanCommitRaw:sender];
+    hanAscii_ = !hanAscii_;
+    DkHudShow(hanAscii_ ? DK_METHOD_OFF : DK_METHOD_HAN_PINYIN, sender);
+}
+
 - (BOOL)handleEvent:(NSEvent*)event client:(id)sender {
+    if (event && event.type == NSEventTypeFlagsChanged) { [self handleFlags:event client:sender]; return NO; }
     if (!event || event.type != NSEventTypeKeyDown) return NO;
+    shiftAt_ = 0;
     NSEventModifierFlags mf = event.modifierFlags;
     NSString* base = event.charactersIgnoringModifiers;
     unichar b = base.length ? [base characterAtIndex:0] : 0;
@@ -329,11 +496,11 @@ static unichar LetterFromKeyCode(unsigned short kc) {
     if ((mf & NSEventModifierFlagControl) && !(mf & (NSEventModifierFlagCommand | NSEventModifierFlagOption))) {
         // Control + ` (bàn phím Mỹ) hoặc Control + Shift + Cách (mọi bàn phím, kể cả JIS không có phím `)
         if ((mf & NSEventModifierFlagShift) && event.keyCode == kVK_Space) {   // xoay vòng Việt → Pāli → Anh
-            [self applyMethod:dk_method_next_enabled([self method], lastMethod_, 0, DefInt(Defs(), @"VietOff", 0) == 0, DefInt(Defs(), @"PaliOff", 0) == 0) client:sender];
+            [self applyMethod:dk_method_next_enabled([self method], lastMethod_, [self hanAvailable] ? 1 : 0, DefInt(Defs(), @"VietOff", 0) == 0, DefInt(Defs(), @"PaliOff", 0) == 0) client:sender];
             NSBeep(); return YES;
         }
         if (b == '`' || event.keyCode == kVK_ANSI_Grave) {                      // kiểu đang gõ ↔ Anh
-            int back = lastOn_ == DK_METHOD_OFF ? lastMethod_ : lastOn_;
+            int back = lastOn_ == DK_METHOD_OFF || (lastOn_ == DK_METHOD_HAN_PINYIN && ![self hanAvailable]) ? lastMethod_ : lastOn_;
             [self applyMethod:([self method] == DK_METHOD_OFF ? back : DK_METHOD_OFF) client:sender];
             NSBeep(); return YES;
         }
@@ -350,6 +517,13 @@ static unichar LetterFromKeyCode(unsigned short kc) {
     // Phím tắt hệ thống (Command, Control): chốt từ, trả phím cho ứng dụng
     if (mf & (NSEventModifierFlagCommand | NSEventModifierFlagControl)) {
         [self commitComposing:sender]; return NO;
+    }
+    if (hanOn_) {
+        // Option + chữ Pāli vẫn dùng được trong kiểu Hán: chốt pinyin rồi đi tiếp xuống nhánh Pāli
+        const unichar lo = LetterFromKeyCode(event.keyCode);
+        if (!((mf & NSEventModifierFlagOption) && lo && IsAltKeyLetter(lo)))
+            return hanAscii_ && !composing_ ? NO : [self handleHan:event client:sender];
+        if ([self hanComposing]) [self hanCommitRaw:sender];
     }
 
     uint32_t ch = 0, fl = 0;
@@ -444,7 +618,21 @@ static NSImage* Sym(NSString* name) {
                             tag:DK_METHOD_PALI_VELTHUIS];
     pi.state = pali ? NSControlStateValueOn : NSControlStateValueOff;
     if (DefInt(Defs(), @"PaliOff", 0) == 0 || pali) [m addItem:pi];
+    const BOOL han = cur == DK_METHOD_HAN_PINYIN;
+    if ([self hanAvailable]) {
+        NSMenuItem* zi = [self item:tr(DK_TXT_MENU_CHINESE) symbol:@"character" action:@selector(pickMethod:) tag:DK_METHOD_HAN_PINYIN];
+        zi.state = han ? NSControlStateValueOn : NSControlStateValueOff;
+        [m addItem:zi];
+    }
     [m addItem:[NSMenuItem separatorItem]];
+    if (han) {   // Giản thể / Phồn thể
+        const BOOL trad = DefInt(Defs(), @"HanTraditional", 0) != 0;
+        NSMenuItem* sc = [self item:tr(DK_TXT_SIMPLIFIED) symbol:@"character" action:@selector(pickScript:) tag:0];
+        NSMenuItem* tc = [self item:tr(DK_TXT_TRADITIONAL) symbol:@"character" action:@selector(pickScript:) tag:1];
+        (trad ? tc : sc).state = NSControlStateValueOn;
+        [m addItem:sc]; [m addItem:tc];
+        [m addItem:[NSMenuItem separatorItem]];
+    }
     // Kiểu gõ phụ chỉ có nghĩa với tiếng Việt
     if (dk_method_is_viet(cur)) {
         struct Style { const char* t; int v; };
@@ -500,6 +688,13 @@ static NSString* SettingsAppPath(void) {
 // Bảng điều khiển tự giữ một bản duy nhất, bản chạy sau nhắn bản cũ hiện cửa sổ lên rồi thoát (QLocalServer trong settings/main.cpp).
 - (void)openSettings:(id)sender { [self runSettingsWithArgs:@[@"--show"]]; }
 - (void)openConvert:(id)sender { [self runSettingsWithArgs:@[@"--convert"]]; }
+
+- (void)pickScript:(id)sender {
+    NSMenuItem* mi = [sender isKindOfClass:[NSDictionary class]] ? sender[kIMKCommandMenuItemName] : sender;
+    if (![mi isKindOfClass:[NSMenuItem class]]) return;
+    [Defs() setInteger:mi.tag forKey:@"HanTraditional"];
+    if (gHan) dk_han_set_option(gHan, DK_HAN_OPT_TRADITIONAL, (int)mi.tag);
+}
 
 - (void)pickMethod:(id)sender {
     NSMenuItem* mi = [sender isKindOfClass:[NSDictionary class]] ? sender[kIMKCommandMenuItemName] : sender;
@@ -642,8 +837,9 @@ static void DkHudShow(int m, id client) {
         HudBuild();
         const int ui = UiLangNow(Defs());
         auto tr = [ui](NSString* vi, NSString* en, NSString* zh) { return PickText(ui, vi, en, zh); };
-        NSString* letter = m == DK_METHOD_OFF ? @"E" : (m == DK_METHOD_PALI_VELTHUIS ? @"P" : @"V");
+        NSString* letter = m == DK_METHOD_OFF ? @"E" : m == DK_METHOD_HAN_PINYIN ? @"中" : (m == DK_METHOD_PALI_VELTHUIS ? @"P" : @"V");
         NSString* name = m == DK_METHOD_OFF ? tr(DK_TXT_OFF_TYPE_ENGLISH)
+                       : m == DK_METHOD_HAN_PINYIN ? tr(DK_TXT_MENU_CHINESE)
                        : m == DK_METHOD_PALI_VELTHUIS ? @"Pāli (Velthuis)"
                        : m == DK_METHOD_VNI ? @"VNI" : m == DK_METHOD_VIQR ? @"VIQR" : @"Telex";
         gHudLetter.stringValue = letter; [gHudLetter sizeToFit];

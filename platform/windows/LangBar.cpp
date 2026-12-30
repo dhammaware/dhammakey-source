@@ -286,6 +286,7 @@ STDMETHODIMP LangBarButton::GetText(BSTR* text) {
 STDMETHODIMP LangBarButton::GetIcon(HICON* icon) {
     if (!icon) return E_INVALIDARG;
     int m = ts_ ? ts_->Method() : DK_METHOD_OFF;
+    if (ts_ && ts_->HanAscii()) m = DK_METHOD_OFF;   // Shift đang tạm gõ tiếng Anh trong kiểu Hán
     // Trạng thái biểu tượng: 0 đang gõ (Việt/Pāli) · 1 tắt hoặc ô mật khẩu (0.3.23) · 2 xung đột bộ gõ khác.
     // Chữ trên biểu tượng theo kiểu gõ: Vi, Pā, 中, EN; khi đổi còn có popup (Hud.cpp).
     int state = 0;

@@ -8,6 +8,12 @@
 #pragma once
 
 inline constexpr DkPair kDkMy[] = {
+    {R"DK(Abbreviations, punctuation, Shift key)DK",
+     R"DK(အတိုကောက်၊ ပုဒ်ဖြတ်၊ Shift ခလုတ်)DK"},
+    {R"DK(Type initials to get words; tap Shift to switch Chinese / English)DK",
+     R"DK(အစသံများ ရိုက်၍ စကားလုံး ရယူပါ၊ တရုတ် / အင်္ဂလိပ် ပြောင်းရန် Shift နှိပ်ပါ)DK"},
+    {R"DK(<b>nh</b> gives 你好, <b>zg</b> gives 这个 or 中国. Punctuation turns into Chinese forms (， 。 ？); after a digit . , : stay as they are. Tap <b>Shift</b> alone to type English for a while, tap again to return.)DK",
+     R"DK(<b>nh</b> ရိုက်လျှင် 你好၊ <b>zg</b> ရိုက်လျှင် 这个 သို့မဟုတ် 中国 ရသည်။ ပုဒ်ဖြတ်များ တရုတ်ပုံစံ (， 。 ？) ဖြစ်သွားသည်၊ ဂဏန်းနောက်တွင် . , : မပြောင်းပါ။ အင်္ဂလိပ် ခဏရိုက်ရန် <b>Shift</b> ကို တစ်ခုတည်း နှိပ်ပါ၊ ပြန်ရန် ထပ်နှိပ်ပါ။)DK"},
     {R"DK(Switch typing mode)DK",
      R"DK(ရိုက်နည်း ပြောင်းရန်)DK"},
     {R"DK(Quick on / off)DK",
@@ -26,10 +32,10 @@ inline constexpr DkPair kDkMy[] = {
      R"DK(အင်္ဂလိပ်သို့ ပြောင်းသည်။ ထပ်နှိပ်လျှင် သုံးနေသောနည်းသို့ ပြန်သွားသည်။)DK"},
     {R"DK(Pinyin → Chinese characters. After turning it on, press Ctrl + Shift + Space to switch to Chinese)DK",
      R"DK(ဖင်ယင် → တရုတ်စာ။ ဖွင့်ပြီး Ctrl + Shift + Space နှိပ်ပါ)DK"},
-    {R"DK(Experimental, on Windows and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> to switch to Chinese, or choose <b>Chinese (Pinyin) · Beta</b> in the input method menu.)DK",
-     R"DK(စမ်းသပ်ဆဲ လုပ်ဆောင်ချက်ဖြစ်ပြီး Windows နှင့် Linux တွင် ရသည်။ ဖွင့်ပြီး <b>Ctrl + Shift + Space</b> နှိပ်၍ တရုတ်သို့ ပြောင်းပါ၊ သို့မဟုတ် စာရိုက်နည်း မီနူးတွင် <b>တရုတ် (ဖင်ယင်) · Beta</b> ကို ရွေးပါ။)DK"},
-    {R"DK(Experimental, on Windows and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> or left-click the tray icon to switch to Chinese; you can also right-click and choose <b>Chinese (Pinyin) · Beta</b>.)DK",
-     R"DK(စမ်းသပ်ဆဲ လုပ်ဆောင်ချက်ဖြစ်ပြီး Windows နှင့် Linux တွင် ရသည်။ ဖွင့်ပြီး <b>Ctrl + Shift + Space</b> နှိပ်ပါ သို့မဟုတ် ထရေးအိုင်ကွန်ကို ဘယ်ကလစ်နှိပ်၍ တရုတ်သို့ ပြောင်းပါ။ ညာကလစ်နှိပ်ပြီး <b>တရုတ် (ဖင်ယင်) · Beta</b> ကိုလည်း ရွေးနိုင်သည်။)DK"},
+    {R"DK(Experimental, on Windows, macOS and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> to switch to Chinese, or choose <b>Chinese (Pinyin) · Beta</b> in the input method menu.)DK",
+     R"DK(စမ်းသပ်ဆဲ လုပ်ဆောင်ချက်ဖြစ်ပြီး Windows၊ macOS နှင့် Linux တွင် ရသည်။ ဖွင့်ပြီး <b>Ctrl + Shift + Space</b> နှိပ်၍ တရုတ်သို့ ပြောင်းပါ၊ သို့မဟုတ် စာရိုက်နည်း မီနူးတွင် <b>တရုတ် (ဖင်ယင်) · Beta</b> ကို ရွေးပါ။)DK"},
+    {R"DK(Experimental, on Windows, macOS and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> or left-click the tray icon to switch to Chinese; you can also right-click and choose <b>Chinese (Pinyin) · Beta</b>.)DK",
+     R"DK(စမ်းသပ်ဆဲ လုပ်ဆောင်ချက်ဖြစ်ပြီး Windows၊ macOS နှင့် Linux တွင် ရသည်။ ဖွင့်ပြီး <b>Ctrl + Shift + Space</b> နှိပ်ပါ သို့မဟုတ် ထရေးအိုင်ကွန်ကို ဘယ်ကလစ်နှိပ်၍ တရုတ်သို့ ပြောင်းပါ။ ညာကလစ်နှိပ်ပြီး <b>တရုတ် (ဖင်ယင်) · Beta</b> ကိုလည်း ရွေးနိုင်သည်။)DK"},
     {R"DK(Type pinyin without tone marks; the characters appear right below the text)DK",
      R"DK(အသံအမှတ်အသား မပါဘဲ ဖင်ယင် ရိုက်ပါ။ တရုတ်စာလုံးများ ရိုက်နေရာ၏ အောက်တွင် ပေါ်လာမည်)DK"},
     {R"DK(Type a whole word or one syllable, then pick the characters. Type <b>v</b> for <b>ü</b>; <b>'</b> separates two syllables that could run together (xi'an).)DK",

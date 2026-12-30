@@ -46,7 +46,7 @@ import fnmatch, hashlib, json, os, subprocess, sys, urllib.parse, urllib.request
 SHARED = ["core", "settings", "CMakeLists.txt"]
 PATHS = {
     "windows": ["platform/windows", "installer/windows", "data/han", "tools/han/build_han_data.py", "tools/release/make-latest.bat", "tools/release/build-all.bat"],
-    "macos": ["platform/macos", "installer/macos"],
+    "macos": ["platform/macos", "installer/macos", "data/han", "tools/han/build_han_data.py"],
     "linux": ["platform/linux", "installer/linux", "data/han", "tools/han/build_han_data.py"],
 }
 # Tệp của CI: đổi thì PR dựng thử mọi hệ; không tính là thay đổi của bộ cài khi phát hành; luôn vào mã băm.

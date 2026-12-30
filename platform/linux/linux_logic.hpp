@@ -29,6 +29,7 @@ struct Result {
     bool candidatesChanged = false; // vẽ lại (hoặc ẩn, khi rỗng) bảng chọn chữ Hán
     std::vector<std::string> candidates;   // ứng viên của trang hiện tại
     int page = 0, pages = 0;
+    int hud = -1;                   // >= 0: hiện popup theo số kiểu gõ này (Shift đổi Trung/Anh trong kiểu Hán)
 };
 
 class Logic {
@@ -62,6 +63,8 @@ private:
     dk_han* han_ = nullptr;
     std::vector<char> hanData_;          // phải sống lâu hơn han_
     bool hanOn_ = false, hanBeta_ = false, hanTrad_ = false;
+    bool hanAscii_ = false;          // đang tạm gõ tiếng Anh trong kiểu Hán (nhấn nhả Shift)
+    long long shiftAt_ = 0;          // lúc Shift được nhấn một mình (ms), 0: không chờ
     bool vietOn_ = true, paliOn_ = true;   // ngôn ngữ đang bật (Bảng điều khiển)
     dk_engine* eng_;
     bool composing_ = false, rightAlt_ = false;
