@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 """Thử máy chủ cục bộ của app (không mở trình duyệt, không Terminal). Chạy: python3 -I tools/release/ky/test_dw_app.py"""
 import http.server, json, os, shutil, subprocess, sys, tempfile, threading, unittest, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))

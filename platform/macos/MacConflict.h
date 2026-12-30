@@ -1,7 +1,7 @@
 /*
- * SPDX-FileCopyrightText: 2026 Ujudhammo
+ * SPDX-FileCopyrightText: 2026 Devamanussānaṃ
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
- * Copyright (C) 2026 Ujudhammo. See LICENSE.
+ * Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
  */
 // MacConflict - dò và tắt bộ gõ tiếng Việt khác trên macOS (dùng ở trang "Bộ gõ khác" của Bảng điều khiển).
 // Hai loại:

@@ -1,7 +1,7 @@
 DhammaKey - Third-party licenses and credits
 ============================================
 
-DhammaKey itself is Copyright (C) 2026 Ujudhammo and is licensed under the
+DhammaKey itself is Copyright © 2026 Devamanussānaṃ and is licensed under the
 PolyForm Noncommercial License 1.0.0 (see LICENSE.txt). The components below
 are NOT covered by that license: each keeps its own license and copyright.
 

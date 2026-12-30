@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # DhammaKey - a DhammaWare project - https://dhammaware.org
-# Copyright (C) 2026 Ujudhammo. Full terms: LICENSE at the project root.
+# Copyright (C) 2026 Devamanussānaṃ. Full terms: LICENSE at the project root.
 #
 # Kiểm tra độc lập bảng core/src/charset_tables.inc (chạy trên Linux có glibc iconv):
 #   TCVN3 chữ thường == iconv TCVN5712-1 · VISCII (trừ chữ hoa ở vùng mã điều khiển) == iconv VISCII

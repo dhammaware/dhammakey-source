@@ -15,7 +15,7 @@
 - The tray icon shows 中 while typing Chinese; the Chinese page has a typing guide.
 - [Win] The tray icon is the ṃ key showing the current input: Vi (Vietnamese), Pā (Pāli), EN (English), and a red Vi when another keyboard conflicts. The orange Dhamma wheel is kept for the DhammaWare Hub.
 - The typing-mode popup and the "Check for updates" notice share one position and one look: frosted purple glass with four rounded corners.
-- "About DhammaKey": smaller logo; the footer is only "Copyright © 2026 Ujudhammo", with no member names. The ™ marks are gone everywhere; the Control Panel footer is also just the copyright line; the eight-letter Dhamma wheel stays still.
+- "About DhammaKey": smaller logo; the footer is only "Copyright © 2026", with no member names. The ™ marks are gone everywhere; the Control Panel footer is also just the copyright line; the eight-letter Dhamma wheel stays still.
 - [Mac] Fixed the "Other keyboards" page: turning off a Vietnamese input source could silently fail when that source was the one currently selected (macOS refuses to disable the active source); it now switches to DhammaKey first.
 - [Mac] The keyboard now detects and turns off macOS's built-in Telex/Simple Telex the first time it activates, without needing to open the control panel (which can be blocked by Gatekeeper before signing). Other Vietnamese typing programs (OpenKey, EVKey…) are still only turned off when asked on the "Other keyboards" page.
 - [Mac] New 6-page installer ("DhammaKey Installer.app" in the .dmg): language, introduction, license, default typing method, asking to turn off other keyboards, progress. The `Cai-dat.command` script is still included for when it's needed.

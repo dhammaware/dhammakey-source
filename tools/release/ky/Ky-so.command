@@ -1,5 +1,5 @@
 #!/bin/bash
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Nhấp đúp trên macOS: mở DhammaWare Ký số trong trình duyệt.
 cd "$(dirname "$0")" || exit 1

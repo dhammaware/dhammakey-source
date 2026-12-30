@@ -1,7 +1,7 @@
 /*
- * SPDX-FileCopyrightText: 2026 Ujudhammo
+ * SPDX-FileCopyrightText: 2026 Devamanussānaṃ
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
- * Copyright (C) 2026 Ujudhammo. See LICENSE.
+ * Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
  */
 #pragma once
 // Bảng mã tiếng Việt cũ (0.3.20): đổi chữ Unicode dựng sẵn sang cách ghi của từng bảng mã.

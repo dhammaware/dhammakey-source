@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Thử đầu-cuối cập nhật vá trên Linux (không cần Windows/macOS): máy chủ thử ở 127.0.0.1, khoá thử tạo tại chỗ.
 # Dùng: tools/release/test_patch_update.sh   (cần Qt5, cmake, python3)

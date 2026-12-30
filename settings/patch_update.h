@@ -1,6 +1,6 @@
-// SPDX-FileCopyrightText: 2026 Ujudhammo
+// SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright (C) 2026 Ujudhammo. See LICENSE.
+// Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 #pragma once
 // Cập nhật vá (doc "DhammaKey — Cập nhật vá 1.1" mục 4): đọc mục "patch" trong latest.json, tải bản kê và chữ ký,
 // kiểm chữ ký bằng khoá công khai nhúng trong chương trình, chỉ tải phần đổi, dựng thư mục phiên bản mới, ghi current.json.

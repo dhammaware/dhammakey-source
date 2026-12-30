@@ -1,6 +1,6 @@
-// SPDX-FileCopyrightText: 2026 Ujudhammo
+// SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright (C) 2026 Ujudhammo. See LICENSE.
+// Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 // Chương trình chính của "Uninstall DhammaKey.app".
 //  - Không đối số: chạy gocai.sh (hộp thoại xác nhận, gỡ phần của người dùng, rồi gọi lại chính nó với --admin).
 //  - --admin "<lời nhắc>" "<lệnh sh>": xin quyền quản trị bằng hộp thoại hệ thống mang tên và biểu tượng của ứng dụng này

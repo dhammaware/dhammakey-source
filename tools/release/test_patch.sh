@@ -1,7 +1,7 @@
 #!/bin/bash
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 # Thử trọn vòng: dk_patch.py sinh khoá, dựng, ký, kiểm; patch_test (C++) kiểm lại độc lập. Chạy ở gốc kho.
 set -euo pipefail
 R="$(cd "$(dirname "$0")/../.." && pwd)"; T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT

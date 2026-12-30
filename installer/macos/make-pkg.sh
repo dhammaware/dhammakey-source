@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 
 # make-pkg.sh - dựng DhammaKey cho macOS theo chip, đóng .dmg + .sha256.
 # Chạy trên Mac:  installer/macos/make-pkg.sh x64    (Intel, macOS 10.13+)

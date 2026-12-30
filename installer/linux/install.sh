@@ -1,7 +1,7 @@
 #!/bin/bash
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 # Cài DhammaKey cho Linux (IBus). Chạy trong thư mục đã giải nén:  bash install.sh
 #   --update      cập nhật (không hỏi gì, không in hướng dẫn)
 #   --no-system   không đặt phần hệ thống (người dùng tự chạy lệnh in ra)

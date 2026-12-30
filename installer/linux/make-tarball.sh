@@ -1,7 +1,7 @@
 #!/bin/bash
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 # Đóng gói gói cài Linux:  make-tarball.sh <thư-mục-build> <chip: x64|arm64>
 # Ra: dist-linux/DhammaKey-<phiên bản>-linux-<chip>.tar.gz (+ .sha256). Gốc kho = thư mục chứa installer/.
 set -euo pipefail

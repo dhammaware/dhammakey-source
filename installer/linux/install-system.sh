@@ -1,7 +1,7 @@
 #!/bin/bash
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 # Phần DUY NHẤT cần quyền quản trị: hai tệp nhỏ, không bao giờ đổi khi cập nhật (vỏ của mô hình cập nhật vá):
 #   <gốc>/usr/share/ibus/component/dhammakey.xml   khai báo bộ gõ với IBus
 #   <gốc>/usr/lib/ibus-dhammakey/ibus-engine-dhammakey   tệp chạy nhỏ, gọi bộ gõ thật trong thư mục của người dùng

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Thử vỏ nạp lõi trên Linux: lõi vá đúng thì nạp; sai khoá, sai mã băm, sai ABI, bản không mới hơn thì rơi về lõi gộp sẵn.
 set -euo pipefail

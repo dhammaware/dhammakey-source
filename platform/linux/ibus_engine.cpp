@@ -1,7 +1,7 @@
 /*
- * SPDX-FileCopyrightText: 2026 Ujudhammo
+ * SPDX-FileCopyrightText: 2026 Devamanussānaṃ
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
- * Copyright (C) 2026 Ujudhammo. See LICENSE.
+ * Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
  */
 // Bộ gõ DhammaKey cho Linux (IBus). Phần xử lý phím nằm ở linux_logic.cpp (không phụ thuộc IBus, có bộ thử);
 // tệp này chỉ nối IBus với luật đó: nhận phím, hiện chữ đang soạn, chốt chữ, menu thuộc tính, ô mật khẩu.

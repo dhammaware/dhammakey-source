@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #
 # Bản quyền và giấy phép cho các tệp không ghi chú thích được (ảnh, biểu tượng, phông,
@@ -19,7 +19,7 @@ path = [
   "**/*.rtf",
 ]
 precedence = "aggregate"
-SPDX-FileCopyrightText = "2026 Ujudhammo"
+SPDX-FileCopyrightText = "2026 Devamanussānaṃ"
 SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
 
 # Phông chữ của bên thứ ba: giữ giấy phép gốc
@@ -42,5 +42,5 @@ SPDX-License-Identifier = "Apache-2.0"
 [[annotations]]
 path = ["tools/han/fixture/**"]
 precedence = "override"
-SPDX-FileCopyrightText = "2026 Ujudhammo"
+SPDX-FileCopyrightText = "2026 Devamanussānaṃ"
 SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"

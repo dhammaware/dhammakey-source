@@ -1,7 +1,7 @@
 #!/bin/bash
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 # Gỡ cài đặt DhammaKey (macOS). Chạy từ "Uninstall DhammaKey.app" trong ổ đĩa cài.
 lang=$(defaults read -g AppleLanguages 2>/dev/null | grep -o -m1 '"\?[a-z][a-z]' | tr -d '"' | head -1)
 if [ "$lang" = vi ]; then

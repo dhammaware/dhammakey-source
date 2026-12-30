@@ -1,5 +1,5 @@
 #!/bin/bash
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Nhấp đúp trên macOS: mở app ký số trong trình duyệt. Việc ký thật chạy trong Terminal.
 cd "$(dirname "$0")" || exit 1

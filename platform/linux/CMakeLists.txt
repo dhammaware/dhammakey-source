@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 
 # Bộ gõ DhammaKey cho Linux (IBus). Cần: libibus-1.0-dev, libglib2.0-dev (pkg-config).
 find_package(PkgConfig QUIET)

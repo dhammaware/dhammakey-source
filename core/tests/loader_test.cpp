@@ -1,6 +1,6 @@
-// SPDX-FileCopyrightText: 2026 Ujudhammo
+// SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright (C) 2026 Ujudhammo. See LICENSE.
+// Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 // Thử vỏ nạp lõi (core/loader): in "patched=<phiên bản hoặc rỗng> core=<dk_version> out=<kết quả gõ 'aa' bằng Telex>".
 #include "dhammakey.h"
 #include "dk_core_shim.h"

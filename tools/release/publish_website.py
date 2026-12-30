@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 
 """Đưa bộ cài DhammaKey lên website trong MỘT bước, để nút tải trên web và kênh cập nhật luôn khớp nhau
 (Nguyên tắc: mọi thay đổi có tác dụng khi người dùng bấm kiểm tra cập nhật trên mọi nền tảng;

@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: 2026 Ujudhammo
+# SPDX-FileCopyrightText: 2026 Devamanussānaṃ
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Ujudhammo. See LICENSE.
+# Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
 
 # Trình cài 6 trang cho macOS (DhammaKey Installer.app): ngôn ngữ, giới thiệu, điều khoản,
 # chọn kiểu gõ mặc định, hỏi tắt bộ gõ khác, tiến trình. Dùng chung MacConflict.mm với

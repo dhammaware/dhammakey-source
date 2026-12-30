@@ -82,7 +82,7 @@ tools/              dkdemo (gõ thử), roundtrip.py (thử cả đoạn văn)
 
 ## Bản quyền và giấy phép
 
-Copyright (C) 2026 Ujudhammo · DhammaKey là một dự án của DhammaWare — https://dhammaware.org
+Copyright © 2026 Devamanussānaṃ · DhammaKey là một dự án của DhammaWare — https://dhammaware.org
 
 Mã nguồn được **công khai để học hỏi và dùng phi thương mại** theo giấy phép
 [PolyForm Noncommercial 1.0.0](LICENSE) (bản dịch tham khảo: [LICENSE.vi.md](LICENSE.vi.md)).

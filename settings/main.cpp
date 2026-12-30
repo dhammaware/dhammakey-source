@@ -1,7 +1,7 @@
 /*
- * SPDX-FileCopyrightText: 2026 Ujudhammo
+ * SPDX-FileCopyrightText: 2026 Devamanussānaṃ
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
- * Copyright (C) 2026 Ujudhammo. See LICENSE.
+ * Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
  */
 
 // Cửa sổ cài đặt DhammaKey — Qt 5.15 Widgets, bố cục kiểu Settings của Windows 11:
@@ -250,7 +250,7 @@ static Theme makeTheme(int i) {
 #endif
 // Người giữ bản quyền (người dùng chốt 14/11/2026)
 #ifndef DK_COPYRIGHT_HOLDER
-#define DK_COPYRIGHT_HOLDER "Ujudhammo"
+#define DK_COPYRIGHT_HOLDER "Devamanussānaṃ"
 #endif
 // Slogan chính thức (bộ nhận diện 1.5, viết lại 15/11/2026): gạch dài U+2013 có dấu cách hai bên,
 // KHÔNG có dấu chấm cuối. Luôn đi kèm logo DhammaKey, luôn bằng tiếng Anh — KHÔNG bọc tr().

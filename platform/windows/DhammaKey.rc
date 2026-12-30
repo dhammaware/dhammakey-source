@@ -1,7 +1,7 @@
 /*
- * SPDX-FileCopyrightText: 2026 Ujudhammo
+ * SPDX-FileCopyrightText: 2026 Devamanussānaṃ
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
- * Copyright (C) 2026 Ujudhammo. See LICENSE.
+ * Copyright (C) 2026 Devamanussānaṃ. See LICENSE.
  */
 
 #include <winver.h>
@@ -52,7 +52,7 @@ BEGIN
       VALUE "FileDescription", "DhammaKey Input Method"
       VALUE "FileVersion", DK_VERSION "." DK_BUILD
       VALUE "InternalName", "DhammaKey.dll"
-      VALUE "LegalCopyright", "Copyright (C) 2026 Ujudhammo"
+      VALUE "LegalCopyright", L"Copyright (C) 2026 Devamanuss\x0101na\x1e43"
       VALUE "OriginalFilename", "DhammaKey.dll"
       VALUE "ProductName", "DhammaKey"
       VALUE "ProductVersion", DK_VERSION "." DK_BUILD
