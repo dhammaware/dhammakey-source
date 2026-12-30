@@ -227,6 +227,7 @@ static int UiLangNow(NSUserDefaults* d) {
     const BOOL printable = !option && c >= 0x20 && c < 0x7F;
     const BOOL letter = printable && c < 128 && isalpha((int)c);
     if (![self hanComposing]) {
+        if (composing_ && !letter) [self commitComposing:sender];   // chữ Pāli đang soạn: chốt trước
         if (letter) {
             [self commitComposing:sender];
             dk_han_result r; dk_han_key(gHan, c, &r);
@@ -517,7 +518,13 @@ static unichar LetterFromKeyCode(unsigned short kc) {
     if (mf & (NSEventModifierFlagCommand | NSEventModifierFlagControl)) {
         [self commitComposing:sender]; return NO;
     }
-    if (hanOn_) return hanAscii_ ? NO : [self handleHan:event client:sender];
+    if (hanOn_) {
+        // Option + chữ Pāli vẫn dùng được trong kiểu Hán: chốt pinyin rồi đi tiếp xuống nhánh Pāli
+        const unichar lo = LetterFromKeyCode(event.keyCode);
+        if (!((mf & NSEventModifierFlagOption) && lo && IsAltKeyLetter(lo)))
+            return hanAscii_ && !composing_ ? NO : [self handleHan:event client:sender];
+        if ([self hanComposing]) [self hanCommitRaw:sender];
+    }
 
     uint32_t ch = 0, fl = 0;
     // Bàn phím JIS (Nhật) không có Option phải, nên nhận cả hai phím Option

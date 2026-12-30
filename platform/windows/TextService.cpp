@@ -406,7 +406,11 @@ STDMETHODIMP TextService::OnKeyDown(ITfContext* ctx, WPARAM wp, LPARAM lp, BOOL*
     if (IsModifierVk(wp)) { *eaten = FALSE; return S_OK; }
     *eaten = TRUE;
     shiftDownAt_ = 0;
-    if (hanOn_ && hanAscii_) { *eaten = FALSE; return S_OK; }
+    if (hanOn_ && hanAscii_) {
+        if (comp_) { CommitIfComposing(ctx); ReplayKey(wp, lp); }   // chữ Pāli đang soạn: chốt rồi gửi lại phím
+        else *eaten = FALSE;
+        return S_OK;
+    }
     if (hanOn_) return HanKeyDown(ctx, wp, lp, eaten);
     uint32_t ch, fl;
     // Một số ứng dụng (cửa sổ dòng lệnh) gọi thẳng OnKeyDown, bỏ qua OnTestKeyDown:
@@ -934,6 +938,7 @@ STDMETHODIMP TextService::HanKeyDown(ITfContext* ctx, WPARAM wp, LPARAM lp, BOOL
         }
         // Chưa gõ gì: chỉ nhận chữ cái; ô mật khẩu… để phím đi thẳng (một số ứng dụng gọi OnKeyDown bỏ qua OnTestKeyDown)
         if (!haveChar || (fl & DK_FLAG_ALTGR) || !IsAsciiLetter(ch) || UpdateGuard(ctx, false) != guard::NONE) {
+            if (comp_) { CommitIfComposing(ctx); ReplayKey(wp, lp); return S_OK; }
             *eaten = FALSE;
             return S_OK;
         }

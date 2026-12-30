@@ -100,6 +100,11 @@ int main() {
     r = H.key('n', 0, 0); CHECK(!r.handled && r.preedit.empty());
     H.key(0xffe1, 50, 0); r = H.key(0xffe1, 50, SHIFT | RELEASE); CHECK(r.hud == DK_METHOD_HAN_PINYIN);
     H.key(0xffe1, 50, 0); H.key('A', 30, SHIFT); r = H.key(0xffe1, 50, SHIFT | RELEASE); CHECK(r.hud < 0);   // Shift + chữ: không đổi
+    H.key(0xffe9, 0, 0); r = H.key('a', 30, ALT); H.key(0xffe9, 0, RELEASE);
+    CHECK(r.handled && r.preedit == "ā");                                                         // Alt + a trong kiểu Hán
+    r = H.key(0x20, 65, 0); CHECK(!r.handled && r.commit == "ā");
+    H.key(0xffe1, 50, 0); H.key(0xffe9, 0, SHIFT); H.key(0xffe9, 0, RELEASE); r = H.key(0xffe1, 50, SHIFT | RELEASE); CHECK(r.hud < 0);   // Shift + Alt: không đổi
+    H.key(0xffe1, 50, 0); H.key(0xffe3, 37, SHIFT); r = H.key(0xffe1, 50, SHIFT | RELEASE); CHECK(r.hud < 0);   // Shift + Ctrl: không đổi
     H.reset();
     r = H.key(0x20, 65, CONTROL | SHIFT); CHECK(H.method() == DK_METHOD_OFF);        // Hoa → Anh
     H.key('`', 41, CONTROL); CHECK(H.method() == DK_METHOD_HAN_PINYIN);               // Ctrl+`: về đúng Hoa

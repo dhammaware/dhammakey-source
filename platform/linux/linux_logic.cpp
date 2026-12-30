@@ -110,6 +110,8 @@ Result Logic::hanKey(uint32_t keyval, uint32_t state) {
     if (keyval >= 0xffe1 && keyval <= 0xffee) return none;        // Shift, Ctrl, Caps… đứng một mình
     const bool printable = keyval >= 0x20 && keyval < 0x7f;
     if (!hanComposing()) {
+        if (composing_ && (mod || !letter) && !(printable && !mod && dk_han_is_punct(han_, keyval)))
+            return commitNow();                                   // chữ Pāli đang soạn: chốt, phím đi tiếp
         if (!mod && !letter && hanEnsure()) {                     // chưa gõ pinyin: dấu câu tiếng Hoa
             if (printable && dk_han_is_punct(han_, keyval)) {
                 Result o = commitNow(); o.handled = true; o.commit += dk_han_punct(han_, keyval); return o;
@@ -228,7 +230,7 @@ Result Logic::key(uint32_t keyval, uint32_t keycode, uint32_t state) {
     Result none;
     // Phím Alt (phải, AltGr hoặc trái) giữ/nhả: IBus không cho biết Alt nào đang giữ, nên nhớ lúc phím này được
     // bấm. Alt trái cũng gõ Pāli từ 10/12/2026 (biến rightAlt_ giữ tên cũ, nay nghĩa là "một phím Alt đang giữ").
-    if (keyval == XK_Alt_R || keyval == XK_Alt_L || keyval == XK_ISO_Level3) { rightAlt_ = !(state & RELEASE); return none; }
+    if (keyval == XK_Alt_R || keyval == XK_Alt_L || keyval == XK_ISO_Level3) { rightAlt_ = !(state & RELEASE); shiftAt_ = 0; return none; }
     // Kiểu Hán: nhấn rồi nhả riêng Shift (dưới nửa giây) để đổi Trung / Anh
     if ((keyval == 0xffe1 || keyval == 0xffe2) && hanOn_) {
         if (!(state & RELEASE)) { shiftAt_ = state & (CONTROL | ALT | SUPER) ? 0 : nowMs(); return none; }
@@ -258,7 +260,18 @@ Result Logic::key(uint32_t keyval, uint32_t keycode, uint32_t state) {
     }
     if (method() == DK_METHOD_OFF) return none;
     if (guarded()) { Result r = commitNow(); return r; }          // ô mật khẩu…: phím đi thẳng
-    if (hanOn_) return hanAscii_ ? none : hanKey(keyval, state);
+    if (hanOn_) {
+        // Alt + chữ Pāli vẫn dùng được trong kiểu Hán (như bản Windows): chốt pinyin rồi để lõi gõ chữ Pāli
+        char lo = letterFromKeycode(keycode);
+        if (!lo && keyval < 128 && isalpha((int)keyval)) lo = (char)tolower((int)keyval);
+        if (!(rightAlt_ && !ctrl && !(state & SUPER) && lo && isAltLetter(lo)))
+            return hanAscii_ && !composing_ ? none : hanKey(keyval, state);
+        Result o = hanComposing() ? hanCommitRaw() : Result();
+        dk_result p; dk_process_key(eng_, shift != caps ? (uint32_t)(lo - 32) : (uint32_t)lo, DK_FLAG_ALTGR, &p);
+        Result pali = consume(p);
+        o.handled = true; o.preedit = pali.preedit; o.preeditChanged = true;
+        return o;
+    }
     if (ctrl || (state & (ALT | SUPER)) ) {
         // Phím tắt của hệ thống/ứng dụng. Riêng Alt (trái hoặc phải) + chữ Pāli (xử lý bên dưới)
         if (!(rightAlt_ && !ctrl && !(state & SUPER))) return commitNow();
