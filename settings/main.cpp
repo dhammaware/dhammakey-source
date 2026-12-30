@@ -9,6 +9,7 @@
 // 3 giao diện: Theo hệ thống, Sáng, Tối. Mọi thay đổi được lưu ngay.
 #include <dhammakey_pali_keys.h>
 #include <QGraphicsOpacityEffect>
+#include <QSettings>
 #include "dhammakey_ui_language.h"
 #include "i18n.h"
 #include "../core/src/charset.hpp"   // công cụ chuyển mã văn bản (giai đoạn 1)
