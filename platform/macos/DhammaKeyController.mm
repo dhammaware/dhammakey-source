@@ -327,7 +327,7 @@ static unichar LetterFromKeyCode(unsigned short kc) {
     if ((mf & NSEventModifierFlagControl) && !(mf & (NSEventModifierFlagCommand | NSEventModifierFlagOption))) {
         // Control + ` (bàn phím Mỹ) hoặc Control + Shift + Cách (mọi bàn phím, kể cả JIS không có phím `)
         if ((mf & NSEventModifierFlagShift) && event.keyCode == kVK_Space) {   // xoay vòng Việt → Pāli → Anh
-            [self applyMethod:dk_method_next([self method], lastMethod_, 0) client:sender];
+            [self applyMethod:dk_method_next_enabled([self method], lastMethod_, 0, DefInt(Defs(), @"VietOff", 0) == 0, DefInt(Defs(), @"PaliOff", 0) == 0) client:sender];
             NSBeep(); return YES;
         }
         if (b == '`' || event.keyCode == kVK_ANSI_Grave) {                      // kiểu đang gõ ↔ Anh
@@ -437,31 +437,30 @@ static NSImage* Sym(NSString* name) {
     // Mỗi ngôn ngữ một dòng thường, bấm là chọn (mẫu duyệt 29/12/2026); bỏ mục "Tắt": Control+` chuyển sang tiếng Anh
     NSMenuItem* vi = [self item:tr(DK_TXT_VIETNAMESE) symbol:@"keyboard" action:@selector(pickMethod:) tag:viet];
     vi.state = dk_method_is_viet(cur) ? NSControlStateValueOn : NSControlStateValueOff;
-    [m addItem:vi];
+    if (DefInt(Defs(), @"VietOff", 0) == 0 || dk_method_is_viet(cur)) [m addItem:vi];
     NSMenuItem* pi = [self item:tr(DK_TXT_MENU_PALI) symbol:@"book.closed" action:@selector(pickMethod:)
                             tag:DK_METHOD_PALI_VELTHUIS];
     pi.state = pali ? NSControlStateValueOn : NSControlStateValueOff;
-    [m addItem:pi];
+    if (DefInt(Defs(), @"PaliOff", 0) == 0 || pali) [m addItem:pi];
     [m addItem:[NSMenuItem separatorItem]];
-    // Kiểu gõ phụ của ngôn ngữ đang chọn
-    struct Style { const char* t; int v; };
-    const Style viets[] = {{"Telex", DK_METHOD_TELEX}, {"VNI", DK_METHOD_VNI}, {"VIQR", DK_METHOD_VIQR}};
-    const Style palis[] = {{"Velthuis", DK_METHOD_PALI_VELTHUIS}};
-    const Style* styles = pali ? palis : viets;
-    const int count = pali ? 1 : 3;
-    NSMenu* sub = [[NSMenu alloc] initWithTitle:@""];
-    NSString* current = @"";
-    for (int i = 0; i < count; ++i) {
-        NSString* name = [NSString stringWithUTF8String:styles[i].t];
-        NSMenuItem* mi = [self item:name symbol:@"keyboard" action:@selector(pickMethod:) tag:styles[i].v];
-        if (styles[i].v == (pali ? cur : viet)) { mi.state = NSControlStateValueOn; current = name; }
-        [sub addItem:mi];
+    // Kiểu gõ phụ chỉ có nghĩa với tiếng Việt
+    if (dk_method_is_viet(cur)) {
+        struct Style { const char* t; int v; };
+        const Style styles[] = {{"Telex", DK_METHOD_TELEX}, {"VNI", DK_METHOD_VNI}, {"VIQR", DK_METHOD_VIQR}};
+        NSMenu* sub = [[NSMenu alloc] initWithTitle:@""];
+        NSString* current = @"";
+        for (int i = 0; i < 3; ++i) {
+            NSString* name = [NSString stringWithUTF8String:styles[i].t];
+            NSMenuItem* mi = [self item:name symbol:@"keyboard" action:@selector(pickMethod:) tag:styles[i].v];
+            if (styles[i].v == viet) { mi.state = NSControlStateValueOn; current = name; }
+            [sub addItem:mi];
+        }
+        NSMenuItem* style = [[NSMenuItem alloc] initWithTitle:[tr(DK_TXT_INPUT_STYLE) stringByAppendingString:current]
+                                                      action:nil keyEquivalent:@""];
+        style.submenu = sub;
+        [m addItem:style];
+        [m addItem:[NSMenuItem separatorItem]];
     }
-    NSMenuItem* style = [[NSMenuItem alloc] initWithTitle:[tr(DK_TXT_INPUT_STYLE) stringByAppendingString:current]
-                                                  action:nil keyEquivalent:@""];
-    style.submenu = sub;
-    [m addItem:style];
-    [m addItem:[NSMenuItem separatorItem]];
     [m addItem:[self item:tr(DK_TXT_CONVERT_TEXT)
                    symbol:@"arrow.left.arrow.right" action:@selector(openConvert:) tag:0]];
     [m addItem:[self item:tr(DK_TXT_DHAMMAKEY_CONTROL_PANEL)

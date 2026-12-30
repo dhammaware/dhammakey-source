@@ -287,6 +287,8 @@ void TextService::LoadSettings() {
     lastMethod_ = (int)RegGet(k, L"LastVietMethod", DK_METHOD_TELEX);
     lastOn_ = (int)RegGet(k, L"LastOnMethod", lastMethod_);
     hanBeta_ = RegGet(k, L"HanBeta", 0) != 0;
+    vietOn_ = RegGet(k, L"VietOff", 0) == 0;
+    paliOn_ = RegGet(k, L"PaliOff", 0) == 0;
     hanTrad_ = RegGet(k, L"HanTraditional", 0) != 0;
     // Kiểu Hán (5): lõi Việt không nhận số này, nên engine giữ kiểu Việt cuối cùng (để phím Alt Pāli vẫn dùng được)
     // còn việc gõ Hán do mô-đun Hán lo. Chưa bật cờ thử nghiệm hoặc thiếu bảng dữ liệu thì coi như kiểu Việt.
@@ -528,7 +530,7 @@ int TextService::ResumeMethod() {
 }
 
 int TextService::NextMethod() {
-    return dk_method_next(Method(), lastMethod_, HanMenuVisible() && HanEnsure() ? 1 : 0);
+    return dk_method_next_enabled(Method(), lastMethod_, HanMenuVisible() && HanEnsure() ? 1 : 0, vietOn_, paliOn_);
 }
 
 // Bấm trái biểu tượng khay: xoay đúng thứ tự của Ctrl+Shift+Cách
