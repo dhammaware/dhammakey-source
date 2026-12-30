@@ -12,7 +12,7 @@
 - [Win] The tray menu is now arranged in groups and is shorter.
 - The interface is now also available in Chinese (Simplified), besides Vietnamese and English: choose "中文" in the "Appearance" section.
 - When "Check for updates" in the tray menu finds a new version, the notice now says "Click to update": clicking it opens the control panel and downloads the installer right away.
-- Control + Shift + Space cycles the typing mode: Vietnamese → Pāli → Chinese → English (Chinese is skipped until you turn it on; not yet on macOS); left-clicking the tray icon on Windows follows the same order. Control + ` turns the current mode on or off. The shortcuts are named in the "General" section. The tray menu no longer has "Off – type English".
+- Control + Shift + Space cycles the typing mode: Vietnamese → Pāli → Chinese → English (Chinese is skipped until you turn it on); left-clicking the tray icon on Windows follows the same order. Control + ` turns the current mode on or off. The shortcuts are named in the "General" section. The tray menu no longer has "Off – type English".
 - The tray icon shows 中 while typing Chinese; the Chinese page has a typing guide.
 - [Win] The tray icon is the ṃ key showing the current input: Vi (Vietnamese), Pā (Pāli), EN (English), and a red Vi when another keyboard conflicts. The orange Dhamma wheel is kept for the DhammaWare Hub.
 - The typing-mode popup and the "Check for updates" notice share one position and one look: frosted purple glass with four rounded corners.

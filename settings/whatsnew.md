@@ -12,7 +12,7 @@
 - [Win] Menu khay xếp thành từng nhóm, gọn hơn.
 - Giao diện có thêm tiếng Hoa (Giản thể) bên cạnh tiếng Việt và tiếng Anh: chọn "中文" ở mục Giao diện.
 - Thông báo "Kiểm tra cập nhật" ở menu khay nay có dòng "Bấm để cập nhật" khi có bản mới: bấm vào khung thông báo thì Bảng điều khiển mở ra và tải bộ cài ngay, không phải tự tìm nút.
-- Control + Shift + Cách đổi kiểu gõ theo vòng Việt → Pāli → Hoa → Anh (chưa bật tiếng Hoa thì bỏ qua Hoa; macOS chưa có tiếng Hoa); bấm trái biểu tượng khay trên Windows xoay cùng thứ tự. Control + ` bật/tắt nhanh kiểu đang gõ. Tên phím tắt ghi ở mục "Chung". Menu khay bỏ mục "Tắt – gõ tiếng Anh".
+- Control + Shift + Cách đổi kiểu gõ theo vòng Việt → Pāli → Hoa → Anh (chưa bật tiếng Hoa thì bỏ qua Hoa); bấm trái biểu tượng khay trên Windows xoay cùng thứ tự. Control + ` bật/tắt nhanh kiểu đang gõ. Tên phím tắt ghi ở mục "Chung". Menu khay bỏ mục "Tắt – gõ tiếng Anh".
 - Biểu tượng khay khi gõ tiếng Hoa mang chữ 中; trang Tiếng Hoa có bảng hướng dẫn gõ.
 - [Win] Biểu tượng khay là phím ṃ mang chữ của bộ gõ đang dùng: Vi (tiếng Việt), Pā (Pāli), EN (gõ tiếng Anh), Vi nền đỏ khi có bộ gõ khác xung đột. Bánh xe Pháp cam để dành cho Hub DhammaWare.
 - Popup báo đổi kiểu gõ và thông báo "Kiểm tra cập nhật" cùng một vị trí và một kiểu: kính mờ tím, bo bốn góc.
