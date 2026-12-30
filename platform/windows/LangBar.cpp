@@ -11,6 +11,7 @@
 #include "MenuArt.h"
 #include "UiText.h"
 #include "UiLangText.h"
+#include "SystemUiLang.h"
 #include <olectl.h>
 #include <shellapi.h>
 #include <string>
@@ -194,7 +195,10 @@ bool TaskbarIsLight() {
 }
 
 // Ngôn ngữ giao diện (0.4.0, bước 2): cùng registry UiLang với Cài đặt. 0 = Tiếng Việt, 1 = English, 2 = 中文.
-static int UiLangNow() { return (int)ReadDword(HKEY_CURRENT_USER, DK_REG_KEY, L"UiLang", 0); }
+static int UiLangNow() {
+    const int v = (int)ReadDword(HKEY_CURRENT_USER, DK_REG_KEY, L"UiLang", (DWORD)-1);
+    return v >= 0 ? v : DkSystemUiLang();  // chưa tự chọn thì theo ngôn ngữ Windows
+}
 
 // Nạp tray icon phím ṃ mang chữ bộ gõ theo trạng thái và màu thanh tác vụ (02/12/2026; bánh xe cam để dành cho Hub).
 // Tệp .ico có sẵn 16/20/24/32/40/48/64 px nên ở 100–400% Windows lấy đúng cỡ, không phải co giãn.
