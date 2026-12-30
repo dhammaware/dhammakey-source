@@ -9,6 +9,7 @@
 #include <unistd.h>
 #include <cctype>
 #include <cstdlib>
+#include <chrono>
 #include "dhammakey_pali_keys.h"
 #include "dk_store.hpp"
 
@@ -36,6 +37,7 @@ char letterFromKeycode(uint32_t kc) {
 }
 bool isAltLetter(char lo) { for (int i = 0; i < DK_PALI_ALT_COUNT; ++i) if (kDkPaliAltKeys[i].key == lo) return true; return false; }
 bool isViet(int m) { return dk_method_is_viet(m); }
+long long nowMs() { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 }  // namespace
 
 Logic::Logic() : eng_(dk_engine_new()) { loadSettings(); }
@@ -106,7 +108,14 @@ Result Logic::hanKey(uint32_t keyval, uint32_t state) {
     const bool mod = state & (CONTROL | ALT | SUPER);
     const bool letter = keyval < 128 && isalpha((int)keyval);
     if (keyval >= 0xffe1 && keyval <= 0xffee) return none;        // Shift, Ctrl, Caps… đứng một mình
+    const bool printable = keyval >= 0x20 && keyval < 0x7f;
     if (!hanComposing()) {
+        if (!mod && !letter && hanEnsure()) {                     // chưa gõ pinyin: dấu câu tiếng Hoa
+            if (printable && dk_han_is_punct(han_, keyval)) {
+                Result o = commitNow(); o.handled = true; o.commit += dk_han_punct(han_, keyval); return o;
+            }
+            dk_han_note(han_, keyval);                            // phím đi thẳng (sau chữ số thì giữ . , :)
+        }
         if (mod || !letter || !hanEnsure()) return none;          // chưa gõ gì: chỉ nhận chữ cái
         Result before = commitNow();                              // chữ đang soạn dở: chốt trước
         dk_han_result r; dk_han_key(han_, keyval, &r);
@@ -114,6 +123,11 @@ Result Logic::hanKey(uint32_t keyval, uint32_t state) {
     }
     if (!mod) {
         dk_han_result r;
+        if (printable && !letter && keyval != '\'' && keyval != '-' && keyval != '=' && dk_han_is_punct(han_, keyval)) {
+            dk_han_commit_first(han_, &r);                        // dấu câu: chốt chữ đầu rồi chèn dấu
+            const std::string text = r.commit;
+            Result o = hanState(); o.commit = text + dk_han_punct(han_, keyval); return o;
+        }
         switch (keyval) {
             case XK_Escape: { dk_han_reset(han_); return hanState(); }
             case XK_Return: case XK_KP_Enter: { Result o = hanCommitRaw(); o.handled = true; return o; }
@@ -201,6 +215,7 @@ Result Logic::setMethod(int m) {
     Result o = commitNow();
     int old = method();
     hanOn_ = m == DK_METHOD_HAN_PINYIN;
+    hanAscii_ = false;
     dk_set_option(eng_, DK_OPT_METHOD, hanOn_ ? lastMethod_ : m);
     if (isViet(m)) lastMethod_ = m;
     if (m == DK_METHOD_OFF && old != DK_METHOD_OFF) { lastOn_ = old; dkstore::set("LastOnMethod", old); }
@@ -214,7 +229,19 @@ Result Logic::key(uint32_t keyval, uint32_t keycode, uint32_t state) {
     // Phím Alt (phải, AltGr hoặc trái) giữ/nhả: IBus không cho biết Alt nào đang giữ, nên nhớ lúc phím này được
     // bấm. Alt trái cũng gõ Pāli từ 10/12/2026 (biến rightAlt_ giữ tên cũ, nay nghĩa là "một phím Alt đang giữ").
     if (keyval == XK_Alt_R || keyval == XK_Alt_L || keyval == XK_ISO_Level3) { rightAlt_ = !(state & RELEASE); return none; }
+    // Kiểu Hán: nhấn rồi nhả riêng Shift (dưới nửa giây) để đổi Trung / Anh
+    if ((keyval == 0xffe1 || keyval == 0xffe2) && hanOn_) {
+        if (!(state & RELEASE)) { shiftAt_ = state & (CONTROL | ALT | SUPER) ? 0 : nowMs(); return none; }
+        if (!shiftAt_ || nowMs() - shiftAt_ >= 500) return none;
+        shiftAt_ = 0;
+        Result r = hanComposing() ? hanCommitRaw() : Result();
+        r.handled = false;
+        hanAscii_ = !hanAscii_;
+        r.hud = hanAscii_ ? DK_METHOD_OFF : DK_METHOD_HAN_PINYIN;
+        return r;
+    }
     if (state & RELEASE) return none;
+    shiftAt_ = 0;
     const bool ctrl = state & CONTROL, shift = state & SHIFT, caps = state & LOCK;
 
     // Đổi kiểu gõ: Ctrl+Shift+Cách xoay vòng; Ctrl+` bật/tắt kiểu đang gõ; Ctrl+Shift+P (Pāli)
@@ -231,7 +258,7 @@ Result Logic::key(uint32_t keyval, uint32_t keycode, uint32_t state) {
     }
     if (method() == DK_METHOD_OFF) return none;
     if (guarded()) { Result r = commitNow(); return r; }          // ô mật khẩu…: phím đi thẳng
-    if (hanOn_) return hanKey(keyval, state);
+    if (hanOn_) return hanAscii_ ? none : hanKey(keyval, state);
     if (ctrl || (state & (ALT | SUPER)) ) {
         // Phím tắt của hệ thống/ứng dụng. Riêng Alt (trái hoặc phải) + chữ Pāli (xử lý bên dưới)
         if (!(rightAlt_ && !ctrl && !(state & SUPER))) return commitNow();

@@ -8,6 +8,12 @@
 #pragma once
 
 inline constexpr DkPair kDkZhHant[] = {
+    {R"DK(Abbreviations, punctuation, Shift key)DK",
+     R"DK(簡拼、標點、Shift 鍵)DK"},
+    {R"DK(Type initials to get words; tap Shift to switch Chinese / English)DK",
+     R"DK(輸入聲母即可出詞；按 Shift 切換中 / 英)DK"},
+    {R"DK(<b>nh</b> gives 你好, <b>zg</b> gives 这个 or 中国. Punctuation turns into Chinese forms (， 。 ？); after a digit . , : stay as they are. Tap <b>Shift</b> alone to type English for a while, tap again to return.)DK",
+     R"DK(<b>nh</b> 得到 你好，<b>zg</b> 得到 这个 或 中国。標點自動變為中文樣式（， 。 ？）；數字之後的 . , : 保持不變。單獨按一下 <b>Shift</b> 暫時輸入英文，再按一下返回。)DK"},
     {R"DK(Switch typing mode)DK",
      R"DK(切換輸入方式)DK"},
     {R"DK(Quick on / off)DK",
@@ -26,10 +32,10 @@ inline constexpr DkPair kDkZhHant[] = {
      R"DK(切換到英文；再按一次回到剛才使用的方式。)DK"},
     {R"DK(Pinyin → Chinese characters. After turning it on, press Ctrl + Shift + Space to switch to Chinese)DK",
      R"DK(拼音 → 漢字。開啟後，按 Ctrl + Shift + Space 切換到中文)DK"},
-    {R"DK(Experimental, on Windows and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> to switch to Chinese, or choose <b>Chinese (Pinyin) · Beta</b> in the input method menu.)DK",
-     R"DK(試驗功能，支援 Windows 和 Linux。開啟後，按 <b>Ctrl + Shift + Space</b> 切換到中文，或在輸入法選單中選擇<b>中文（拼音）· Beta</b>。)DK"},
-    {R"DK(Experimental, on Windows and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> or left-click the tray icon to switch to Chinese; you can also right-click and choose <b>Chinese (Pinyin) · Beta</b>.)DK",
-     R"DK(試驗功能，支援 Windows 和 Linux。開啟後，按 <b>Ctrl + Shift + Space</b> 或左鍵單擊托盤圖示切換到中文；也可以右鍵選擇<b>中文（拼音）· Beta</b>。)DK"},
+    {R"DK(Experimental, on Windows, macOS and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> to switch to Chinese, or choose <b>Chinese (Pinyin) · Beta</b> in the input method menu.)DK",
+     R"DK(試驗功能，支援 Windows、macOS 和 Linux。開啟後，按 <b>Ctrl + Shift + Space</b> 切換到中文，或在輸入法選單中選擇<b>中文（拼音）· Beta</b>。)DK"},
+    {R"DK(Experimental, on Windows, macOS and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> or left-click the tray icon to switch to Chinese; you can also right-click and choose <b>Chinese (Pinyin) · Beta</b>.)DK",
+     R"DK(試驗功能，支援 Windows、macOS 和 Linux。開啟後，按 <b>Ctrl + Shift + Space</b> 或左鍵單擊托盤圖示切換到中文；也可以右鍵選擇<b>中文（拼音）· Beta</b>。)DK"},
     {R"DK(Type pinyin without tone marks; the characters appear right below the text)DK",
      R"DK(輸入不帶聲調的拼音，漢字顯示在輸入位置下方)DK"},
     {R"DK(Type a whole word or one syllable, then pick the characters. Type <b>v</b> for <b>ü</b>; <b>'</b> separates two syllables that could run together (xi'an).)DK",

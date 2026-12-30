@@ -56,6 +56,17 @@ DK_HAN_API int dk_han_commit_raw(dk_han* h, dk_han_result* out);
 /* Esc, đổi cửa sổ, đổi kiểu gõ: bỏ bộ đệm, không chốt gì. */
 DK_HAN_API void dk_han_reset(dk_han* h);
 
+/* Đổi một đoạn đang soạn thành chữ Hán bằng các ứng viên đầu (dùng khi gõ dấu câu giữa chừng). Chữ chốt ở out->commit. */
+DK_HAN_API int dk_han_commit_first(dk_han* h, dk_han_result* out);
+
+/* Dấu câu tiếng Hoa. Vỏ gọi khi KHÔNG soạn pinyin (hoặc sau khi đã chốt):
+ *  - dk_han_is_punct: phím này có được đổi không (không đổi trạng thái, gọi được ở bước hỏi trước phím);
+ *  - dk_han_punct: trả chữ dấu câu toàn góc, NULL nếu phím giữ nguyên; dấu nháy tự xen mở/đóng;
+ *  - dk_han_note: báo phím đi thẳng vào ứng dụng (sau chữ số thì . , : giữ nguyên để gõ 3.14, 10:30). */
+DK_HAN_API int         dk_han_is_punct(const dk_han* h, uint32_t ch);
+DK_HAN_API const char* dk_han_punct(dk_han* h, uint32_t ch);
+DK_HAN_API void        dk_han_note(dk_han* h, uint32_t ch);
+
 /* Trạng thái để vỏ vẽ cửa sổ chọn chữ */
 DK_HAN_API const char* dk_han_preedit(const dk_han* h);          /* chữ la-tinh đang soạn, tách âm tiết bằng dấu cách */
 DK_HAN_API int         dk_han_candidate_count(const dk_han* h);  /* số ứng viên của trang hiện tại */

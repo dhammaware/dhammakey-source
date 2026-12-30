@@ -3,7 +3,8 @@
 - Bảng điều khiển gom các ngôn ngữ vào một mục "Ngôn ngữ & Bộ gõ"; bấm "Cài" để chỉnh từng ngôn ngữ. Cửa sổ "Về DhammaKey" mở thêm được ở mục "Cập nhật".
 - Menu khay gọn hơn: mỗi ngôn ngữ một dòng, bấm là chọn; "Kiểu gõ" mở các kiểu của ngôn ngữ đang chọn. "Kiểm tra cập nhật" và "Về DhammaKey" nằm ở Bảng điều khiển, mục "Cập nhật".
 - Giao diện có thêm tiếng Miến, Thái, Hàn, Nhật và Hoa phồn thể (Beta): chọn ở mục "Giao diện".
-- [Win] Gõ tiếng Hoa (Beta) trên Windows và Linux: gõ pinyin ra chữ Hán, chọn Giản thể hoặc Phồn thể, xử lý ngay trên máy. Mặc định đang tắt; bật ở Bảng điều khiển, mục "Ngôn ngữ & Bộ gõ", rồi bấm Control + Shift + Cách để chuyển sang Hoa.
+- Gõ tiếng Hoa (Beta) trên Windows, macOS và Linux: gõ pinyin ra chữ Hán, chọn Giản thể hoặc Phồn thể, xử lý ngay trên máy. Mặc định đang tắt; bật ở Bảng điều khiển, mục "Ngôn ngữ & Bộ gõ", rồi bấm Control + Shift + Cách để chuyển sang Hoa.
+- Tiếng Hoa (Beta): gõ tắt bằng âm đầu (nh ra 你好), dấu câu kiểu Trung, nhấn riêng Shift để đổi Trung / Anh.
 - Bảng điều khiển: bấm vào chỗ trống rồi kéo để di chuyển.
 - Bộ cài từng bước trên Windows và Linux: Chào, Giấy phép, Đang cài, Xong.
 - Công cụ chuyển mã văn bản (mục "Chuyển mã văn bản…" ở menu khay): chép đoạn văn, chọn bảng mã nguồn và đích trong 10 bảng mã (Unicode, TCVN3, VNI, VPS, VISCII, VIQR, CP 1258, NCR…), bấm Chuyển rồi chép kết quả. Chữ Pāli giữ nguyên.

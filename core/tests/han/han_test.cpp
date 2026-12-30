@@ -143,6 +143,34 @@ int main(int argc, char** argv) {
         dk_han* t = dk_han_open(d.data(), d.size());
         if (t) { type(t, "zhongwen"); dk_han_convert(t, "头发"); dk_han_close(t); }
     }
+    // Gõ tắt: âm đầu của từng âm tiết, hoặc âm tiết đủ rồi âm đầu
+    dk_han_reset(h);
+    type(h, "nh");
+    eq(cands(h).substr(0, 6), "你好", "nh → 你好");
+    eq(dk_han_preedit(h), "n h", "preedit gõ tắt");
+    dk_han_select(h, 0, &r);
+    eq(r.commit, "你好", "chốt gõ tắt");
+    eq(dk_han_preedit(h), "", "dùng hết chữ");
+    type(h, "nih");
+    eq(cands(h).substr(0, 6), "你好", "nih → 你好");
+    dk_han_reset(h);
+    type(h, "zhg");
+    eq(cands(h).substr(0, 6), "中国", "zhg → 中国");
+    dk_han_commit_first(h, &r);
+    eq(r.commit, "中国", "chốt ứng viên đầu khi gõ dấu câu");
+    type(h, "zhongwen");
+    dk_han_commit_first(h, &r);
+    eq(r.commit, "中文", "chốt trọn từ");
+
+    // Dấu câu
+    eq(dk_han_punct(h, ','), "，", "phẩy");
+    eq(dk_han_punct(h, '"'), "“", "nháy mở");
+    eq(dk_han_punct(h, '"'), "”", "nháy đóng");
+    dk_han_note(h, '3');
+    expect(!dk_han_is_punct(h, '.') && dk_han_punct(h, '.') == nullptr, "3. giữ dấu chấm ASCII");
+    eq(dk_han_punct(h, '.'), "。", "chấm");
+    expect(dk_han_punct(h, 'a') == nullptr && dk_han_punct(h, '-') == nullptr, "chữ và gạch giữ nguyên");
+
     dk_han_close(h);
     std::printf("Kết quả Hán: %d/%d đạt\n", g_total - g_fail, g_total);
     return g_fail ? 1 : 0;

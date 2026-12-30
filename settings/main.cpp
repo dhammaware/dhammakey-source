@@ -805,10 +805,8 @@ static QLabel* iconLabel(const QString& name) {
     return l;
 }
 
-// Mục "Tiếng Hoa" có trên Windows và Linux (macOS chưa có)
-#ifndef __APPLE__
+// Mục "Tiếng Hoa" (Beta) có trên cả ba hệ
 #define DK_HAN_UI
-#endif
 
 // Biểu tượng cho từng dòng cài đặt, theo tiêu đề dòng
 static QString iconForRow(const QString& title) {
@@ -831,6 +829,7 @@ static QString iconForRow(const QString& title) {
         {QStringLiteral("Chữ niggahīta"), QStringLiteral("glyph:ṃ")},
         {QStringLiteral("Gõ tiếng Hoa"), QStringLiteral("glyph:中")},
         {QStringLiteral("Chữ Hán"), QStringLiteral("glyph:汉")},
+        {QStringLiteral("Gõ tắt, dấu câu, phím Shift"), "keys"},
         {QStringLiteral("Chế độ Pāli"), QStringLiteral("glyph:ā")},
         {QStringLiteral("Gõ nhanh bằng AltGr"), "keys"},
         {QStringLiteral("Gõ nhanh bằng Option"), "keys"},
@@ -1713,12 +1712,12 @@ private:
         addToggle(body, QStringLiteral("Gõ tiếng Hoa (Beta)"),
                   QStringLiteral("Pinyin → chữ Hán. Bật xong, bấm Ctrl + Shift + Space để chuyển sang Hoa"),
                   L"HanBeta", 0, false,
-                  QStringLiteral("Tính năng thử nghiệm, có trên Windows và Linux. Bật rồi bấm <b>Ctrl + Shift + Space</b> để chuyển sang Hoa, hoặc chọn <b>Hán (Pinyin) · Beta</b> ở menu bộ gõ."));
+                  QStringLiteral("Tính năng thử nghiệm, có trên Windows, macOS và Linux. Bật rồi bấm <b>Ctrl + Shift + Space</b> để chuyển sang Hoa, hoặc chọn <b>Hán (Pinyin) · Beta</b> ở menu bộ gõ."));
 #else
         addToggle(body, QStringLiteral("Gõ tiếng Hoa (Beta)"),
                   QStringLiteral("Pinyin → chữ Hán. Bật xong, bấm Ctrl + Shift + Space để chuyển sang Hoa"),
                   L"HanBeta", 0, false,
-                  QStringLiteral("Tính năng thử nghiệm, có trên Windows và Linux. Bật rồi bấm <b>Ctrl + Shift + Space</b> hoặc bấm trái biểu tượng khay để chuyển sang Hoa; bấm phải cũng chọn được <b>Hán (Pinyin) · Beta</b>."));
+                  QStringLiteral("Tính năng thử nghiệm, có trên Windows, macOS và Linux. Bật rồi bấm <b>Ctrl + Shift + Space</b> hoặc bấm trái biểu tượng khay để chuyển sang Hoa; bấm phải cũng chọn được <b>Hán (Pinyin) · Beta</b>."));
 #endif
         hanDetailSwitch_ = body->parentWidget()->findChild<Toggle*>();
         connect(hanDetailSwitch_, &QAbstractButton::toggled, this, [this](bool on) { setHanEnabled(on); });
@@ -1757,6 +1756,11 @@ private:
         body->addSpacing(4);
         grid({QStringLiteral("Dấu cách  →  chữ đầu"), QStringLiteral("1 – 9  →  chọn chữ"), QStringLiteral("- =  →  lật trang"),
               QStringLiteral("Enter  →  giữ La-tinh"), QStringLiteral("Esc  →  bỏ"), QStringLiteral("'  →  tách âm tiết")});
+        addRow(body, QStringLiteral("Gõ tắt, dấu câu, phím Shift"), QStringLiteral("Gõ âm đầu là ra từ; nhấn Shift để đổi Trung / Anh"),
+               nullptr, nullptr,
+               QStringLiteral("<b>nh</b> ra 你好, <b>zg</b> ra 这个 hoặc 中国. Dấu câu tự đổi sang kiểu Trung (， 。 ？); sau chữ số thì . , : giữ nguyên. "
+                              "Nhấn rồi nhả riêng phím <b>Shift</b> để tạm gõ tiếng Anh, nhấn lần nữa để quay lại."));
+        grid({QStringLiteral("nh  →  你好"), QStringLiteral("zg  →  这个"), QStringLiteral(",  .  ?  →  ，。？")});
         v->addStretch(1);
     }
 #endif

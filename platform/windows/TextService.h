@@ -36,7 +36,7 @@ public:
     STDMETHODIMP OnSetFocus(BOOL) override { return S_OK; }
     STDMETHODIMP OnTestKeyDown(ITfContext* ctx, WPARAM wp, LPARAM lp, BOOL* eaten) override;
     STDMETHODIMP OnKeyDown(ITfContext* ctx, WPARAM wp, LPARAM lp, BOOL* eaten) override;
-    STDMETHODIMP OnTestKeyUp(ITfContext*, WPARAM, LPARAM, BOOL* eaten) override { *eaten = FALSE; return S_OK; }
+    STDMETHODIMP OnTestKeyUp(ITfContext* ctx, WPARAM wp, LPARAM lp, BOOL* eaten) override;
     STDMETHODIMP OnKeyUp(ITfContext*, WPARAM, LPARAM, BOOL* eaten) override { *eaten = FALSE; return S_OK; }
     STDMETHODIMP OnPreservedKey(ITfContext* ctx, REFGUID guid, BOOL* eaten) override;
 
@@ -58,6 +58,7 @@ public:
     void ChooseMethod(int method);
     int Charset();                 // bảng mã đang dùng (DK_CHARSET_*) — 0.3.20
     bool HanTraditional() const { return hanTrad_; }
+    bool HanAscii() const { return hanOn_ && hanAscii_; }   // đang tạm gõ tiếng Anh trong kiểu Hán
     void ChooseHanScript(bool traditional);   // Giản thể / Phồn thể từ menu khay
     int LastVietMethod() const { return lastMethod_; }
     void ChooseCharset(int cs);    // đổi bảng mã từ menu khay, lưu registry cho mọi ứng dụng
@@ -96,6 +97,9 @@ private:
     bool hanBeta_ = false;      // cờ thử nghiệm HKCU\Software\DhammaKey\HanBeta = 1
     bool vietOn_ = true, paliOn_ = true;   // ngôn ngữ đang bật (Bảng điều khiển)
     bool hanTrad_ = false;      // HanTraditional = 1: chữ Phồn
+    bool hanAscii_ = false;     // nhấn nhả Shift: tạm gõ tiếng Anh
+    DWORD shiftDownAt_ = 0;     // lúc Shift được nhấn một mình, 0: không chờ
+    void TrackShift(WPARAM wp, LPARAM lp);
     bool HanEnsure();
     bool HanComposing() const;
     STDMETHODIMP HanTestKey(ITfContext* ctx, WPARAM wp, LPARAM lp, BOOL* eaten);

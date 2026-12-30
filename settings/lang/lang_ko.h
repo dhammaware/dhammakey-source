@@ -8,6 +8,12 @@
 #pragma once
 
 inline constexpr DkPair kDkKo[] = {
+    {R"DK(Abbreviations, punctuation, Shift key)DK",
+     R"DK(줄임 입력, 문장 부호, Shift 키)DK"},
+    {R"DK(Type initials to get words; tap Shift to switch Chinese / English)DK",
+     R"DK(첫소리만 쳐도 낱말이 나옵니다. Shift를 눌러 중국어 / 영어 전환)DK"},
+    {R"DK(<b>nh</b> gives 你好, <b>zg</b> gives 这个 or 中国. Punctuation turns into Chinese forms (， 。 ？); after a digit . , : stay as they are. Tap <b>Shift</b> alone to type English for a while, tap again to return.)DK",
+     R"DK(<b>nh</b>는 你好, <b>zg</b>는 这个 또는 中国가 됩니다. 문장 부호는 중국식(， 。 ？)으로 바뀌며 숫자 뒤의 . , :는 그대로입니다. <b>Shift</b>만 눌렀다 떼면 잠시 영어를 입력하고, 다시 누르면 돌아옵니다.)DK"},
     {R"DK(Switch typing mode)DK",
      R"DK(입력 방식 전환)DK"},
     {R"DK(Quick on / off)DK",
@@ -26,10 +32,10 @@ inline constexpr DkPair kDkKo[] = {
      R"DK(영어로 전환합니다. 다시 누르면 쓰던 방식으로 돌아갑니다.)DK"},
     {R"DK(Pinyin → Chinese characters. After turning it on, press Ctrl + Shift + Space to switch to Chinese)DK",
      R"DK(병음 → 한자. 켠 다음 Ctrl + Shift + Space를 눌러 중국어로 전환합니다)DK"},
-    {R"DK(Experimental, on Windows and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> to switch to Chinese, or choose <b>Chinese (Pinyin) · Beta</b> in the input method menu.)DK",
-     R"DK(시험 기능입니다(Windows, Linux). 켠 다음 <b>Ctrl + Shift + Space</b>를 눌러 중국어로 전환하거나, 입력기 메뉴에서 <b>중국어(병음) · Beta</b>를 고릅니다.)DK"},
-    {R"DK(Experimental, on Windows and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> or left-click the tray icon to switch to Chinese; you can also right-click and choose <b>Chinese (Pinyin) · Beta</b>.)DK",
-     R"DK(시험 기능입니다(Windows, Linux). 켠 다음 <b>Ctrl + Shift + Space</b>를 누르거나 트레이 아이콘을 왼쪽 클릭해 중국어로 전환합니다. 오른쪽 클릭해 <b>중국어(병음) · Beta</b>를 고를 수도 있습니다.)DK"},
+    {R"DK(Experimental, on Windows, macOS and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> to switch to Chinese, or choose <b>Chinese (Pinyin) · Beta</b> in the input method menu.)DK",
+     R"DK(시험 기능입니다(Windows, macOS, Linux). 켠 다음 <b>Ctrl + Shift + Space</b>를 눌러 중국어로 전환하거나, 입력기 메뉴에서 <b>중국어(병음) · Beta</b>를 고릅니다.)DK"},
+    {R"DK(Experimental, on Windows, macOS and Linux. Turn it on, then press <b>Ctrl + Shift + Space</b> or left-click the tray icon to switch to Chinese; you can also right-click and choose <b>Chinese (Pinyin) · Beta</b>.)DK",
+     R"DK(시험 기능입니다(Windows, macOS, Linux). 켠 다음 <b>Ctrl + Shift + Space</b>를 누르거나 트레이 아이콘을 왼쪽 클릭해 중국어로 전환합니다. 오른쪽 클릭해 <b>중국어(병음) · Beta</b>를 고를 수도 있습니다.)DK"},
     {R"DK(Type pinyin without tone marks; the characters appear right below the text)DK",
      R"DK(성조 부호 없이 병음을 입력하면 입력 위치 바로 아래에 한자가 나타납니다)DK"},
     {R"DK(Type a whole word or one syllable, then pick the characters. Type <b>v</b> for <b>ü</b>; <b>'</b> separates two syllables that could run together (xi'an).)DK",
