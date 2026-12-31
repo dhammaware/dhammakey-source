@@ -27,4 +27,24 @@ assert d["patch"]["mac-arm64"]["version"]=="0.4.1.42"
 PY
 test -f site/update/patch-win-x64.json.sig && [ "$(find site/download/dhammakey/obj -type f | wc -l)" = 2 ]
 r=$(python3 "$T/publish_patch.py" out site --pubkey k.pub 2>&1 || true); ok "$r" "không mới hơn" "chống lùi"
+# Bản kê Sampajañña (tên *-patch.json, app sampajanna, phiên bản "to", không có build/core).
+mkdir -p sp/tmp; echo samp-exe > sp/tmp/exe; SH=$(sha256sum sp/tmp/exe | cut -d' ' -f1); SZ=$(wc -c < sp/tmp/exe)
+mkdir -p "sp/obj/${SH:0:2}"; mv sp/tmp/exe "sp/obj/${SH:0:2}/$SH"; rm -rf sp/tmp
+python3 - "$SH" "$SZ" <<'PY'
+import json, sys
+h, n = sys.argv[1], int(sys.argv[2])
+m = {"app": "sampajanna", "platform": "sampajanna-win-x64", "from": "0.1.0", "to": "0.1.1",
+     "files": [{"path": "Sampajanna.exe", "sha256": h, "size": n}], "notes": "thử", "issued": "2026-12-11T00:00:00Z"}
+open("sp/Sampajanna-0.1.1-sampajanna-win-x64-patch.json", "w").write(json.dumps(m, ensure_ascii=False, indent=1) + "\n")
+PY
+python3 "$T/dk_patch.py" sign sp/Sampajanna-0.1.1-sampajanna-win-x64-patch.json k.sec >/dev/null
+python3 "$T/publish_patch.py" sp site --pubkey k.pub | tail -1
+python3 - <<'PY'
+import json
+d = json.load(open("site/update/latest.json"))
+assert d["patch"]["sampajanna-win-x64"] == {"version": "0.1.1", "manifest": "https://dhammaware.org/update/patch-sampajanna-win-x64.json"}, d["patch"]
+assert d["patch"]["win-x64"]["version"] == "0.4.1.12" and "dhammakey" in d, "mất mục DhammaKey"
+PY
+test -f site/update/patch-sampajanna-win-x64.json.sig && test -f "site/download/sampajanna/obj/${SH:0:2}/$SH"
+r=$(python3 "$T/publish_patch.py" sp site --pubkey k.pub 2>&1 || true); ok "$r" "không mới hơn" "chống lùi sampajanna"
 echo "test_publish_patch: tất cả đạt"
