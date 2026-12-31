@@ -30,9 +30,7 @@ extern "C" int dk_mac_register_input(void) {
         // Cài theo người dùng (~/Library/Input Methods) hoặc theo hệ thống (/Library/Input Methods, gói .pkg)
         NSString* path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Input Methods/DhammaKey.app"];
         if (![[NSFileManager defaultManager] fileExistsAtPath:path]) path = @"/Library/Input Methods/DhammaKey.app";
-        NSURL* u = [NSURL fileURLWithPath:path];
-        TISRegisterInputSource((__bridge CFURLRef)u);
-        bool ok = macconflict::EnableDhammaKey();
+        bool ok = macconflict::RegisterAndEnableDhammaKey([path fileSystemRepresentation], 15);
         printf(ok ? "DhammaKey đã được đăng ký và bật.\n" : "Chưa thấy DhammaKey trong Nguồn nhập (hãy đăng xuất rồi đăng nhập lại).\n");
         return ok ? 0 : 1;
     }
